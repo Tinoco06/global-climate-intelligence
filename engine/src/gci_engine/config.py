@@ -21,8 +21,21 @@ PROCESSED_DIR = DATA_DIR / "processed"
 SYNTHETIC_DIR = DATA_DIR / "synthetic"
 BOUNDARY_DIR = ORIGINAL_DIR / "boundaries"
 WEB_DATA_DIR = REPO_ROOT / "web" / "public" / "data"
+RUN_DIR = DATA_DIR / "run"  # fetch.lock: one provider run (plan, fetch, check-revisions) at a time
 
 GDO_BASE = "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/"
+
+# Download pace and HTTP policy towards the provider (design note
+# docs/research/2026-12-17-historial-1991-2025-diseno.md §3.1, findings D5 and D7).
+# PROVISIONAL: these values are pending the owner's approval (design note §9, question 2).
+REQUEST_DELAY_S = 1.0  # minimum pause between two HTTP requests (HEAD, listing, Range)
+FILE_PAUSE_S = 10.0  # pause between two file extractions in `fetch`
+RANGE_BLOCK_BYTES = 64 * 1024  # Range block; contiguous missing blocks are still merged into one request
+RANGE_CACHE_BYTES = 64 * 1024 * 1024  # bounded block cache per open file
+HTTP_RETRIES = 4  # attempts per request, only for network errors, 5xx and 429
+RETRY_AFTER_MAX_S = 900.0  # a longer Retry-After is not waited for: the request fails instead
+FILE_RETRIES = 2  # retries at the end of a run for a file that changed while it was read
+FETCH_ORDER = ("spc03", "spa03")  # strictly serial: ascending year, CHIRPS then ERA5
 
 # Extraction window for Honduras (docs/09 §9): lon/lat bounds of cell CENTRES to read.
 HND_WINDOW = dict(minlon=-89.6, minlat=12.7, maxlon=-82.9, maxlat=17.8)
