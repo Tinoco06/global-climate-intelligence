@@ -8,7 +8,12 @@ The first vertical covers **Honduras only** (ADR-0001). The demonstration case i
 
 ## Project status
 
-First functional slice in progress (WP1–WP3 and the web base; see `docs/12_HONDURAS_2026_SLICE_PLAN.md` and `docs/13_RESUMPTION_STATUS.md`). The data covers 2026 only, partially: SPI-3 CHIRPS and SPI-3 ERA5 from the Copernicus Global Drought Observatory. These are **historical indicators, not forecasts**. No seasonal outlook is integrated yet.
+First functional slice for Honduras 2026 (see `docs/12_HONDURAS_2026_SLICE_PLAN.md` and `docs/13_RESUMPTION_STATUS.md`). The web app is a map-first observatory (ADR-0018). Its data:
+
+- SPI-3 CHIRPS and SPI-3 ERA5 for 2026, partial, from the Copernicus Global Drought Observatory. These are **historical indicators, not forecasts**. They are shown side by side and never combined.
+- A seasonal outlook for January–March 2027 from IRI (calibrated) and NMME (raw ensemble), shown separately from the observations (ADR-0017).
+
+The assistant's AI provider is not connected yet (ADR-0016).
 
 ## Run locally
 
@@ -21,7 +26,9 @@ uv sync
 uv run pytest
 uv run gci-engine plan --year 2026     # verifies the provider's files (availability, ETag, licence) without reading data
 uv run gci-engine fetch --year 2026    # partial extractions by HTTP Range, ≈220 MB transferred, stored in data/original/
+uv run gci-engine outlook-fetch        # seasonal outlook files (IRI, NMME), stored unchanged in data/original/outlook/
 uv run gci-engine build --year 2026    # builds data/processed/<package_id>/ and checks the audit goldens
+uv run gci-engine verify ../data/processed/<package_id>   # re-checks checksums, guards and goldens
 uv run gci-engine publish              # copies the package to web/public/data/
 
 # Without downloading anything: a SYNTHETIC package, clearly labelled as such in the interface

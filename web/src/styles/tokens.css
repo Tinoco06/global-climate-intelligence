@@ -34,6 +34,8 @@
   /* instrument accent: focus, selection, playhead */
   --c-accent: #62d3e6;
   --c-accent-strong: #8fe3f1;
+  /* accent as text on its own soft tint (selected items): ≥ 4.5:1 in each theme */
+  --c-accent-ink: #62d3e6;
   --c-accent-soft: rgba(98, 211, 230, 0.13);
   --c-accent-line: rgba(98, 211, 230, 0.5);
   --c-on-accent: #03141a;
@@ -85,6 +87,8 @@
 
   --c-accent: #08778a;
   --c-accent-strong: #055e6d;
+  /* #08778a on its 10 % tint reads 4.2:1; the deeper step reads ≈ 6:1 */
+  --c-accent-ink: #055e6d;
   --c-accent-soft: rgba(8, 119, 138, 0.1);
   --c-accent-line: rgba(8, 119, 138, 0.5);
   --c-on-accent: #ffffff;

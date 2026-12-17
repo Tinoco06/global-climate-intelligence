@@ -84,12 +84,16 @@ The brief delegated design and engineering decisions.
 - Verified in the development environment:
   - `npm run build` (type check and production build);
   - 151 Vitest tests and 33 pytest tests;
-  - browser screenshots of every view on desktop, and of the main states on tablet, on phone and in the light theme.
+  - browser screenshots of every view on desktop, and of the main states on tablet, on phone and in the light theme;
+  - an automated accessibility pass:
+    - contrast of all visible text, including chart and timeline text, in both themes on every view on desktop, and on every view on phone;
+    - accessible names of all interactive elements;
+    - a keyboard walk of 69 tab stops, each visible and with a focus indicator.
 
 ## Open (not decided)
 - **3D terrain or atmospheric shading:** needs a local digital elevation model and an owner decision that amends ADR-0005.
 - **Dry Corridor delineation:** an approved source is needed before a corridor boundary or a corridor statistic can exist.
 - **English scientific wording:** needs review by the owner or a domain reviewer before English leaves beta.
 - **Frame rate:** 60 FPS could not be measured here, because the test browser renders WebGL in software. It must be checked on target hardware.
-- **Accessibility audit:** a full keyboard and screen-reader audit against WCAG 2.2 AA has not been done.
+- **Accessibility audit:** the automated checks above pass. A screen-reader test and a manual WCAG 2.2 AA review have not been done.
 - **Phone camera bounds:** on narrow phones the map's `maxBounds` still crops part of Honduras. This is handled in the separate map-rendering work.

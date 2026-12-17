@@ -333,9 +333,22 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
 }
 
 function CompactChrome({ source, legend, timeline, children }: { source: ReactNode; legend: ReactNode; timeline: ReactNode; children: ReactNode }) {
+  // the map tools sit under this bar: its height changes with the legend (the outlook legend is taller than SPI's)
+  const bar = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = bar.current;
+    const app = el?.closest<HTMLElement>('.app');
+    if (!el || !app) return;
+    const ro = new ResizeObserver(() => app.style.setProperty('--mapbar-h', `${Math.ceil(el.getBoundingClientRect().height)}px`));
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      app.style.removeProperty('--mapbar-h');
+    };
+  }, []);
   return (
     <>
-      <div className="mapbar">
+      <div className="mapbar" ref={bar}>
         {source}
         <div className="legend-slot">{legend}</div>
       </div>

@@ -267,7 +267,7 @@
 }
 
 .scope-item[aria-selected='true'] {
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   font-weight: var(--fw-semibold);
 }
 
@@ -346,7 +346,7 @@
 
 .nav-item[aria-current='page'] {
   background: var(--c-accent-soft);
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
 }
 
 .nav-vertical .nav-item[aria-current='page']::before {
@@ -896,6 +896,11 @@
   justify-content: space-between;
   gap: var(--s-2);
   pointer-events: none;
+}
+
+/* compact: the map tools stack under the source switch and legend, whatever the legend's height */
+.app.is-compact .maptools {
+  top: calc(var(--inset-t) + var(--mapbar-h, 64px) + var(--s-2));
 }
 
 .mapbar .legend-slot {

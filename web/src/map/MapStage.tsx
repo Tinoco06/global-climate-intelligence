@@ -172,6 +172,7 @@ export function MapStage(props: Props) {
     });
 
     m.on('click', (e) => {
+      if (!m.getLayer('dept-fill')) return; // the layers arrive with 'load': a click while the map loads selects nothing
       const p = latest.current;
       const dept = m.queryRenderedFeatures(e.point, { layers: ['dept-fill'] })[0]?.properties?.id;
       if (typeof dept !== 'string') return; // outside Honduras nothing is selected
@@ -186,6 +187,7 @@ export function MapStage(props: Props) {
     m.on('mousemove', (e) => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        if (!m.getLayer('dept-fill')) return; // pointer over the map while it loads: no layers to read or filter yet
         const p = latest.current;
         const d = m.queryRenderedFeatures(e.point, { layers: ['dept-fill'] })[0]?.properties?.id;
         const dept = typeof d === 'string' ? d : null;
