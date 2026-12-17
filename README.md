@@ -25,7 +25,7 @@ cd engine
 uv sync
 uv run pytest
 uv run gci-engine plan --year 2026     # verifies the provider's files (availability, ETag, licence) without reading data
-uv run gci-engine fetch --year 2026    # partial extractions by HTTP Range, ≈220 MB transferred, stored in data/original/
+uv run gci-engine fetch --year 2026    # partial extractions by HTTP Range, at most ≈220 MB (measured with 1 MiB blocks), stored in data/original/
 uv run gci-engine outlook-fetch        # seasonal outlook files (IRI, NMME), stored unchanged in data/original/outlook/
 uv run gci-engine build --year 2026    # builds data/processed/<package_id>/ and checks the audit goldens
 uv run gci-engine verify ../data/processed/<package_id>   # re-checks checksums, guards and goldens
@@ -42,6 +42,22 @@ npm run dev                            # http://127.0.0.1:5180
 ```
 
 `data/` and `web/public/data/` are generated and never enter Git (ADR-0015). In this setup uv lives in `~/.local/share/gci/uv-venv/bin/uv`.
+
+### Descarga histórica
+
+**Not authorised yet.** Downloading 1991–2025 (≈7–8.6 GB, ≈3–3.5 h in series) needs the owner's approval; the design note (`docs/research/2026-12-17-historial-1991-2025-diseno.md`, §9) recommends a 2025 pilot first. The pace defaults (1 s between requests, 10 s between files, 64 KiB blocks) are provisional until the owner approves them.
+
+```sh
+uv run gci-engine plan --years 1991-2025     # one plan-<year>.json per year + plan-summary-<utc>.json; exit 1 if a plan has
+                                             # issues or the years differ in product version, licence, citation, grid or chunks
+uv run gci-engine fetch --years 1991-2025 --max-gb 2 --max-minutes 60
+uv run gci-engine check-revisions            # HEAD requests only: which files changed since their extraction or plan
+```
+
+- `fetch --years` reads one file at a time (ascending year, CHIRPS then ERA5) and refuses to start unless every year has a clean, homogeneous plan. It resumes: a file already extracted with the same ETag and a SHA-256 that matches `fetch_log.jsonl` is skipped. A file whose ETag changed since `plan` makes it plan that year again first. `--max-gb` and `--max-minutes` stop it cleanly between files, and so does the first Ctrl-C (a second one aborts); `--delay` and `--file-pause` set the pace. Exit codes: 0 complete, 1 errors, 2 refused (no clean plan, or another run holds the lock), 3 stopped by a budget or Ctrl-C (run it again to resume).
+- A file that the provider rewrote after its extraction is reported, not extracted again, until the owner decides how to handle provider revisions (DEC-35). `fetch --reextract-revised` extracts it again on the owner's order: both versions are kept and their local difference (dekads, cells changed, max |Δ|, `identical`) is appended to `data/original/gdo/revisions.jsonl`.
+- Every step of a run is appended to `data/original/gdo/runs/<run_id>.jsonl`. `plan`, `fetch` and `check-revisions` never run at the same time (lock `data/run/fetch.lock`).
+- `build --year Y` uses the newest verified extraction of each product (by `retrieved_utc`, never by file name); `build --inputs-from <manifest.json>` rebuilds from the exact inputs of an earlier package.
 
 ## Start here
 
