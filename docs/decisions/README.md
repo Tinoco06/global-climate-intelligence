@@ -24,3 +24,4 @@ Decisions approved by the project owner are recorded here, as required by `AGENT
 Changing or reversing a decision requires a new ADR that supersedes the old one; ADRs are not rewritten after acceptance except to mark them superseded.
 
 - [ADR-0017](ADR-0017-seasonal-outlook-sources.md): Seasonal outlook sources (IRI calibrated, NMME raw), shown separately.
+- [ADR-0018](ADR-0018-observatory-workspace-redesign.md): Observatory workspace redesign (map first, two themes, English beta) and neighbouring-country map context (schema 1.2).

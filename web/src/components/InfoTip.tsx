@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { glossary, fillGlossary, type GlossaryId } from '../i18n/glossary';
-import { es } from '../i18n/es';
+import { fillGlossary, type GlossaryId } from '../i18n/glossary';
+import { useI18n } from '../i18n';
+import { Icon } from './Icon';
 
 interface Props {
   id: GlossaryId;
@@ -26,6 +27,7 @@ interface Pos {
  * in a portal with fixed, viewport-clamped coordinates so it never overflows horizontally or gets clipped.
  */
 export function InfoTip({ id, vars }: Props) {
+  const { t, glossary } = useI18n();
   const entry = glossary[id];
   const uid = useId();
   const popId = `infotip-${uid.replace(/:/g, '')}`;
@@ -72,8 +74,8 @@ export function InfoTip({ id, vars }: Props) {
       }
     };
     const onDown = (e: Event) => {
-      const t = e.target as Node | null;
-      if (t && (pop.current?.contains(t) || btn.current?.contains(t))) return;
+      const target = e.target as Node | null;
+      if (target && (pop.current?.contains(target) || btn.current?.contains(target))) return;
       close(false);
     };
     const onMove = () => place();
@@ -109,8 +111,8 @@ export function InfoTip({ id, vars }: Props) {
         aria-expanded={open}
         aria-controls={popId}
         aria-haspopup="dialog"
-        aria-label={es.infotip.open(title)}
-        title={es.infotip.open(title)}
+        aria-label={t.infotip.open(title)}
+        title={t.infotip.open(title)}
         onClick={() => (open ? close(false) : setOpen(true))}
       >
         <span aria-hidden="true">?</span>
@@ -135,34 +137,32 @@ export function InfoTip({ id, vars }: Props) {
               <button
                 ref={closeBtn}
                 type="button"
-                className="btn-close"
-                aria-label={es.infotip.closeAria}
-                title={es.infotip.close}
+                className="icon-btn infotip-close"
+                aria-label={t.infotip.closeAria}
+                title={t.infotip.close}
                 onClick={() => close(true)}
               >
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="m4 4 8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.8" />
-                </svg>
+                <Icon name="close" className="icon icon-sm" />
               </button>
             </div>
             <div className="infotip-part">
-              <p className="infotip-h">{es.infotip.means}</p>
-              <p>{entry.means}</p>
+              <p className="infotip-h">{t.infotip.means}</p>
+              <p>{fillGlossary(entry.means, vars)}</p>
             </div>
             <div className="infotip-part">
-              <p className="infotip-h">{es.infotip.tells}</p>
-              <p>{entry.tells}</p>
+              <p className="infotip-h">{t.infotip.tells}</p>
+              <p>{fillGlossary(entry.tells, vars)}</p>
             </div>
             <div className="infotip-part">
-              <p className="infotip-h">{es.infotip.limits}</p>
-              <p>{entry.limits}</p>
+              <p className="infotip-h">{t.infotip.limits}</p>
+              <p>{fillGlossary(entry.limits, vars)}</p>
             </div>
             <p className="infotip-term">
-              {es.infotip.term}: {entry.term}
+              {t.infotip.term}: {entry.term}
             </p>
-            {'source' in entry && entry.source && (
+            {entry.source && (
               <p className="infotip-term">
-                {es.infotip.source}: {entry.source}
+                {t.infotip.source}: {entry.source}
               </p>
             )}
           </div>,

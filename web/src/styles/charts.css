@@ -1,0 +1,461 @@
+/*
+ * Hand-written SVG and HTML charts (ADR-0014). Data marks carry the catalog colours; every text uses the text inks.
+ * Thin marks, recessive grid, the 1991–2020 baseline as the one reference line.
+ */
+
+.chart {
+  position: relative;
+  display: grid;
+  gap: var(--s-2);
+}
+
+.chart-title {
+  color: var(--c-ink-2);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-semibold);
+}
+
+.chart-plot {
+  position: relative;
+  min-width: 0;
+}
+
+.chart-svg {
+  display: block;
+  overflow: visible;
+}
+
+.chart-band {
+  opacity: var(--chart-band-opacity);
+}
+
+.chart-grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.chart-axis {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+
+.chart-ref {
+  stroke: var(--chart-ref);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.chart-hatch {
+  stroke: var(--chart-hatch);
+}
+
+.chart-tick {
+  fill: var(--c-ink-3);
+  font-size: 10.5px;
+  font-weight: var(--fw-medium);
+}
+
+.chart-selected {
+  stroke: var(--c-accent);
+  stroke-width: 1.5;
+}
+
+.chart-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-line-ink {
+  stroke: var(--chart-ink);
+}
+
+.chart-line-accent {
+  stroke: var(--c-accent);
+}
+
+.chart-dot {
+  stroke: var(--c-surface);
+  stroke-width: 2;
+}
+
+.chart-dot-ink {
+  fill: var(--chart-ink);
+}
+
+.chart-dot-accent {
+  fill: var(--c-accent);
+}
+
+.chart-endlabel {
+  fill: var(--c-ink-2);
+  font-size: 10.5px;
+  font-weight: var(--fw-semibold);
+}
+
+.chart-cross line {
+  stroke: var(--c-line-3);
+  stroke-width: 1;
+}
+
+.chart-hit.is-clickable {
+  cursor: pointer;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--s-4);
+  font-size: var(--fs-0);
+  color: var(--c-ink-2);
+}
+
+.chart-legend > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chart-key {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+}
+
+.chart-key-ink {
+  background: var(--chart-ink);
+}
+
+.chart-key-accent {
+  background: var(--c-accent);
+}
+
+.chart-tip {
+  position: absolute;
+  top: 4px;
+  z-index: var(--z-popover);
+  min-width: 140px;
+  padding: 6px 10px;
+  transform: translateX(-50%);
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-2);
+  background: var(--c-glass-solid);
+  box-shadow: var(--shadow-1);
+  pointer-events: none;
+}
+
+.chart-tip-name {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-semibold);
+}
+
+.chart-tip-date {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  font-weight: var(--fw-semibold);
+}
+
+.chart-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-1);
+  white-space: nowrap;
+}
+
+.chart-tip-label {
+  color: var(--c-ink-2);
+}
+
+.chart-note {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.45;
+}
+
+.chart-table {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.chart-table .tablewrap {
+  max-height: 280px;
+}
+
+/* ---------------------------------------------------------------- distribution: one tall segmented bar */
+
+.dist {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.dist-bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+
+.dist-seg {
+  min-width: 2px;
+  border-radius: 2px;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+
+.dist-seg:first-child {
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+}
+
+.dist-seg:last-child {
+  border-top-right-radius: 4px;
+  border-bottom-right-radius: 4px;
+}
+
+.dist-seg.is-dim {
+  opacity: 0.35;
+}
+
+.dist-list {
+  display: grid;
+  gap: 1px;
+}
+
+.dist-list > li {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 3px 6px;
+  border-radius: var(--r-1);
+  font-size: var(--fs-1);
+}
+
+.dist-list > li.is-active {
+  background: var(--c-accent-soft);
+}
+
+.dist-list > li.is-zero {
+  color: var(--c-ink-3);
+}
+
+.dist-label {
+  color: inherit;
+}
+
+.dist-val {
+  text-align: right;
+}
+
+/* ---------------------------------------------------------------- ranking */
+
+.rank {
+  display: grid;
+  gap: 2px;
+}
+
+.rank-row {
+  display: grid;
+  grid-template-columns: 18px minmax(96px, 1.1fr) minmax(60px, 1fr) 54px;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  min-height: 34px;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--r-2);
+  background: transparent;
+  color: var(--c-ink);
+  font-size: var(--fs-1);
+  text-align: left;
+  transition: background var(--dur-2) var(--ease-out);
+}
+
+.rank-row:hover {
+  background: color-mix(in srgb, var(--c-raised-2) 80%, transparent);
+}
+
+.rank-row.is-sel {
+  border-color: var(--c-accent-line);
+  background: var(--c-accent-soft);
+}
+
+.rank-n {
+  color: var(--c-ink-3);
+  font-size: var(--fs-0);
+  text-align: right;
+}
+
+.rank-name {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-weight: var(--fw-medium);
+}
+
+.rank-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--c-line);
+  overflow: hidden;
+}
+
+.rank-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 0 4px 4px 0;
+}
+
+.rank-val {
+  text-align: right;
+}
+
+/* ---------------------------------------------------------------- department × date heatmap */
+
+.heat-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-2);
+}
+
+.heat-names > li {
+  display: flex;
+  align-items: center;
+}
+
+.heat-name {
+  max-width: 112px;
+  height: 100%;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--c-ink-2);
+  font-size: 10.5px;
+  line-height: 1;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.heat-name:hover {
+  color: var(--c-ink);
+}
+
+.heat-name.is-sel {
+  color: var(--c-accent);
+  font-weight: var(--fw-semibold);
+}
+
+.heat-plot {
+  position: relative;
+  min-width: 0;
+}
+
+.heat-selrow {
+  fill: none;
+  stroke: var(--c-accent-line);
+  stroke-width: 1;
+}
+
+.heat-selcol {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 1.5;
+  rx: 2;
+}
+
+.heat-hover {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-width: 1.5;
+}
+
+/* ---------------------------------------------------------------- tercile probabilities */
+
+.terc {
+  gap: var(--s-3);
+}
+
+.terc-block {
+  display: grid;
+  gap: 6px;
+}
+
+.terc-source {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-semibold);
+}
+
+.terc-kind {
+  color: var(--c-forecast);
+  font-size: var(--fs-00);
+  font-weight: var(--fw-semibold);
+}
+
+.terc-bars {
+  display: grid;
+  gap: 4px;
+}
+
+.terc-row {
+  display: grid;
+  grid-template-columns: 92px 1fr 44px;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-1);
+}
+
+.terc-label {
+  color: var(--c-ink-2);
+}
+
+.terc-row.is-top .terc-label,
+.terc-row.is-top .terc-val {
+  color: var(--c-ink);
+  font-weight: var(--fw-semibold);
+}
+
+.terc-track {
+  position: relative;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--c-line);
+}
+
+.terc-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 3px;
+}
+
+.terc-ref {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  border-left: 1.5px dashed var(--chart-ref);
+}
+
+.terc-val {
+  text-align: right;
+}
+
+.terc-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.terc-refkey {
+  display: inline-block;
+  width: 0;
+  height: 12px;
+  border-left: 1.5px dashed var(--chart-ref);
+}

@@ -1,27 +1,28 @@
 import type { Catalog, ProductId } from '../types';
+import type { Locale } from '../i18n/locale';
 import { productOf } from './dates';
 
 /**
  * Plain-language names for the two data products. The technical name (CHIRPS, ERA5) comes second; the catalog
  * short_name (e.g. "SPI-3 CHIRPS" or "[SINTÉTICO] SPI-3 CHIRPS") stays available for traceability.
  */
-const PLAIN: Record<ProductId, string> = {
-  spc03: 'Satélites y estaciones',
-  spa03: 'Reconstrucción climática',
+const PLAIN: Record<Locale, Record<ProductId, string>> = {
+  es: { spc03: 'Satélites y estaciones', spa03: 'Reconstrucción climática' },
+  en: { spc03: 'Satellites and stations', spa03: 'Climate reconstruction' },
 };
-const BASIS: Record<ProductId, string> = {
-  spc03: 'la estimación por satélites y estaciones',
-  spa03: 'la reconstrucción climática',
+const BASIS: Record<Locale, Record<ProductId, string>> = {
+  es: { spc03: 'la estimación por satélites y estaciones', spa03: 'la reconstrucción climática' },
+  en: { spc03: 'the satellite-and-station estimate', spa03: 'the climate reconstruction' },
 };
 const TERM: Record<ProductId, string> = { spc03: 'CHIRPS', spa03: 'ERA5' };
 
-export function productPlain(id: string): string {
-  return (PLAIN as Record<string, string>)[id] ?? id;
+export function productPlain(id: string, locale: Locale = 'es'): string {
+  return (PLAIN[locale] as Record<string, string>)[id] ?? id;
 }
 
 /** Phrase for "Según …": "la estimación por satélites y estaciones". */
-export function productBasis(id: string): string {
-  return (BASIS as Record<string, string>)[id] ?? id;
+export function productBasis(id: string, locale: Locale = 'es'): string {
+  return (BASIS[locale] as Record<string, string>)[id] ?? id;
 }
 
 export function productTerm(id: string): string {
@@ -50,6 +51,6 @@ export function productTermTagged(catalog: Catalog, id: ProductId): string {
 }
 
 /** One-line text label: "Satélites y estaciones (CHIRPS)" or "Satélites y estaciones ([SINTÉTICO] CHIRPS)". */
-export function productText(catalog: Catalog, id: ProductId): string {
-  return `${productPlain(id)} (${productTermTagged(catalog, id)})`;
+export function productText(catalog: Catalog, id: ProductId, locale: Locale = 'es'): string {
+  return `${productPlain(id, locale)} (${productTermTagged(catalog, id)})`;
 }

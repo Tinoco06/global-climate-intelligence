@@ -79,3 +79,57 @@ describe('loadPackage', () => {
     await expect(loadPackage({ fetchFn: fakeFetch(bad, JSON.stringify(manifest)) })).rejects.toMatchObject({ kind: 'schema' });
   });
 });
+
+describe('loadPackage: map context layer (schema 1.2)', () => {
+  const CONTEXT_META = {
+    dataset: 'Natural Earth',
+    version: '5.1.1',
+    scale: '1:10m',
+    licence: 'Dominio público',
+    official: false,
+    purpose: 'Solo contexto geográfico del mapa',
+    file: 'context.geojson',
+    countries: [{ id: 'GTM', name: 'Guatemala' }],
+  };
+  const square = { type: 'Polygon', coordinates: [[[-90, 14], [-89, 14], [-89, 15], [-90, 15], [-90, 14]]] };
+  function withContext(level: string) {
+    const files = rawFiles();
+    const catalog = { ...(JSON.parse(files['catalog.json'] as string) as object), context: CONTEXT_META };
+    files['catalog.json'] = JSON.stringify(catalog);
+    files['context.geojson'] = JSON.stringify({
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', id: 0, properties: { id: 'GTM', name: 'Guatemala', level }, geometry: square }],
+    });
+    return files;
+  }
+
+  it('loads and verifies the neighbouring countries, and reports progress up to the manifest total', async () => {
+    const files = withContext('context');
+    const manifest = await buildManifest(files);
+    const seen: [number, number][] = [];
+    const pkg = await loadPackage({
+      fetchFn: fakeFetch(files, JSON.stringify(manifest)),
+      onProgress: (done, total) => seen.push([done, total]),
+    });
+    expect(pkg.context?.features.map((f) => f.properties.id)).toEqual(['GTM']);
+    expect(pkg.verified['context.geojson']).toMatch(/^[0-9a-f]{64}$/);
+    expect(seen.every(([, total]) => total === manifest.files.length)).toBe(true);
+    expect(seen[seen.length - 1]?.[0]).toBe(manifest.files.length);
+  });
+
+  it('refuses a context file that carries anything other than context geometry', async () => {
+    const files = withContext('department');
+    const manifest = await buildManifest(files);
+    await expect(loadPackage({ fetchFn: fakeFetch(files, JSON.stringify(manifest)) })).rejects.toMatchObject({
+      kind: 'schema',
+      path: 'context.geojson',
+    });
+  });
+
+  it('works without a context layer (packages before schema 1.2)', async () => {
+    const files = rawFiles();
+    const manifest = await buildManifest(files);
+    const pkg = await loadPackage({ fetchFn: fakeFetch(files, JSON.stringify(manifest)) });
+    expect(pkg.context).toBeNull();
+  });
+});

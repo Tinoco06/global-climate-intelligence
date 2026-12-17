@@ -1,67 +1,209 @@
 /*
- * GCI design tokens.
- * Principle: colour belongs to the data. The SPI-3 diverging scale (catalog legend) is the only
- * saturated colour on screen; the interface itself is institutional navy on cool off-white and greys.
+ * GCI design tokens (ADR-0018). Two selected themes, not an automatic inversion:
+ *  - dark  "obsidian": deep-midnight surfaces, cyan instrument accent. Default.
+ *  - light "survey paper": cool paper surfaces, deep-cyan accent.
+ * Data colours (drought classes, outlook ramps) come from the data package and are identical in both themes.
+ * Map colours live in src/map/palette.ts and follow the same values.
  */
+
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* surfaces */
+  --c-void: #04070b;
+  --c-base: #070c12;
+  --c-surface: #0b121a;
+  --c-raised: #121b25;
+  --c-raised-2: #182330;
+  --c-glass: rgba(8, 13, 20, 0.88);
+  --c-glass-solid: rgba(8, 13, 20, 0.96);
+  --c-scrim: rgba(2, 4, 7, 0.55);
+
+  /* hairlines */
+  --c-line: rgba(160, 190, 215, 0.12);
+  --c-line-2: rgba(160, 190, 215, 0.22);
+  --c-line-3: rgba(160, 190, 215, 0.38);
+
+  /* ink */
+  --c-ink: #e8eef4;
+  --c-ink-2: #aab7c4;
+  --c-ink-3: #8a99a7;
+  --c-ink-inverse: #061018;
+
+  /* instrument accent: focus, selection, playhead */
+  --c-accent: #62d3e6;
+  --c-accent-strong: #8fe3f1;
+  /* accent as text on its own soft tint (selected items): ≥ 4.5:1 in each theme */
+  --c-accent-ink: #62d3e6;
+  --c-accent-soft: rgba(98, 211, 230, 0.13);
+  --c-accent-line: rgba(98, 211, 230, 0.5);
+  --c-on-accent: #03141a;
+
+  /* signals: warnings, and the forecast marker that separates forecasts from observations */
+  --c-warn: #ebbd66;
+  --c-warn-soft: rgba(235, 189, 102, 0.11);
+  --c-warn-line: rgba(235, 189, 102, 0.42);
+  --c-forecast: #bba6ff;
+  --c-forecast-soft: rgba(187, 166, 255, 0.12);
+  --c-forecast-line: rgba(187, 166, 255, 0.55);
+  --c-ok: #7fd6a4;
+
+  /* charts: neutral inks on the panel surface; data keeps the catalog colours */
+  --chart-ink: #e8eef4;
+  --chart-grid: rgba(160, 190, 215, 0.1);
+  --chart-axis: rgba(160, 190, 215, 0.32);
+  --chart-ref: rgba(232, 238, 244, 0.55);
+  --chart-band-opacity: 0.22;
+  --chart-hatch: rgba(160, 190, 215, 0.3);
+
+  --shadow-1: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 22px 60px rgba(0, 0, 0, 0.5);
+  --inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --label-halo: rgba(248, 250, 251, 0.92);
+  --label-ink: #08131c;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --c-void: #d9e1e8;
+  --c-base: #e6ecf0;
+  --c-surface: #f7f9fa;
+  --c-raised: #ffffff;
+  --c-raised-2: #eef2f5;
+  --c-glass: rgba(248, 250, 251, 0.9);
+  --c-glass-solid: rgba(248, 250, 251, 0.97);
+  --c-scrim: rgba(13, 27, 39, 0.28);
+
+  --c-line: rgba(18, 42, 62, 0.11);
+  --c-line-2: rgba(18, 42, 62, 0.19);
+  --c-line-3: rgba(18, 42, 62, 0.34);
+
+  --c-ink: #0d1b27;
+  --c-ink-2: #3a4d5d;
+  --c-ink-3: #52626f;
+  --c-ink-inverse: #ffffff;
+
+  --c-accent: #08778a;
+  --c-accent-strong: #055e6d;
+  /* #08778a on its 10 % tint reads 4.2:1; the deeper step reads ≈ 6:1 */
+  --c-accent-ink: #055e6d;
+  --c-accent-soft: rgba(8, 119, 138, 0.1);
+  --c-accent-line: rgba(8, 119, 138, 0.5);
+  --c-on-accent: #ffffff;
+
+  --c-warn: #845400;
+  --c-warn-soft: rgba(196, 138, 26, 0.12);
+  --c-warn-line: rgba(160, 110, 10, 0.45);
+  --c-forecast: #5a43c2;
+  --c-forecast-soft: rgba(90, 67, 194, 0.09);
+  --c-forecast-line: rgba(90, 67, 194, 0.5);
+  --c-ok: #1d7a4b;
+
+  --chart-ink: #0d1b27;
+  --chart-grid: rgba(18, 42, 62, 0.09);
+  --chart-axis: rgba(18, 42, 62, 0.35);
+  --chart-ref: rgba(13, 27, 39, 0.6);
+  --chart-band-opacity: 0.3;
+  --chart-hatch: rgba(18, 42, 62, 0.28);
+
+  --shadow-1: 0 10px 28px rgba(16, 38, 56, 0.12);
+  --shadow-2: 0 22px 56px rgba(16, 38, 56, 0.18);
+  --inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --label-halo: rgba(255, 255, 255, 0.95);
+  --label-ink: #08131c;
+}
+
 :root {
-  /* Institutional navy */
-  --navy-900: #0e2841;
-  --navy-800: #163756;
-  --navy-700: #1f4468;
-  --navy-300: #8fa8c2;
-  --navy-100: #dbe5ef;
-  --navy-50: #eef3f8;
-
-  /* Neutrals (cool) */
-  --page: #f3f5f7;
-  --surface: #ffffff;
-  --surface-2: #f8f9fb;
-  --map-bg: #e2e7eb;
-  --line: #dde3e8;
-  --line-2: #c3ccd5;
-  --ink: #15202b;
-  --ink-2: #364452;
-  --muted: #5b6876; /* 5.6:1 on white */
-
-  /* States, used sparingly and always with text */
-  --warn-ink: #6e4600;
-  --warn-bg: #fff5e2;
-  --warn-rule: #d39a2c;
-  --info-ink: var(--navy-800);
-  --info-bg: var(--navy-50);
-  --info-rule: var(--navy-300);
-  --synthetic-bg: #ffd23f;
-  --synthetic-ink: #1c1400;
-  --focus: #2563c9;
-
-  /* Type: Public Sans (self-hosted, OFL), tabular figures for numbers */
+  /* type: one family, Public Sans, on a 1.2 scale */
   --font: 'Public Sans Variable', 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --fs-12: 0.75rem;
-  --fs-13: 0.8125rem;
-  --fs-14: 0.875rem;
-  --fs-15: 0.9375rem;
-  --fs-16: 1rem;
-  --fs-18: 1.125rem;
-  --fs-22: 1.375rem;
-  --fs-28: 1.75rem;
-  --fs-44: 2.75rem;
-  --lh: 1.5;
+  --fs-00: 10.5px;
+  --fs-0: 11.5px;
+  --fs-1: 12.5px;
+  --fs-2: 13.5px;
+  --fs-3: 15px;
+  --fs-4: 17px;
+  --fs-5: 20px;
+  --fs-6: 24px;
+  --fs-7: 29px;
+  --fs-8: 35px;
+  --lh-tight: 1.14;
+  --lh-snug: 1.3;
+  --lh-body: 1.5;
+  --fw-regular: 420;
+  --fw-medium: 540;
+  --fw-semibold: 630;
+  --fw-bold: 720;
 
-  /* Space (4 px base) */
-  --s1: 4px;
-  --s2: 8px;
-  --s3: 12px;
-  --s4: 16px;
-  --s5: 20px;
-  --s6: 24px;
-  --s7: 32px;
-  --s8: 40px;
+  /* space: 4px grid */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 28px;
+  --s-8: 32px;
+  --s-10: 40px;
 
-  --radius-s: 4px;
-  --radius: 6px;
-  --radius-l: 8px;
-  --overlay-shadow: 0 1px 2px rgb(14 40 65 / 0.1), 0 6px 18px rgb(14 40 65 / 0.1);
+  /* shape: hierarchy by radius — floating instruments 14, cards 10, controls 8, chips pill */
+  --r-1: 6px;
+  --r-2: 8px;
+  --r-3: 10px;
+  --r-4: 14px;
+  --r-pill: 999px;
 
-  --panel-w: clamp(380px, 31vw, 460px);
-  --panel-w-wide: clamp(440px, 42vw, 640px);
+  /* workspace geometry */
+  --topbar-h: 56px;
+  --rail-w: 80px;
+  --panel-w: 404px;
+  --panel-w-wide: 468px;
+  --dock-h: 112px;
+  --edge: 12px;
+
+  /* motion: cinematic but purposeful. Reduced motion zeroes every duration. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.32, 1.24, 0.56, 1);
+  --dur-1: 110ms;
+  --dur-2: 180ms;
+  --dur-3: 280ms;
+  --dur-4: 420ms;
+  --dur-5: 620ms;
+
+  --blur: blur(18px) saturate(1.25);
+  --z-map: 0;
+  --z-overlay: 10;
+  --z-labels: 12;
+  --z-chrome: 20;
+  --z-panel: 30;
+  --z-popover: 60;
+  --z-toast: 70;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-1: 0.01ms;
+    --dur-2: 0.01ms;
+    --dur-3: 0.01ms;
+    --dur-4: 0.01ms;
+    --dur-5: 0.01ms;
+  }
+}
+
+@media (max-width: 1279px) {
+  :root {
+    --rail-w: 76px;
+    --panel-w: 368px;
+    --panel-w-wide: 420px;
+  }
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --topbar-h: 52px;
+    --dock-h: 76px;
+    --edge: 8px;
+  }
 }

@@ -1,169 +1,134 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { LoadedPackage, ProductId } from './types';
+import { Component, useEffect, useState, type ReactNode } from 'react';
+import type { LoadedPackage } from './types';
 import { loadPackage } from './data/loader';
 import { IntegrityError } from './data/integrity';
-import { WIDE_VIEWS, type Selection, type ViewId } from './state';
-import { formatDateLong, productDates, snapDate } from './domain/dates';
-import { Footer, Situation, SyntheticBanner, TopBar } from './components/Header';
-import { Controls } from './components/Controls';
-import { MapView } from './components/MapView';
-import { DekadRibbon } from './components/DekadRibbon';
-import { ExploreTab } from './tabs/ExploreTab';
-import { TerritoryTab } from './tabs/TerritoryTab';
-import { CompareTab } from './tabs/CompareTab';
-import { AssistantTab } from './tabs/AssistantTab';
-import { RisksTab } from './tabs/RisksTab';
-import type { OutlookChoice } from './tabs/OutlookTab';
-import { OutlookTab } from './tabs/OutlookTab';
-import { SourcesTab } from './tabs/SourcesTab';
-import { productText } from './domain/products';
-import { es } from './i18n/es';
+import { usePrefs } from './hooks/usePrefs';
+import { I18nProvider, useI18n } from './i18n';
+import { Workspace } from './Workspace';
 
 type LoadState =
-  | { status: 'loading' }
+  | { status: 'loading'; done: number; total: number }
   | { status: 'error'; error: Error }
   | { status: 'ready'; pkg: LoadedPackage };
 
+// One load per page view (React StrictMode runs effects twice in development); progress is shared with every listener.
+let pending: Promise<LoadedPackage> | null = null;
+let progress: [number, number] = [0, 0];
+const listeners = new Set<(done: number, total: number) => void>();
+function loadOnce(): Promise<LoadedPackage> {
+  pending ??= loadPackage({
+    onProgress: (done, total) => {
+      progress = [done, total];
+      listeners.forEach((l) => l(done, total));
+    },
+  });
+  return pending;
+}
+
 function ErrorScreen({ error }: { error: Error }) {
+  const { t } = useI18n();
   const ie = error instanceof IntegrityError ? error : null;
   return (
-    <main className="fatal" role="alert">
-      <h1>{es.error.title}</h1>
-      <p>{es.error.body}</p>
-      <p className="fatal-msg">{error.message}</p>
-      {ie?.kind === 'checksum' && (
-        <dl className="kv">
-          <div>
-            <dt>{es.error.file}</dt>
-            <dd>{ie.path}</dd>
-          </div>
-          <div>
-            <dt>{es.error.expected}</dt>
-            <dd className="hash">{ie.expected}</dd>
-          </div>
-          <div>
-            <dt>{es.error.actual}</dt>
-            <dd className="hash">{ie.actual}</dd>
-          </div>
-        </dl>
-      )}
-      <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
-        {es.error.retry}
-      </button>
+    <main className="boot" role="alert">
+      <div className="boot-card">
+        <h1 className="boot-title">{t.error.title}</h1>
+        <p>{t.error.body}</p>
+        <p className="boot-msg" lang="es">
+          {error.message}
+        </p>
+        {ie?.kind === 'checksum' && (
+          <dl className="kv">
+            <div>
+              <dt>{t.error.file}</dt>
+              <dd>{ie.path}</dd>
+            </div>
+            <div>
+              <dt>{t.error.expected}</dt>
+              <dd className="hash">{ie.expected}</dd>
+            </div>
+            <div>
+              <dt>{t.error.actual}</dt>
+              <dd className="hash">{ie.actual}</dd>
+            </div>
+          </dl>
+        )}
+        <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+          {t.error.retry}
+        </button>
+      </div>
     </main>
   );
 }
 
-// One load per page view (React StrictMode runs effects twice in development).
-let pending: Promise<LoadedPackage> | null = null;
-function loadOnce(): Promise<LoadedPackage> {
-  pending ??= loadPackage();
-  return pending;
+/** The package is fetched and every file checked against its SHA-256 before anything is drawn. */
+function LoadingScreen({ done, total }: { done: number; total: number }) {
+  const { t } = useI18n();
+  const frac = total > 0 ? done / total : 0;
+  return (
+    <main className="boot" aria-busy="true">
+      <div className="boot-card">
+        <p className="boot-brand">{t.app.title}</p>
+        <h1 className="boot-title">{t.app.subtitle}</h1>
+        <p>{t.app.loading}</p>
+        <div
+          className="boot-progress"
+          role="progressbar"
+          aria-label={t.app.loading}
+          aria-valuemin={0}
+          aria-valuemax={Math.max(1, total)}
+          aria-valuenow={done}
+          aria-valuetext={total > 0 ? t.app.loadingProgress(done, total) : undefined}
+        >
+          <span style={{ transform: `scaleX(${frac})` }} />
+        </div>
+        <p className="fineprint num">{total > 0 ? t.app.loadingProgress(done, total) : '\u00a0'}</p>
+        <p className="fineprint">{t.app.loadingNote}</p>
+      </div>
+    </main>
+  );
+}
+
+/** A render error in the workspace (for instance a malformed package) shows the error screen, not a blank page. */
+class WorkspaceBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: unknown): { error: Error } {
+    return { error: error instanceof Error ? error : new Error(String(error)) };
+  }
+
+  render() {
+    return this.state.error ? <ErrorScreen error={this.state.error} /> : this.props.children;
+  }
 }
 
 export function App() {
-  const [state, setState] = useState<LoadState>({ status: 'loading' });
+  const { prefs, setTheme, setLocale } = usePrefs();
+  const [state, setState] = useState<LoadState>(() => ({ status: 'loading', done: progress[0], total: progress[1] }));
   useEffect(() => {
     let alive = true;
+    const onProgress = (done: number, total: number) => {
+      if (alive) setState((s) => (s.status === 'loading' ? { status: 'loading', done, total } : s));
+    };
+    listeners.add(onProgress);
     loadOnce().then(
       (pkg) => alive && setState({ status: 'ready', pkg }),
       (error: Error) => alive && setState({ status: 'error', error }),
     );
     return () => {
       alive = false;
+      listeners.delete(onProgress);
     };
   }, []);
 
-  if (state.status === 'loading') {
-    return (
-      <main className="fatal" aria-busy="true">
-        <h1>{es.app.title}</h1>
-        <p>{es.app.loading}</p>
-      </main>
-    );
-  }
-  if (state.status === 'error') return <ErrorScreen error={state.error} />;
-  return <Workspace pkg={state.pkg} />;
-}
-
-function Workspace({ pkg }: { pkg: LoadedPackage }) {
-  const { catalog } = pkg;
-  const [sel, setSel] = useState<Selection>(() => {
-    const dates = productDates(catalog, 'spc03');
-    return { product: 'spc03', date: dates[dates.length - 1] ?? '', region: 'HN' };
-  });
-  const [view, setView] = useState<ViewId>('explore');
-  const [olChoice, setOlChoice] = useState<OutlookChoice>({ source: 'iri', variable: 'precip' });
-  const [cellId, setCellId] = useState<number | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [fit, setFit] = useState({ region: 'HN', n: 0 });
-  const fitN = useRef(0);
-  const panelRef = useRef<HTMLDivElement | null>(null);
-
-  const setProduct = (p: ProductId) => {
-    if (p === sel.product) return;
-    const snap = snapDate(productDates(catalog, p), sel.date);
-    setNotice(
-      snap.snapped
-        ? es.controls.snapNotice(productText(catalog, p), formatDateLong(sel.date), formatDateLong(snap.date))
-        : null,
-    );
-    setSel({ ...sel, product: p, date: snap.date });
-    setCellId(null);
-  };
-  const setDate = useCallback((date: string) => {
-    setNotice(null);
-    setSel((s) => ({ ...s, date }));
-  }, []);
-  const setRegionUi = useCallback((region: string) => {
-    setSel((s) => ({ ...s, region }));
-    fitN.current += 1;
-    setFit({ region, n: fitN.current });
-  }, []);
-  const setRegionMap = useCallback((region: string) => setSel((s) => ({ ...s, region })), []);
-  const goView = useCallback((v: ViewId) => {
-    setView(v);
-    panelRef.current?.scrollTo({ top: 0 });
-  }, []);
-
-  const wide = WIDE_VIEWS.includes(view);
-
   return (
-    <div className="app">
-      {catalog.synthetic && <SyntheticBanner />}
-      <TopBar view={view} onView={goView} />
-      <section className="band" aria-label={es.situation.aria}>
-        <Situation pkg={pkg} sel={sel} />
-        <Controls pkg={pkg} sel={sel} notice={notice} onProduct={setProduct} onDate={setDate} onRegion={setRegionUi} />
-      </section>
-      <main className={wide ? 'workspace wide' : 'workspace'}>
-        <section className="mapcol" aria-label={es.map.sectionAria}>
-          <MapView
-            pkg={pkg}
-            product={sel.product}
-            date={sel.date}
-            region={sel.region}
-            cellId={cellId}
-            fitRequest={fit}
-            onSelectRegion={setRegionMap}
-            onSelectCell={setCellId}
-            outlook={view === 'outlook' && pkg.outlook ? olChoice : null}
-          />
-          <DekadRibbon year={catalog.year} available={productDates(catalog, sel.product)} selected={sel.date} onSelect={setDate} />
-        </section>
-        <aside className="panel" aria-label={es.tabs.panelAria} ref={panelRef} tabIndex={-1}>
-          {view === 'explore' && (
-            <ExploreTab pkg={pkg} sel={sel} onDate={setDate} onRegion={setRegionUi} onSeeRisks={() => goView('risks')} />
-          )}
-          {view === 'risks' && <RisksTab pkg={pkg} sel={sel} onRegion={setRegionUi} onProduct={setProduct} />}
-          {view === 'territory' && <TerritoryTab pkg={pkg} sel={sel} onRegion={setRegionUi} />}
-          {view === 'compare' && <CompareTab pkg={pkg} sel={sel} onDate={setDate} />}
-          {view === 'outlook' && <OutlookTab pkg={pkg} sel={sel} choice={olChoice} onChoice={setOlChoice} />}
-          {view === 'intelligence' && <AssistantTab pkg={pkg} sel={sel} />}
-          {view === 'sources' && <SourcesTab pkg={pkg} />}
-        </aside>
-      </main>
-      <Footer pkg={pkg} />
-    </div>
+    <I18nProvider locale={prefs.locale}>
+      {state.status === 'loading' && <LoadingScreen done={state.done} total={state.total} />}
+      {state.status === 'error' && <ErrorScreen error={state.error} />}
+      {state.status === 'ready' && (
+        <WorkspaceBoundary>
+          <Workspace pkg={state.pkg} prefs={prefs} onTheme={setTheme} onLocale={setLocale} />
+        </WorkspaceBoundary>
+      )}
+    </I18nProvider>
   );
 }

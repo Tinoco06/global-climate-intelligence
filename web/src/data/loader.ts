@@ -4,6 +4,7 @@ import type {
   BoundaryProps,
   Catalog,
   CellProps,
+  ContextProps,
   FeatureCollection,
   LoadedPackage,
   Manifest,
@@ -19,6 +20,8 @@ export type FetchLike = (url: string, init?: RequestInit) => Promise<Pick<Respon
 export interface LoadOptions {
   base?: string;
   fetchFn?: FetchLike;
+  /** Called after each file is fetched AND verified; `total` is the number of files in the manifest. */
+  onProgress?: (done: number, total: number, path: string) => void;
 }
 
 async function fetchBytes(fetchFn: FetchLike, url: string, path: string): Promise<ArrayBuffer> {
@@ -44,7 +47,7 @@ function parseJson<T>(bytes: ArrayBuffer, path: string): T {
 export async function loadVerified<T>(
   manifest: Manifest,
   path: string,
-  opts: Required<LoadOptions>,
+  opts: Pick<Required<LoadOptions>, 'base' | 'fetchFn'>,
 ): Promise<{ data: T; sha256: string }> {
   const bytes = await fetchBytes(opts.fetchFn, `${opts.base}${path}`, path);
   const sha256 = await verifyAgainstManifest(manifest, path, bytes);
@@ -65,9 +68,9 @@ function checkManifest(m: Manifest): void {
 }
 
 export async function loadPackage(options: LoadOptions = {}): Promise<LoadedPackage> {
-  const opts: Required<LoadOptions> = {
+  const opts = {
     base: options.base ?? '/data/',
-    fetchFn: options.fetchFn ?? ((url, init) => fetch(url, init)),
+    fetchFn: options.fetchFn ?? ((url: string, init?: RequestInit) => fetch(url, init)),
   };
   // 1. Manifest first. It is the root of trust for every other file.
   const manifestBytes = await fetchBytes(opts.fetchFn, `${opts.base}manifest.json`, 'manifest.json');
@@ -75,9 +78,11 @@ export async function loadPackage(options: LoadOptions = {}): Promise<LoadedPack
   checkManifest(manifest);
 
   const verified: Record<string, string> = {};
+  const total = manifest.files.length;
   const get = async <T,>(path: string): Promise<T> => {
     const { data, sha256 } = await loadVerified<T>(manifest, path, opts);
     verified[path] = sha256;
+    options.onProgress?.(Object.keys(verified).length, total, path);
     return data;
   };
 
@@ -107,8 +112,17 @@ export async function loadPackage(options: LoadOptions = {}): Promise<LoadedPack
     stats: {} as LoadedPackage['stats'],
     values: {} as LoadedPackage['values'],
     outlook: null,
+    context: null,
     verified,
   };
+  // Neighbouring countries (schema 1.2, optional): geometry for the map only, verified like everything else.
+  if (catalog.context?.file) {
+    const ctx = await get<FeatureCollection<ContextProps>>(catalog.context.file);
+    if (!Array.isArray(ctx?.features) || ctx.features.some((f) => f.properties?.level !== 'context')) {
+      throw new IntegrityError('schema', catalog.context.file, 'El archivo de contexto contiene algo distinto de países vecinos.');
+    }
+    out.context = ctx;
+  }
   // 3. Seasonal outlooks (optional section). Same verification; a mismatch rejects the whole package.
   if (catalog.outlook?.status === 'available' && catalog.outlook.sources?.length) {
     const ol: LoadedOutlook = { files: {}, cells: {} };

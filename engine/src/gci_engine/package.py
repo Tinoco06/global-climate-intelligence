@@ -182,6 +182,8 @@ def build_package(extractions: dict[str, Path], out_root: Path, *, synthetic: bo
     regions_cat = [{"id": rg.id, "name": rg.name, "level": rg.level, "demo": rg.id in config.DEMO_REGIONS,
                     "area_km2": round(region_area[rg.id], 1)} for rg in regions]
     _dump(boundaries.to_geojson(regions, region_area), out / "boundaries.geojson")
+    context = boundaries.load_context(boundary_dir=boundary_dir)
+    _dump(boundaries.context_geojson(context), out / "context.geojson")
 
     limitations = list(config.LIMITATIONS)
     if synthetic:
@@ -200,6 +202,8 @@ def build_package(extractions: dict[str, Path], out_root: Path, *, synthetic: bo
                        "sources": [{"file": v["file"], "url": v["url"], "sha256": bsha[k]}
                                    for k, v in config.BOUNDARY_SOURCES.items()]},
         "regions": regions_cat,
+        "context": {**config.CONTEXT_META, "file": "context.geojson",
+                    "countries": [{"id": c.id, "name": c.name} for c in context]},
         "products": sorted(products_cat, key=lambda e: e["id"] != "spc03"),
         "common_period": {"dates": common, "first": common[0] if common else None,
                           "last": common[-1] if common else None},

@@ -10,52 +10,38 @@ import type {
 } from '../assistant/tools';
 import type { Catalog, CatalogRegion, Limitation, StatsRecord } from '../types';
 import { fmtNum, fmtPct } from '../domain/format';
+import { formatDateLong, productOf } from '../domain/dates';
 import { productGlossaryId, productPlain, productText } from '../domain/products';
-import { glossary, type GlossaryId } from '../i18n/glossary';
+import { useI18n, type Dict } from '../i18n';
+import type { Locale } from '../i18n/locale';
 import { InfoTip } from './InfoTip';
-import { ProductName } from './ui';
-import { es } from '../i18n/es';
+import { KV, ProductName, type KVRow } from './ui';
 
-type Row = [string, React.ReactNode, GlossaryId?];
-
-function KV({ rows }: { rows: Row[] }) {
-  return (
-    <dl className="kv">
-      {rows.map(([k, v, tip]) => (
-        <div key={k}>
-          <dt>
-            {k}
-            {tip && <InfoTip id={tip} />}
-          </dt>
-          <dd>{v}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function RecordRows({ record }: { record: StatsRecord | null }): Row[] {
-  if (!record) return [[es.stats.meanShort, es.common.noDataRecord, 'regionMean']];
+function recordRows(t: Dict, record: StatsRecord | null): KVRow[] {
+  if (!record) return [[t.stats.meanShort, t.common.noDataRecord, 'regionMean']];
   return [
-    [es.stats.meanShort, <span className="num">{fmtNum(record.mean, 3) ?? es.common.noData}</span>, 'regionMean'],
-    [es.stats.min, <span className="num">{fmtNum(record.min, 3) ?? es.common.noData}</span>],
-    [es.stats.max, <span className="num">{fmtNum(record.max, 3) ?? es.common.noData}</span>],
-    [es.stats.shareLe1, <span className="num">{fmtPct(record.share_le_minus1) ?? es.common.noData}</span>, 'shareDry'],
-    [es.stats.shareLe2, <span className="num">{fmtPct(record.share_le_minus2) ?? es.common.noData}</span>, 'shareExtreme'],
-    [es.stats.validArea, <span className="num">{fmtPct(record.valid_area_fraction)}</span>, 'validArea'],
+    [t.stats.meanShort, <span className="num">{fmtNum(record.mean, 3) ?? t.common.noData}</span>, 'regionMean'],
+    [t.stats.min, <span className="num">{fmtNum(record.min, 3) ?? t.common.noData}</span>],
+    [t.stats.max, <span className="num">{fmtNum(record.max, 3) ?? t.common.noData}</span>],
+    [t.stats.shareLe1, <span className="num">{fmtPct(record.share_le_minus1) ?? t.common.noData}</span>, 'shareDry'],
+    [t.stats.shareLe2, <span className="num">{fmtPct(record.share_le_minus2) ?? t.common.noData}</span>, 'shareExtreme'],
+    [t.stats.validArea, <span className="num">{fmtPct(record.valid_area_fraction)}</span>, 'validArea'],
   ];
 }
 
-function Regions({ regions }: { regions: CatalogRegion[] }) {
+function Regions({ regions }: { regions: readonly CatalogRegion[] }) {
+  const { t } = useI18n();
   return (
     <div className="tablewrap">
       <table className="data">
         <thead>
           <tr>
-            <th scope="col">{es.assistant.colId}</th>
-            <th scope="col">{es.assistant.colName}</th>
-            <th scope="col">{es.assistant.colLevel}</th>
-            <th scope="col">{es.assistant.colArea}</th>
+            <th scope="col">{t.assistant.colId}</th>
+            <th scope="col">{t.assistant.colName}</th>
+            <th scope="col">{t.assistant.colLevel}</th>
+            <th scope="col" className="num">
+              {t.assistant.colArea}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -64,9 +50,9 @@ function Regions({ regions }: { regions: CatalogRegion[] }) {
               <td className="num">{r.id}</td>
               <td>
                 {r.name}
-                {r.demo ? ` (${es.controls.demoCase})` : ''}
+                {r.demo ? ` (${t.controls.demoCase})` : ''}
               </td>
-              <td>{r.level === 'country' ? es.assistant.levelCountry : r.level === 'department' ? es.assistant.levelDepartment : r.level}</td>
+              <td>{r.level === 'country' ? t.assistant.levelCountry : r.level === 'department' ? t.assistant.levelDepartment : r.level}</td>
               <td className="num">{r.area_km2.toLocaleString('en-US')}</td>
             </tr>
           ))}
@@ -76,9 +62,9 @@ function Regions({ regions }: { regions: CatalogRegion[] }) {
   );
 }
 
-function Limitations({ items }: { items: Limitation[] }) {
+function Limitations({ items }: { items: readonly Limitation[] }) {
   return (
-    <ul className="plainlist">
+    <ul className="plainlist" lang="es">
       {items.map((l) => (
         <li key={l.id}>{l.text}</li>
       ))}
@@ -86,8 +72,11 @@ function Limitations({ items }: { items: Limitation[] }) {
   );
 }
 
+const day = (d: string, locale: Locale) => formatDateLong(d, locale);
+
 function Body({ result, catalog }: { result: Extract<AnyToolResult, { ok: true }>; catalog: Catalog }) {
-  const prod = (id: string) => (id === 'spc03' || id === 'spa03' ? productText(catalog, id) : id);
+  const { t, glossary, locale } = useI18n();
+  const prod = (id: string) => (id === 'spc03' || id === 'spa03' ? productText(catalog, id, locale) : id);
   switch (result.tool) {
     case 'get_catalog': {
       const d = result.data as CatalogSummary;
@@ -95,18 +84,23 @@ function Body({ result, catalog }: { result: Extract<AnyToolResult, { ok: true }
         <>
           <KV
             rows={[
-              [es.assistant.package, <span className="num">{d.package_id}</span>],
-              [es.assistant.synthetic, d.synthetic ? es.common.yes : es.common.no],
-              [es.assistant.method, `${d.method.id} (${es.assistant.methodStatus(d.method.status)})`, 'regionMean'],
-              [es.assistant.commonPeriod, `${d.common_period.first} a ${d.common_period.last}`],
-              [es.assistant.outlook, es.assistant.outlookStatus(d.outlook.status)],
+              [t.assistant.package, <span className="num">{d.package_id}</span>],
+              [t.assistant.synthetic, d.synthetic ? t.common.yes : t.common.no],
+              [t.assistant.method, `${d.method.id} (${t.assistant.methodStatus(d.method.status)})`, 'regionMean'],
+              [t.assistant.commonPeriod, t.assistant.dateRange(day(d.common_period.first, locale), day(d.common_period.last, locale))],
+              [t.assistant.outlook, t.assistant.outlookStatus(d.outlook.status)],
             ]}
           />
           <ul className="plainlist">
             {d.products.map((p) => (
               <li key={p.id}>
-                {prod(p.id)}: del {p.first} al {p.last} ({es.assistant.periods(p.available_dekads, p.expected_dekads_per_year)},{' '}
-                {es.assistant.coverageStatus(p.coverage_status)})
+                {prod(p.id)}:{' '}
+                {t.assistant.productSpan(
+                  day(p.first, locale),
+                  day(p.last, locale),
+                  t.assistant.periods(p.available_dekads, p.expected_dekads_per_year),
+                  t.assistant.coverageStatus(p.coverage_status),
+                )}
               </li>
             ))}
           </ul>
@@ -121,43 +115,50 @@ function Body({ result, catalog }: { result: Extract<AnyToolResult, { ok: true }
         <>
           <KV
             rows={[
-              [es.assistant.region, `${d.region.name} (${d.region.id})`],
-              [es.assistant.product, prod(d.product), productGlossaryId(d.product)],
-              [es.common.date, d.date],
-              ...RecordRows({ record: d.record }),
-              [es.stats.cellEquivalents, <span className="num">{d.full_cell_equivalents.toFixed(1)}</span>, 'cells'],
-              [es.assistant.coarse, d.coarse ? es.common.yes : es.common.no, 'cells'],
-              [es.assistant.units, d.units],
+              [t.assistant.region, `${d.region.name} (${d.region.id})`],
+              [t.assistant.product, prod(d.product), productGlossaryId(d.product)],
+              [t.common.date, day(d.date, locale)],
+              ...recordRows(t, d.record),
+              [t.stats.cellEquivalents, <span className="num">{d.full_cell_equivalents.toFixed(1)}</span>, 'cells'],
+              [t.assistant.coarse, d.coarse ? t.common.yes : t.common.no, 'cells'],
+              [t.assistant.units, <span lang="es">{d.units}</span>],
             ]}
           />
-          <p className="muted small">{es.stats.meanNote}</p>
+          <p className="fineprint">{t.stats.meanNote}</p>
         </>
       );
     }
     case 'get_region_timeseries': {
       const d = result.data as TimeseriesData;
+      // the product's coverage, from the catalog, in the reader's language (the tool's own text is Spanish)
+      const cov = productOf(catalog, d.product).coverage;
       return (
         <>
           <p className="small">
-            {d.region.name}, {prod(d.product)}, {d.coverage}
+            {d.region.name}, {prod(d.product)}: {t.assistant.dateRange(day(cov.first, locale), day(cov.last, locale))} (
+            {t.assistant.coverageStatus(cov.status)})
           </p>
-          <details className="details">
-            <summary>{es.assistant.showPoints(d.points.length)}</summary>
+          <details className="disclosure">
+            <summary>{t.assistant.showPoints(d.points.length)}</summary>
             <div className="tablewrap">
               <table className="data">
                 <thead>
                   <tr>
-                    <th scope="col">{es.common.date}</th>
-                    <th scope="col">{es.stats.meanShort}</th>
-                    <th scope="col">{es.stats.validArea}</th>
+                    <th scope="col">{t.common.date}</th>
+                    <th scope="col" className="num">
+                      {t.stats.meanShort}
+                    </th>
+                    <th scope="col" className="num">
+                      {t.stats.validArea}
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {d.points.map((p) => (
                     <tr key={p.date}>
-                      <th scope="row">{p.date}</th>
-                      <td className="num">{fmtNum(p.mean, 3) ?? es.common.noData}</td>
-                      <td className="num">{fmtNum(p.valid_area_fraction, 3) ?? es.common.noData}</td>
+                      <th scope="row">{day(p.date, locale)}</th>
+                      <td className="num">{fmtNum(p.mean, 3) ?? t.common.noData}</td>
+                      <td className="num">{fmtNum(p.valid_area_fraction, 3) ?? t.common.noData}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -172,20 +173,22 @@ function Body({ result, catalog }: { result: Extract<AnyToolResult, { ok: true }
       return (
         <>
           <p className="small">
-            {d.region.name}, {d.date}
+            {d.region.name}, {day(d.date, locale)}
           </p>
-          <div className="compare-cols">
+          <div className="dept-cols">
             {([d.spc03, d.spa03] as const).map((s) => (
-              <div key={s.product} className="compare-col">
-                <h4>
+              <div key={s.product} className="dept-col">
+                <h5 className="dept-col-head">
                   <ProductName catalog={catalog} id={s.product} tip />
-                </h4>
-                <KV rows={[...RecordRows({ record: s.record }), [es.assistant.coarse, s.coarse ? es.common.yes : es.common.no, 'cells']]} />
+                </h5>
+                <KV rows={[...recordRows(t, s.record), [t.assistant.coarse, s.coarse ? t.common.yes : t.common.no, 'cells']]} />
               </div>
             ))}
           </div>
-          <p className="small">{es.compare.separate}</p>
-          <p className="muted small">{d.independence_note}</p>
+          <p className="small">{t.compare.separate}</p>
+          <p className="fineprint" lang="es">
+            {d.independence_note}
+          </p>
         </>
       );
     }
@@ -194,16 +197,18 @@ function Body({ result, catalog }: { result: Extract<AnyToolResult, { ok: true }
       return (
         <>
           <p className="small">
-            {es.assistant.rankCriterion}, {prod(d.product)}, {d.date}
+            {t.assistant.rankCriterion}, {prod(d.product)}, {day(d.date, locale)}
           </p>
           <div className="tablewrap">
             <table className="data">
               <thead>
                 <tr>
-                  <th scope="col">#</th>
-                  <th scope="col">{es.assistant.colName}</th>
-                  <th scope="col">
-                    {es.stats.shareLe1}
+                  <th scope="col" className="num">
+                    #
+                  </th>
+                  <th scope="col">{t.assistant.colName}</th>
+                  <th scope="col" className="num">
+                    {t.stats.shareLe1}
                     <InfoTip id="shareDry" />
                   </th>
                 </tr>
@@ -214,9 +219,9 @@ function Body({ result, catalog }: { result: Extract<AnyToolResult, { ok: true }
                     <td className="num">{r.rank}</td>
                     <td>
                       {r.region.name}
-                      {r.coarse ? ` (${es.common.coarseShort})` : ''}
+                      {r.coarse ? ` (${t.common.coarseShort})` : ''}
                     </td>
-                    <td className="num">{fmtPct(r.share_le_minus1) ?? es.common.noData}</td>
+                    <td className="num">{fmtPct(r.share_le_minus1) ?? t.common.noData}</td>
                   </tr>
                 ))}
               </tbody>
@@ -233,30 +238,32 @@ function Body({ result, catalog }: { result: Extract<AnyToolResult, { ok: true }
         <>
           <p className="small">
             <strong>{glossary.spi3.plain}</strong>
-            <InfoTip id="spi3" />
-            {' '}
-            {glossary.spi3.means}
+            <InfoTip id="spi3" /> {glossary.spi3.means}
           </p>
           <p className="small">
-            <strong>{productPlain(p.id)}</strong>
-            <InfoTip id={productGlossaryId(p.id)} />
-            {' '}
-            {g.means}
+            <strong>{productPlain(p.id, locale)}</strong>
+            <InfoTip id={productGlossaryId(p.id)} /> {g.means}
           </p>
           <KV
             rows={[
-              [es.sources.fields.title, p.title],
-              [es.sources.fields.indicator, p.indicator, 'spi3'],
-              [es.sources.fields.provider, p.provider],
-              [es.sources.fields.dataset, p.source_dataset],
-              [es.assistant.units, p.units],
-              [es.sources.fields.grid, es.sources.gridValue(p.grid.resolution_deg, p.grid.n_cells_published)],
-              [es.sources.fields.baseline, `${p.baseline.value}`],
-              [es.sources.fields.coverage, `${p.coverage.first} a ${p.coverage.last} (${es.assistant.coverageStatus(p.coverage.status)})`, 'partial'],
-              [es.assistant.method, `${d.method.id} (${es.assistant.methodStatus(d.method.status)})`, 'regionMean'],
+              [t.sources.fields.title, p.title],
+              [t.sources.fields.indicator, p.indicator, 'spi3'],
+              [t.sources.fields.provider, p.provider],
+              [t.sources.fields.dataset, p.source_dataset],
+              [t.assistant.units, <span lang="es">{p.units}</span>],
+              [t.sources.fields.grid, t.sources.gridValue(p.grid.resolution_deg, p.grid.n_cells_published)],
+              [t.sources.fields.baseline, p.baseline.value],
+              [
+                t.sources.fields.coverage,
+                `${t.assistant.dateRange(day(p.coverage.first, locale), day(p.coverage.last, locale))} (${t.assistant.coverageStatus(p.coverage.status)})`,
+                'partial',
+              ],
+              [t.assistant.method, `${d.method.id} (${t.assistant.methodStatus(d.method.status)})`, 'regionMean'],
             ]}
           />
-          <p className="small">{d.method.description}</p>
+          <p className="small" lang="es">
+            {d.method.description}
+          </p>
           <Limitations items={d.limitation_texts} />
         </>
       );
@@ -266,33 +273,34 @@ function Body({ result, catalog }: { result: Extract<AnyToolResult, { ok: true }
   }
 }
 
-export function EvidenceList({ evidence, catalog }: { evidence: Evidence[]; catalog: Catalog }) {
+export function EvidenceList({ evidence, catalog }: { evidence: readonly Evidence[]; catalog: Catalog }) {
+  const { t, locale } = useI18n();
   return (
-    <details className="evidence" open>
-      <summary>{es.assistant.evidence(evidence.length)}</summary>
-      <p className="muted small">{es.assistant.evidenceHint}</p>
-      <ul>
+    <details className="disclosure evidence">
+      <summary>{t.assistant.evidence(evidence.length)}</summary>
+      <p className="fineprint">{t.assistant.evidenceHint}</p>
+      <ul className="evidence-list">
         {evidence.map((e, i) => (
           <li key={i}>
             <dl className="evid">
               <div>
-                <dt>{es.assistant.evid.product}</dt>
-                <dd>{e.product ? productText(catalog, e.product) : '—'}</dd>
+                <dt>{t.assistant.evid.product}</dt>
+                <dd>{e.product ? productText(catalog, e.product, locale) : '—'}</dd>
               </div>
               <div>
-                <dt>{es.assistant.evid.region}</dt>
+                <dt>{t.assistant.evid.region}</dt>
                 <dd>{e.region ?? '—'}</dd>
               </div>
               <div>
-                <dt>{es.assistant.evid.date}</dt>
+                <dt>{t.assistant.evid.date}</dt>
                 <dd>{e.date ?? '—'}</dd>
               </div>
               <div>
-                <dt>{es.assistant.evid.file}</dt>
+                <dt>{t.assistant.evid.file}</dt>
                 <dd>{e.file}</dd>
               </div>
               <div>
-                <dt>{es.assistant.evid.sha256}</dt>
+                <dt>{t.assistant.evid.sha256}</dt>
                 <dd className="hash">{e.sha256}</dd>
               </div>
             </dl>
@@ -303,23 +311,17 @@ export function EvidenceList({ evidence, catalog }: { evidence: Evidence[]; cata
   );
 }
 
-export function ToolResultCard({
-  result,
-  argsLabel,
-  catalog,
-}: {
-  result: AnyToolResult;
-  argsLabel: string;
-  catalog: Catalog;
-}) {
+/** One verified-data result: what was asked, the numbers, and the files (with SHA-256) they come from. */
+export function ToolResultCard({ result, argsLabel, catalog }: { result: AnyToolResult; argsLabel: string; catalog: Catalog }) {
+  const { t } = useI18n();
   return (
     <article className="toolcard">
-      <header>
-        <h4>{es.assistant.toolLabels[result.tool]}</h4>
-        <span className="muted small">{argsLabel}</span>
-        <span className="muted small toolcard-tech" title={es.assistant.technicalName}>
-          <code>{result.tool}</code>
-        </span>
+      <header className="toolcard-head">
+        <h5 className="toolcard-title">{t.assistant.toolLabels[result.tool]}</h5>
+        <span className="fineprint">{argsLabel}</span>
+        <code className="toolcard-tech" title={t.assistant.technicalName}>
+          {result.tool}
+        </code>
       </header>
       {result.ok ? (
         <>
@@ -328,7 +330,7 @@ export function ToolResultCard({
         </>
       ) : (
         <p className="note note-warn" role="alert">
-          {result.error.message} <span className="muted small">({result.error.code})</span>
+          <span lang="es">{result.error.message}</span> <span className="fineprint">({result.error.code})</span>
         </p>
       )}
     </article>

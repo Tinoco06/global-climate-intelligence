@@ -207,6 +207,7 @@ export async function tinyPackage(): Promise<LoadedPackage> {
     stats: { spc03: parse('stats/spc03.json'), spa03: parse('stats/spa03.json') },
     values: { spc03: parse('values/spc03_2026.json'), spa03: parse('values/spa03_2026.json') },
     outlook: null,
+    context: null,
     verified,
   };
 }

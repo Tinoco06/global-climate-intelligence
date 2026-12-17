@@ -91,6 +91,34 @@ Registro de asignación de modelos (regla D10 del propietario):
   - Lenguaje sencillo e InfoTips: `claude-sonnet-5-5`, con el glosario redactado por `claude-opus-5-5`.
   - Evaluación de fuentes, motor, vista de perspectivas y riesgos: `claude-opus-5-5`.
 
+### Observatorio con el mapa a pantalla completa (2026-12-17, quinta entrega)
+
+- **Interfaz (ADR-0018):**
+  - El mapa ocupa toda la ventana.
+  - Encima flotan la barra superior, el riel de vistas, la leyenda, las herramientas del mapa y la línea de tiempo.
+  - El panel es plegable en escritorio. En teléfono y tableta es una hoja inferior.
+  - Hay tres alcances:
+    - Honduras.
+    - Uno de los 18 departamentos.
+    - Corredor Seco: Choluteca y Valle lado a lado, sin límite dibujado ni estadística combinada.
+  - La línea de tiempo avanza por dekad, con reproducción y sin interpolación. La ventana del pronóstico se marca aparte de las observaciones.
+  - CHIRPS y ERA5 se ven lado a lado y con una cortinilla sobre el mapa. Nunca se combinan.
+  - El tema oscuro es el predeterminado y hay un tema claro. El inglés está en beta.
+  - La vista de inteligencia usa las herramientas de evidencia. La IA figura como no conectada.
+- **Motor:** esquema 1.2 con `context.geojson`: países vecinos de Natural Earth, solo geometría, sin datos ni análisis.
+- **Pruebas:**
+  - Motor: 33 pytest.
+  - Web: 151 Vitest y build sin errores.
+  - Capturas en navegador de todas las vistas en escritorio, y de los estados principales en tableta, teléfono y tema claro. Consola sin errores.
+- **Pendiente:** ver la sección «Open» de ADR-0018:
+  - relieve 3D;
+  - delimitación del Corredor Seco;
+  - revisión del inglés;
+  - 60 FPS en hardware real;
+  - auditoría completa de accesibilidad;
+  - encuadre en teléfonos.
+- **Asignación de modelos:** `claude-opus-5-5`.
+
 ## 1. Dónde se detuvo
 
 La sesión anterior ejecutaba el brief "GCI — Reorientación del producto e inicio de implementación" (fases 1 a 6). Se detuvo por el límite de uso de la API del workspace. Según el mensaje de error, el acceso vuelve el 2027-01-01 00:00 UTC.
