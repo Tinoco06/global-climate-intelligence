@@ -63,10 +63,13 @@ export function SeriesChart({ title, description, series, legend, year, domain, 
   const noDataX = lastDataDate ? xd(lastDataDate) : M.l;
   const multi = series.length > 1;
 
-  const onMove = (e: PointerEvent<SVGRectElement>) => {
+  const indexAt = (e: { clientX: number; currentTarget: SVGRectElement }) => {
     const r = e.currentTarget.getBoundingClientRect();
     const px = ((e.clientX - r.left) / r.width) * (W - M.l - M.r) + M.l;
-    const i = nearestIndex(xs, px);
+    return nearestIndex(xs, px);
+  };
+  const onMove = (e: PointerEvent<SVGRectElement>) => {
+    const i = indexAt(e);
     setHover(i < 0 ? null : i);
   };
 
@@ -167,8 +170,12 @@ export function SeriesChart({ title, description, series, legend, year, domain, 
               className={onSelect ? 'chart-hit is-clickable' : 'chart-hit'}
               onPointerMove={onMove}
               onPointerLeave={() => setHover(null)}
-              onClick={() => {
-                if (onSelect && hoverDate) onSelect(hoverDate);
+              onClick={(e) => {
+                // read the date from the click itself: a touch tap has no hover before it
+                if (!onSelect) return;
+                const i = indexAt(e);
+                const d = i < 0 ? null : dates[i];
+                if (d) onSelect(d);
               }}
             />
           </svg>

@@ -1,4 +1,5 @@
-import type { LoadedPackage } from '../types';
+import type { LoadedPackage, ProductId } from '../types';
+import { PRODUCT_IDS } from '../types';
 import type { Selection, ViewId } from '../state';
 import { recordAt } from '../domain/stats';
 import { corridorRegions } from '../domain/scope';
@@ -22,15 +23,18 @@ interface Props {
   onDismissNotice: () => void;
 }
 
-/** Share of a region's valid area with SPI-3 ≤ −1, counted up when it changes; null stays "no data". */
+/**
+ * Share of a region's valid area with SPI-3 ≤ −1, counted up when it changes; null stays "no data". The raw engine
+ * value is formatted once, so the headline and the key-figure tables always round it the same way.
+ */
 function Share({ value }: { value: number | null }) {
-  const shown = useCountUp(value === null ? null : Math.round(value * 1000) / 1000);
+  const shown = useCountUp(value);
   return <span className="num">{fmtPct(shown, 0)}</span>;
 }
 
-function ObservedChips({ pkg, sel }: { pkg: LoadedPackage; sel: Selection }) {
+/** "Already happened" plus one coverage chip per product shown, each with its own last date. */
+function ObservedChips({ pkg, products }: { pkg: LoadedPackage; products: readonly ProductId[] }) {
   const { t, locale } = useI18n();
-  const last = formatDateLong(productOf(pkg.catalog, sel.product).coverage.last, locale);
   return (
     <ul className="readout-chips">
       <li className="chip chip-observed">
@@ -38,10 +42,15 @@ function ObservedChips({ pkg, sel }: { pkg: LoadedPackage; sel: Selection }) {
         {t.situation.observed}
         <InfoTip id="historical" />
       </li>
-      <li className="chip">
-        {t.situation.partialChip(last, productTermTagged(pkg.catalog, sel.product))}
-        <InfoTip id="partial" vars={{ fecha: last }} />
-      </li>
+      {products.map((id) => {
+        const last = formatDateLong(productOf(pkg.catalog, id).coverage.last, locale);
+        return (
+          <li key={id} className="chip">
+            {t.situation.partialChip(last, productTermTagged(pkg.catalog, id))}
+            <InfoTip id="partial" vars={{ fecha: last }} />
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -70,7 +79,7 @@ function SpiReadout({ pkg, sel }: { pkg: LoadedPackage; sel: Selection }) {
         {valid ? ` ${t.situation.validOnly(valid)}` : ''}
         <InfoTip id="spi3" />
       </p>
-      <ObservedChips pkg={pkg} sel={sel} />
+      <ObservedChips pkg={pkg} products={[sel.product]} />
     </>
   );
 }
@@ -109,7 +118,7 @@ function CorridorReadout({ pkg, sel }: { pkg: LoadedPackage; sel: Selection }) {
       <p className="readout-basis">
         {t.situation.corridorBasis(productBasis(sel.product, locale), productTermTagged(pkg.catalog, sel.product), formatDateLong(sel.date, locale))}
       </p>
-      <ObservedChips pkg={pkg} sel={sel} />
+      <ObservedChips pkg={pkg} products={[sel.product]} />
     </>
   );
 }
@@ -159,7 +168,7 @@ export function Readout({ pkg, sel, view, outlook, notice, onDismissNotice }: Pr
       <>
         <h1 className="readout-headline readout-headline-sm">{t.situation.compareTitle}</h1>
         <p className="readout-basis">{t.situation.compareBasis(formatDateLong(sel.date, locale))}</p>
-        <ObservedChips pkg={pkg} sel={sel} />
+        <ObservedChips pkg={pkg} products={PRODUCT_IDS} />
       </>
     );
   else if (view === 'intelligence')

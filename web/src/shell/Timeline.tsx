@@ -5,6 +5,7 @@ import {
   dekadSlot,
   nearestDate,
   PLAYBACK_SPEEDS,
+  rowShareParts,
   type PlaybackSpeed,
   type StripeColumn,
 } from '../domain/timeline';
@@ -18,6 +19,8 @@ export interface TimelineRow {
   id: string;
   label: string;
   stripes: Map<string, StripeColumn>;
+  /** engine share of this row's valid area with SPI-3 ≤ −1 on a date; read for the accessible value and the hover tip */
+  shareAt: (date: string) => number | null;
 }
 
 export interface TimelineMarker {
@@ -33,8 +36,6 @@ interface Props {
   selected: string;
   onSelect: (date: string) => void;
   rows: readonly TimelineRow[];
-  /** engine share of the valid area with SPI-3 ≤ −1 for the first row's region; read for the accessible value */
-  shareAt: (date: string) => number | null;
   legend: Legend;
   playing: boolean;
   onPlaying: (p: boolean) => void;
@@ -82,8 +83,17 @@ export function Timeline(p: Props) {
   const order = [...p.legend.classes.keys()]; // dry_3 … wet_3, as in the catalog
 
   const valueText = (d: string) => {
-    const s = p.shareAt(d);
-    return s === null ? t.timeline.valueTextNone(formatDateLong(d, locale)) : t.timeline.valueText(formatDateLong(d, locale), fmtPct(s, 0) ?? '');
+    const date = formatDateLong(d, locale);
+    if (multi) {
+      const parts = rowShareParts(
+        p.rows.map((r) => ({ label: r.label, share: r.shareAt(d) })),
+        (s) => fmtPct(s, 0) ?? '',
+        t.common.noData,
+      );
+      return t.timeline.valueTextRows(date, parts);
+    }
+    const s = p.rows[0]?.shareAt(d) ?? null;
+    return s === null ? t.timeline.valueTextNone(date) : t.timeline.valueText(date, fmtPct(s, 0) ?? '');
   };
 
   const dateAt = (clientX: number, el: Element) => {

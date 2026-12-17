@@ -198,6 +198,7 @@ export const en: Dict = {
     missing: (d) => `${d}: no data in this source`,
     valueText: (d, share) => `${d}: ${share} of the territory with rain clearly below usual`,
     valueTextNone: (d) => `${d}: no data`,
+    valueTextRows: (d, parts) => `${d}. Territory with rain clearly below usual: ${parts}`,
     peak: (share, d) => `Widest deficit: ${share}, on ${d}`,
     latest: 'Latest date with data',
     noInterp: 'Playback steps only through dates with data; no values are interpolated.',

@@ -201,6 +201,7 @@ export const es = {
     missing: (d: string) => `${d}: sin datos en esta fuente`,
     valueText: (d: string, share: string) => `${d}: ${share} del territorio con lluvia claramente por debajo de lo habitual`,
     valueTextNone: (d: string) => `${d}: sin datos`,
+    valueTextRows: (d: string, parts: string) => `${d}. Territorio con lluvia claramente por debajo de lo habitual: ${parts}`,
     peak: (share: string, d: string) => `Mayor extensión del déficit: ${share}, el ${d}`,
     latest: 'Última fecha con datos',
     noInterp: 'La reproducción recorre solo las fechas con datos; no se interpolan valores.',

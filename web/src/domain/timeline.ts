@@ -109,3 +109,15 @@ export function dateKey(dates: readonly string[], current: string, key: string):
       return null;
   }
 }
+
+/**
+ * Accessible value of a timeline with several rows (two sources, or two departments): each share is read next to
+ * the row it belongs to, and a row without a value says so instead of borrowing another row's value.
+ */
+export function rowShareParts(
+  rows: readonly { label: string; share: number | null }[],
+  fmt: (share: number) => string,
+  none: string,
+): string {
+  return rows.map((r) => `${r.label} ${r.share === null ? none : fmt(r.share)}`).join('; ');
+}

@@ -29,6 +29,10 @@ function leaves(o: unknown, prefix = ''): [string, unknown][] {
 describe('Spanish dictionary', () => {
   const root = join(__dirname, '..');
   const files = walk(root).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.ts$/.test(f) && !f.endsWith(join('i18n', 'es.ts')));
+  // only modules that can hold the dictionary: the i18n folder and files importing from it. A local `t` elsewhere
+  // (a parameter or loop variable in rendering code) is not a dictionary reference.
+  const importsDictionary = /from '(?:\.\.?\/)+(?:[\w-]+\/)*i18n(?:\/(?:index|es|dict))?'/;
+  const inI18n = join(root, 'i18n');
 
   // Components read the dictionary of the current language as `t` (useT) or import `es` directly. Both are
   // checked against the Spanish reference: the English dictionary shares its keys (en.test.ts).
@@ -37,6 +41,7 @@ describe('Spanish dictionary', () => {
     let found = 0;
     for (const f of files) {
       const src = readFileSync(f, 'utf8');
+      if (!f.startsWith(inI18n) && !importsDictionary.test(src)) continue;
       for (const m of src.matchAll(/(?<![.\w])(es|t)\.([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)/g)) {
         found++;
         const path = m[2] as string;

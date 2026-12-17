@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tinyPackage } from '../__fixtures__/tiny';
-import { dateKey, dekadSlot, nearestDate, nextPlaybackDate, peakDeficit, playbackStepMs, PLAYBACK_SPEEDS, stripesFor } from './timeline';
+import { dateKey, dekadSlot, nearestDate, nextPlaybackDate, peakDeficit, playbackStepMs, PLAYBACK_SPEEDS, rowShareParts, stripesFor } from './timeline';
 
 describe('timeline stripes', () => {
   it('scales the engine class shares by the valid area and keeps the rest as no data', async () => {
@@ -84,5 +84,17 @@ describe('timeline geometry and keys', () => {
     expect(dateKey(dates, 'c', 'Home')).toBe('a');
     expect(dateKey(dates, 'c', 'End')).toBe('e');
     expect(dateKey(dates, 'c', 'Enter')).toBeNull();
+  });
+});
+
+describe('timeline value text with several rows', () => {
+  const pct = (v: number) => `${Math.round(v * 100)} %`;
+
+  it('names every row next to its own share, so no value is shown without its source or region', () => {
+    expect(rowShareParts([{ label: 'CHIRPS', share: 0.51 }, { label: 'ERA5', share: 0.4 }], pct, 'sin datos')).toBe('CHIRPS 51 %; ERA5 40 %');
+  });
+
+  it('says "no data" for a row without a value instead of borrowing another row', () => {
+    expect(rowShareParts([{ label: 'Choluteca', share: 1 }, { label: 'Valle', share: null }], pct, 'sin datos')).toBe('Choluteca 100 %; Valle sin datos');
   });
 });

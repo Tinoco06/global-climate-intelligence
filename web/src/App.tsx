@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Component, useEffect, useState, type ReactNode } from 'react';
 import type { LoadedPackage } from './types';
 import { loadPackage } from './data/loader';
 import { IntegrityError } from './data/integrity';
@@ -88,6 +88,19 @@ function LoadingScreen({ done, total }: { done: number; total: number }) {
   );
 }
 
+/** A render error in the workspace (for instance a malformed package) shows the error screen, not a blank page. */
+class WorkspaceBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: unknown): { error: Error } {
+    return { error: error instanceof Error ? error : new Error(String(error)) };
+  }
+
+  render() {
+    return this.state.error ? <ErrorScreen error={this.state.error} /> : this.props.children;
+  }
+}
+
 export function App() {
   const { prefs, setTheme, setLocale } = usePrefs();
   const [state, setState] = useState<LoadState>(() => ({ status: 'loading', done: progress[0], total: progress[1] }));
@@ -111,7 +124,11 @@ export function App() {
     <I18nProvider locale={prefs.locale}>
       {state.status === 'loading' && <LoadingScreen done={state.done} total={state.total} />}
       {state.status === 'error' && <ErrorScreen error={state.error} />}
-      {state.status === 'ready' && <Workspace pkg={state.pkg} prefs={prefs} onTheme={setTheme} onLocale={setLocale} />}
+      {state.status === 'ready' && (
+        <WorkspaceBoundary>
+          <Workspace pkg={state.pkg} prefs={prefs} onTheme={setTheme} onLocale={setLocale} />
+        </WorkspaceBoundary>
+      )}
     </I18nProvider>
   );
 }

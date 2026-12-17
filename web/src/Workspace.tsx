@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type MouseEvent } from 'react';
 import type { LoadedPackage, ProductId } from './types';
 import { PRODUCT_IDS } from './types';
 import type { Selection, ViewId } from './state';
@@ -158,14 +158,15 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
         id: s.id,
         label: view === 'compare' ? productTerm(s.product) : (catalog.regions.find((r) => r.id === s.region)?.name ?? s.region),
         stripes: stripesFor(pkg.stats[s.product], s.region),
+        shareAt: (d: string) => recordAt(pkg.stats[s.product], s.region, d).record?.share_le_minus1 ?? null,
       })),
     // sources is derived from these inputs
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [pkg, catalog, view, sel.product, sel.region],
   );
-  const first = sources[0];
-  const shareAt = (d: string) => (first ? (recordAt(pkg.stats[first.product], first.region, d).record?.share_le_minus1 ?? null) : null);
-  const peak = first ? peakDeficit(pkg.stats[first.product], first.region) : null;
+  // one peak marker only when a single row is drawn: with two rows it would belong to one of them, unnamed
+  const only = sources.length === 1 ? sources[0] : undefined;
+  const peak = only ? peakDeficit(pkg.stats[only.product], only.region) : null;
   const markers: TimelineMarker[] = peak ? [{ date: peak.date, kind: 'peak', label: t.timeline.peak(fmtPct(peak.share, 0) ?? '', formatDateLong(peak.date, locale)) }] : [];
   const valid = catalog.outlook.valid;
   const forecast =
@@ -175,6 +176,30 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
   const note = view === 'compare' ? t.timeline.commonPeriod : forecast ? t.timeline.forecastNote : undefined;
 
   usePlayback({ dates, selected: sel.date, playing, speed, onSelect: setDate, onStop: () => setPlaying(false) });
+
+  // ---- panel: re-frame the map once the panel has moved. A pending re-frame belongs to the view and region it was
+  // scheduled for, so any change of either cancels it rather than letting it override the newer camera flight.
+  const reframeTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(reframeTimer.current), [view, sel.region]);
+  const reframeSoon = () => {
+    window.clearTimeout(reframeTimer.current);
+    reframeTimer.current = window.setTimeout(() => fly(cameraTarget(view, sel.region)), 320);
+  };
+  const togglePanel = () => {
+    setPanelOpen((o) => !o);
+    reframeSoon();
+  };
+  // the panel body is inert while the side panel is closed or the sheet only peeks: open it, then move focus there
+  const skipToPanel = (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    if (compact) {
+      if (sheet === 'peek') setSheet('half');
+    } else if (!panelOpen) {
+      setPanelOpen(true);
+      reframeSoon();
+    }
+    window.requestAnimationFrame(() => document.getElementById('panel-body')?.focus());
+  };
 
   // ---- views
   const viewProps: ViewProps = { pkg, sel, onDate: setDate, onRegion: selectRegion, onProduct: setProduct, onView: goView };
@@ -213,7 +238,6 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
       selected={sel.date}
       onSelect={setDate}
       rows={rows}
-      shareAt={shareAt}
       legend={catalog.legend}
       playing={playing}
       onPlaying={setPlaying}
@@ -231,7 +255,7 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
       className={`app${compact ? ' is-compact' : ''}${mode === 'outlook' ? ' is-forecast' : ''}${WIDE_VIEWS.includes(view) ? ' is-wide' : ''}${panelOpen || compact ? '' : ' is-panel-closed'}`}
       data-view={view}
     >
-      <a className="skip" href="#panel-body">
+      <a className="skip" href="#panel-body" onClick={skipToPanel}>
         {t.app.skip}
       </a>
       {catalog.synthetic && (
@@ -295,11 +319,7 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
               title={t.tabs[view]}
               open={panelOpen}
               wide={WIDE_VIEWS.includes(view)}
-              onToggle={() => {
-                setPanelOpen((o) => !o);
-                // re-frame once the panel has moved
-                window.setTimeout(() => fly(cameraTarget(view, sel.region)), 320);
-              }}
+              onToggle={togglePanel}
               viewKey={view}
               footer={footer}
             >
