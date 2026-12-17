@@ -43,6 +43,38 @@ def test_synthetic_is_labelled(synth_pkgs):
     assert cat["limitations"][0]["id"] == "synthetic"
 
 
+def _coords(c):
+    if isinstance(c[0], (int, float)):
+        yield c
+    else:
+        for x in c:
+            yield from _coords(x)
+
+
+@needs_boundaries
+def test_context_is_geometry_only(synth_pkgs):
+    """Neighbouring countries are map context only (ADR-0018): no Honduras, no data, clipped to the map extent."""
+    a, _ = synth_pkgs
+    cat = _load(a, "catalog.json")
+    ctx = cat["context"]
+    assert ctx["file"] == "context.geojson"
+    assert ctx["official"] is False and "contexto" in ctx["purpose"].lower()
+    fc = _load(a, ctx["file"])
+    ids = [f["properties"]["id"] for f in fc["features"]]
+    assert "HND" not in ids
+    assert {"GTM", "SLV", "NIC"} <= set(ids)
+    assert [c["id"] for c in ctx["countries"]] == ids
+    w, s, e, n = config.CONTEXT_BBOX
+    for f in fc["features"]:
+        assert set(f["properties"]) == {"id", "name", "level"}
+        assert f["properties"]["level"] == "context"
+        assert f["geometry"]["type"] in ("Polygon", "MultiPolygon")
+        for lon, lat in _coords(f["geometry"]["coordinates"]):
+            assert w - 1e-9 <= lon <= e + 1e-9 and s - 1e-9 <= lat <= n + 1e-9
+    assert "context.geojson" in {x["path"] for x in _load(a, "manifest.json")["files"]}
+    assert cat["schema_version"] == "1.2.0"
+
+
 @needs_boundaries
 def test_region_geometry_matches_audit(synth_pkgs):
     a, _ = synth_pkgs

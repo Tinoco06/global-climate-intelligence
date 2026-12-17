@@ -129,6 +129,8 @@ export interface Catalog {
     sources: { file: string; url: string; sha256: string }[];
   };
   regions: CatalogRegion[];
+  /** Neighbouring countries drawn as map context only (schema 1.2, optional; ADR-0018). */
+  context?: ContextSection;
   products: CatalogProduct[];
   common_period: { dates: string[]; first: string; last: string };
   limitations: Limitation[];
@@ -204,6 +206,24 @@ export interface BoundaryProps {
   demo: boolean;
 }
 
+/** A neighbouring country: geometry for geographic context only, never analysed (ADR-0018). */
+export interface ContextProps {
+  id: string;
+  name: string;
+  level: 'context';
+}
+
+export interface ContextSection {
+  dataset: string;
+  version: string;
+  scale: string;
+  licence: string;
+  official: boolean;
+  purpose: string;
+  file: string;
+  countries: { id: string; name: string }[];
+}
+
 /** Where a loaded file came from; used as evidence by the assistant tools. */
 export interface FileRef {
   file: string;
@@ -219,6 +239,8 @@ export interface LoadedPackage {
   values: Record<ProductId, ValuesFile>;
   /** Seasonal outlooks, when the package has them (verified like every other file). */
   outlook: LoadedOutlook | null;
+  /** Neighbouring countries for the map, when the package has them (schema 1.2). */
+  context: FeatureCollection<ContextProps> | null;
   /** path -> sha256 as verified against the manifest */
   verified: Record<string, string>;
 }

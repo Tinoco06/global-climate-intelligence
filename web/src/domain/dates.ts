@@ -1,4 +1,5 @@
 import type { Catalog, CatalogProduct, ProductId } from '../types';
+import type { Locale } from '../i18n/locale';
 
 export function productOf(catalog: Catalog, id: ProductId): CatalogProduct {
   const p = catalog.products.find((x) => x.id === id);
@@ -77,24 +78,68 @@ export function dateToMs(date: string): number {
   return Date.parse(`${date}T00:00:00Z`);
 }
 
-const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const MONTHS_LONG = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
-  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
-];
+const MONTHS_SHORT: Record<Locale, readonly string[]> = {
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
+const MONTHS_LONG: Record<Locale, readonly string[]> = {
+  es: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+  en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+};
 
-export function monthShort(monthIndex0: number): string {
-  return MONTHS_SHORT[monthIndex0] ?? '';
+export function monthShort(monthIndex0: number, locale: Locale = 'es'): string {
+  return MONTHS_SHORT[locale][monthIndex0] ?? '';
 }
 
-/** "2026-10-21" -> "21 oct 2026" */
-export function formatDateLong(date: string): string {
+export function monthLong(monthIndex0: number, locale: Locale = 'es'): string {
+  return MONTHS_LONG[locale][monthIndex0] ?? '';
+}
+
+/** "2026-10-21" -> "21 oct 2026" (es) or "21 Oct 2026" (en) */
+export function formatDateLong(date: string, locale: Locale = 'es'): string {
   const [y, m, d] = date.split('-');
   const mi = Number(m) - 1;
-  return `${Number(d)} ${MONTHS_SHORT[mi] ?? m} ${y}`;
+  return `${Number(d)} ${MONTHS_SHORT[locale][mi] ?? m} ${y}`;
 }
 
-export function formatDateFull(date: string): string {
+/** "2026-10-21" -> "21 de octubre de 2026" (es) or "21 October 2026" (en) */
+export function formatDateFull(date: string, locale: Locale = 'es'): string {
   const [y, m, d] = date.split('-');
-  return `${Number(d)} de ${MONTHS_LONG[Number(m) - 1] ?? m} de ${y}`;
+  const month = MONTHS_LONG[locale][Number(m) - 1] ?? m;
+  return locale === 'es' ? `${Number(d)} de ${month} de ${y}` : `${Number(d)} ${month} ${y}`;
+}
+
+/** "2026-10-21" -> "21 oct" (es) or "21 Oct" (en): day and month only, for dense axes. */
+export function formatDayMonth(date: string, locale: Locale = 'es'): string {
+  const [, m, d] = date.split('-');
+  return `${Number(d)} ${MONTHS_SHORT[locale][Number(m) - 1] ?? m}`;
+}
+
+/** "2027-01" -> "enero de 2027" (es) or "January 2027" (en). */
+export function formatMonthYear(ym: string, locale: Locale = 'es'): string {
+  const [y, m] = ym.split('-');
+  const month = MONTHS_LONG[locale][Number(m) - 1] ?? m;
+  return locale === 'es' ? `${month} de ${y}` : `${month} ${y}`;
+}
+
+/**
+ * A season from its first and last months: "enero–marzo de 2027" (es) or "January–March 2027" (en). Months of
+ * different years keep both years.
+ */
+/** The season in short month names, for tight spaces such as the timeline: "ene–mar 2027", "dic 2026–feb 2027". */
+export function formatSeasonShort(from: string, to: string, locale: Locale = 'es'): string {
+  const [y1, m1] = from.split('-');
+  const [y2, m2] = to.split('-');
+  const a = MONTHS_SHORT[locale][Number(m1) - 1] ?? m1;
+  const b = MONTHS_SHORT[locale][Number(m2) - 1] ?? m2;
+  return y1 === y2 ? `${a}–${b} ${y2}` : `${a} ${y1}–${b} ${y2}`;
+}
+
+export function formatSeason(from: string, to: string, locale: Locale = 'es'): string {
+  const [y1, m1] = from.split('-');
+  const [y2, m2] = to.split('-');
+  const a = MONTHS_LONG[locale][Number(m1) - 1] ?? m1;
+  const b = MONTHS_LONG[locale][Number(m2) - 1] ?? m2;
+  if (y1 !== y2) return `${formatMonthYear(from, locale)}–${formatMonthYear(to, locale)}`;
+  return locale === 'es' ? `${a}–${b} de ${y2}` : `${a}–${b} ${y2}`;
 }

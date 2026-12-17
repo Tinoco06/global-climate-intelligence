@@ -9,7 +9,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ENGINE_VERSION = "0.1.0"
-SCHEMA_VERSION = "1.1.0"  # 1.1: values/*.json carries per-cell classes from unrounded values
+SCHEMA_VERSION = "1.2.0"  # 1.1: values/*.json carries per-cell classes from unrounded values
+#                            1.2: context.geojson, neighbouring countries as map context only (ADR-0018)
 USER_AGENT = "GCI-climate-data-engine/0.1 (offline batch; partial extraction by HTTP Range)"
 
 # Repository paths (engine/src/gci_engine/config.py -> repo root is parents[3])
@@ -136,6 +137,20 @@ BOUNDARY_META = {
 
 # Departments highlighted as the demonstration case (ADR-0011, ADR-0012).
 DEMO_REGIONS = ("HN-CH", "HN-VA")
+
+# Map context (ADR-0018): the countries around Honduras, drawn as plain geography in the web map.
+# Geometry only: no statistics, values or analysis are produced outside Honduras.
+CONTEXT_BBOX = (-93.0, 10.5, -79.5, 19.5)  # lon/lat extent of the web map (its maxBounds)
+CONTEXT_SIMPLIFY_DEG = 0.002  # ≈ 200 m, invisible at the map's zoom levels
+CONTEXT_PRECISION = 4  # decimals kept in the coordinates (≈ 10 m)
+CONTEXT_META = {
+    "dataset": "Natural Earth",
+    "version": "5.1.1",
+    "scale": "1:10m",
+    "licence": "Dominio público",
+    "official": False,
+    "purpose": "Solo contexto geográfico del mapa: países vecinos sin datos ni análisis climático.",
+}
 
 METHOD = {
     "id": "m3_exact_area_weighted_v1",

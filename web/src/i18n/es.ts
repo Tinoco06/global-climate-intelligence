@@ -1,29 +1,29 @@
 import { glossary } from './glossary';
 
 /**
- * Spanish UI dictionary. Every user-facing string of the app lives here (ADR-0010, ADR-0014).
- * Plain language first; the technical term lives in the glossary and stays available on demand.
+ * Spanish UI dictionary, the primary language (ADR-0010). Every user-facing string of the app lives here or in
+ * the English dictionary with the same keys (en.ts). Plain language first; the technical term lives in the
+ * glossary and stays available on demand.
  */
 export const es = {
   app: {
     title: 'Global Climate Intelligence',
     short: 'GCI',
-    subtitle: 'Honduras, primera vertical',
+    subtitle: 'Observatorio de la sequía en Honduras',
     loading: 'Cargando y verificando el paquete de datos…',
+    loadingProgress: (done: number, total: number) => `${done} de ${total} archivos verificados`,
+    loadingNote:
+      'Cada archivo se comprueba con su huella SHA-256 antes de mostrarse. Si alguno no coincide, no se muestra ningún dato.',
+    skip: 'Saltar al panel de análisis',
   },
   banner: {
     synthetic: 'DATOS SINTÉTICOS — valores artificiales para desarrollo; no representan condiciones reales',
-  },
-  header: {
-    package: 'Paquete',
-    dataClass: 'Clase de datos',
-    dataClassValue: 'Indicador histórico — no es pronóstico',
-    lastDate: 'Última fecha',
   },
   footer: {
     real: 'Datos del indicador de sequía (SPI-3): (c) European Union, Joint Research Centre, CC BY 4.0, datos modificados. Límites: Natural Earth, no oficiales.',
     synthetic:
       'Datos sintéticos generados para desarrollo de la interfaz; no provienen de ningún proveedor y no representan condiciones reales. Límites: Natural Earth, no oficiales.',
+    package: 'Paquete',
   },
   error: {
     title: 'No se puede mostrar el paquete de datos',
@@ -53,9 +53,47 @@ export const es = {
     coarseWarning:
       'Pocas celdas de datos cubren esta región (menos de 3): el resultado es poco detallado. Interprételo con cautela.',
     coarseShort: 'poco detalle',
+    tableToggle: 'Ver como tabla',
+    close: 'Cerrar',
+    packageTextNote: 'Texto del paquete de datos, en español.',
+  },
+  prefs: {
+    toDark: 'Cambiar a tema oscuro',
+    toLight: 'Cambiar a tema claro',
+    language: 'Idioma de la interfaz',
+    langShort: { es: 'ES', en: 'EN' },
+    langNames: { es: 'Español', en: 'English (beta)' },
+    enBeta:
+      'English is a beta translation: its scientific wording has not been reviewed yet. Text that comes from the data package stays in Spanish.',
+    fullscreen: 'Pantalla completa',
+    exitFullscreen: 'Salir de pantalla completa',
+  },
+  scope: {
+    aria: 'Alcance del análisis',
+    national: 'Honduras',
+    department: 'Departamento',
+    corridor: 'Corredor Seco',
+    choose: 'Elegir un departamento',
+    listAria: 'Departamentos de Honduras',
+  },
+  tabs: {
+    aria: 'Secciones del observatorio',
+    panelAria: 'Panel de análisis',
+    explore: 'Explorar',
+    risks: 'Riesgos climáticos',
+    territory: 'Corredor Seco',
+    compare: 'Comparar fuentes',
+    outlook: 'Perspectivas',
+    intelligence: 'Inteligencia',
+    sources: 'Fuentes y método',
+  },
+  panel: {
+    hide: 'Ocultar el panel',
+    show: 'Mostrar el panel',
+    expand: 'Ampliar el panel',
+    collapse: 'Reducir el panel',
   },
   controls: {
-    aria: 'Controles globales: fuente de datos, fecha y región',
     product: 'Fuente de datos',
     date: 'Fecha',
     region: 'Región',
@@ -69,39 +107,11 @@ export const es = {
     latestInline: 'última fecha disponible',
     snapNotice: (product: string, wanted: string, used: string) =>
       `${product} no tiene datos para ${wanted}; se muestra ${used}, la fecha disponible más reciente que no la supera.`,
-  },
-  ribbon: {
-    aria: (year: number) => `Cobertura de ${year}: elija una fecha disponible`,
-    legend: 'Cada casilla es un periodo de 10 días. Las rayadas no tienen datos en esta fuente.',
-    missing: (d: string) => `${d}: sin datos en esta fuente`,
-  },
-  map: {
-    sectionAria: 'Mapa y leyenda',
-    aria: 'Mapa de Honduras con celdas coloreadas según el indicador de sequía (lluvia de los últimos 3 meses)',
-    keyboardHint:
-      'El mapa es interactivo con ratón o pantalla táctil. Con teclado, use los selectores de fuente de datos, fecha y región; el panel lateral ofrece los mismos datos en texto y tablas.',
-  },
-  cell: {
-    title: 'Celda del mapa',
-    hint: 'Haga clic en una celda para ver su valor, coordenadas y fracción dentro del país. Un clic también selecciona el departamento.',
-    titleSelected: (id: number) => `Celda ${id}`,
-    value: 'Indicador de sequía',
-    lonLat: 'Lon, lat (centro)',
-    inside: 'Fracción dentro de Honduras',
-  },
-  tabs: {
-    aria: 'Secciones de GCI',
-    panelAria: 'Panel de análisis',
-    explore: 'Explorar',
-    risks: 'Riesgos climáticos',
-    territory: 'Territorio',
-    compare: 'Comparar',
-    outlook: 'Perspectivas',
-    intelligence: 'Inteligencia',
-    sources: 'Fuentes y método',
+    grid: (deg: number, km: number) => `Celdas de ${deg}° (unos ${km} km)`,
+    until: (date: string) => `Datos hasta ${date}`,
   },
   situation: {
-    aria: 'Situación y selección',
+    aria: 'Situación',
     headlineCountry: (share: string, name: string) =>
       `En el ${share} de ${name} llovió claramente menos de lo habitual en los últimos 3 meses`,
     headlineDept: (share: string, name: string) =>
@@ -111,13 +121,63 @@ export const es = {
     validOnly: (pct: string) => `Solo se cuenta el territorio con datos (${pct} de la región).`,
     historicalChip: glossary.historical.plain,
     partialChip: (date: string, term: string) => `${glossary.partial.plain.replace('{fecha}', date)} (${term})`,
-    statusAria: 'Estado de los datos',
+    observed: 'Ya ocurrió',
+    forecast: 'Pronóstico',
+    corridorTitle: 'Corredor Seco: Choluteca y Valle',
+    corridorRow: (share: string) => `${share} del territorio con lluvia claramente por debajo de lo habitual`,
+    corridorBasis: (basis: string, term: string, date: string) =>
+      `Últimos 3 meses, según ${basis} (${term}), hasta el ${date}. Cada departamento por separado.`,
+    compareTitle: 'Dos fuentes de lluvia, una al lado de la otra',
+    compareBasis: (date: string) => `Misma fecha en las dos fuentes: ${date}. Nunca se mezclan.`,
+    outlookHeadline: (region: string, scenario: string, p: string) =>
+      `Para ${region}, el escenario más probable es ${scenario} (${p})`,
+    outlookNoTilt: (region: string) => `Para ${region}, ningún escenario se destaca: probabilidades cercanas a 33 %`,
+    outlookBasis: (label: string, source: string) => `Pronóstico para ${label} según ${source}. Probabilidades, no certezas.`,
+    outlookNone: (region: string) => `${region}: sin pronóstico disponible`,
+    intelligenceTitle: 'Espacio de investigación climática',
+    intelligenceBasis: 'Preguntas sobre los datos verificados de Honduras. La IA todavía no está conectada.',
+    sourcesTitle: 'De dónde salen los datos',
+    sourcesBasis: (pkg: string) => `Paquete ${pkg}, verificado con SHA-256 en este navegador.`,
+  },
+  map: {
+    sectionAria: 'Mapa de Honduras',
+    aria: 'Mapa de Honduras con celdas coloreadas según el indicador de sequía (lluvia de los últimos 3 meses)',
+    keyboardHint:
+      'El mapa responde al ratón y a la pantalla táctil. Con teclado, use los nombres de los departamentos sobre el mapa, el selector de alcance y la línea de tiempo; el panel ofrece los mismos datos en texto y tablas.',
+    zoomIn: 'Acercar',
+    zoomOut: 'Alejar',
+    reset: 'Ver toda Honduras',
+    layers: 'Capas del mapa',
+    opacity: 'Opacidad de los datos',
+    labels: 'Nombres de los departamentos',
+    graticule: 'Retícula de latitud y longitud',
+    noTerrain:
+      'Sin relieve ni terreno 3D: GCI no incluye un modelo de elevación y no usa mapas base externos (ADR-0005).',
+    contextNote: 'Los países vecinos aparecen solo como referencia geográfica: GCI no tiene datos fuera de Honduras.',
+    deptLabelAria: (name: string, summary: string) => `${name}: ${summary}. Seleccionar el departamento.`,
+    deptLabelNoData: 'sin datos para esta fecha',
+    divider: 'Divisor de la comparación',
+    dividerText: (left: string, right: string, pct: string) => `${left} a la izquierda, ${right} a la derecha; divisor al ${pct}`,
+    sideLabel: (plain: string, term: string) => `${plain} (${term})`,
+    loading: 'Preparando el mapa…',
   },
   tooltip: {
     outside: 'Fuera de los departamentos',
-    cell: 'Celda',
+    deptMean: 'Promedio del departamento',
+    shareDry: (pct: string) => `${pct} del territorio con lluvia claramente por debajo de lo habitual`,
+    period: (date: string) => `Lluvia de los 3 meses previos al ${date}, comparada con lo habitual de 1991–2020`,
+    cell: 'Celda bajo el cursor',
+    forecastCell: 'Celda del pronóstico (unos 110 km)',
     spi: 'Indicador de sequía',
-    clickHint: 'Clic para seleccionar el departamento y fijar la celda',
+    clickHint: 'Clic para seleccionar el departamento',
+  },
+  cell: {
+    lonLat: 'Lon, lat (centro)',
+    inside: 'Fracción dentro de Honduras',
+  },
+  pinned: {
+    title: 'Celda fijada',
+    close: 'Quitar la celda fijada',
   },
   mapLegend: {
     title: 'Indicador de sequía (3 meses)',
@@ -128,15 +188,29 @@ export const es = {
     wetter: 'Más lluvia',
     noData: 'Sin datos',
     details: 'Ver las 7 clases',
-    hoverHint: 'Pase el cursor por la barra para ver cada clase.',
+    hoverHint: 'Señale un color para ver su clase.',
     convention: 'Convención de los intervalos',
   },
-  pinned: {
-    title: 'Celda fijada',
-    close: 'Quitar la celda fijada',
+  timeline: {
+    aria: (year: number) => `Línea de tiempo de ${year}`,
+    sliderAria: 'Fecha seleccionada',
+    play: 'Reproducir la evolución',
+    pause: 'Pausar',
+    speed: 'Velocidad de reproducción',
+    legend: 'Cada columna es un periodo de 10 días: muestra cómo se reparte el territorio entre las clases del indicador.',
+    missing: (d: string) => `${d}: sin datos en esta fuente`,
+    valueText: (d: string, share: string) => `${d}: ${share} del territorio con lluvia claramente por debajo de lo habitual`,
+    valueTextNone: (d: string) => `${d}: sin datos`,
+    peak: (share: string, d: string) => `Mayor extensión del déficit: ${share}, el ${d}`,
+    latest: 'Última fecha con datos',
+    noInterp: 'La reproducción recorre solo las fechas con datos; no se interpolan valores.',
+    forecastWindow: (label: string) => `Pronóstico: ${label}`,
+    forecastNote: 'Probabilidades para la temporada, no observaciones',
+    observedSpan: 'Observado en 2026',
+    commonPeriod: 'Solo fechas con datos en las dos fuentes',
+    dataUntil: (term: string, d: string) => `${term}: datos hasta ${d}`,
   },
   dashboard: {
-    keyFigures: 'Cifras de la fecha',
     shareLe1Hint: 'Indicador de −1 o menos',
     shareLe2Hint: 'Indicador de −2 o menos',
     range: 'Valores de las celdas',
@@ -145,6 +219,10 @@ export const es = {
     evolution: '¿Cómo ha cambiado este año?',
     attention: 'Departamentos con más déficit de lluvia',
     seeAll: 'Ver todos los departamentos',
+    moreFigures: 'Más cifras de esta fecha',
+    severityTitle: '¿Qué tan inusual es?',
+    severityBody:
+      'Con lluvia habitual, un indicador de −1 o menos aparece aproximadamente 1 de cada 6 veces, y uno de −2 o menos, aproximadamente 1 de cada 40.',
   },
   risks: {
     title: 'Señales de déficit de lluvia',
@@ -153,6 +231,11 @@ export const es = {
     threshold:
       '«Claramente menos de lo habitual» corresponde a un indicador de −1 o menos, el límite de la clase «Déficit moderado» de la leyenda del proveedor. Es una señal de déficit de lluvia, no una medida de daño.',
     seeOther: (product: string) => `Ver la misma fecha con ${product}`,
+    heatTitle: 'Evolución por departamento',
+    heatNote:
+      'Cada casilla es el promedio del departamento en un periodo de 10 días, con el color de su clase. Filas ordenadas por el déficit en la fecha seleccionada; la columna marcada es esa fecha.',
+    heatAria: (product: string) => `Clase del promedio de cada departamento, fecha a fecha, según ${product}`,
+    heatCaption: (product: string) => `Promedio de cada departamento por fecha, según ${product}`,
     impactsTitle: 'Impacto en cultivos, ganado y agua',
     impactsBody:
       'La evaluación de impactos productivos y las recomendaciones preventivas todavía no están disponibles: requieren una base de evidencia curada y citada. GCI no estima pérdidas ni da recomendaciones sin esa evidencia.',
@@ -164,8 +247,8 @@ export const es = {
     missing: 'Falta',
     factors: {
       pastRain: { name: 'Lluvia de los últimos meses', note: 'Indicador de sequía (CHIRPS y ERA5).' },
-      futureRain: { name: 'Lluvia esperada para enero–marzo de 2027', note: 'Pronósticos estacionales de la IRI y de NMME, por separado.' },
-      futureTemp: { name: 'Temperatura esperada para enero–marzo de 2027', note: 'Pronósticos estacionales de la IRI y de NMME, por separado.' },
+      futureRain: { name: 'Lluvia esperada para la próxima temporada', note: 'Pronósticos estacionales de la IRI y de NMME, por separado.' },
+      futureTemp: { name: 'Temperatura esperada para la próxima temporada', note: 'Pronósticos estacionales de la IRI y de NMME, por separado.' },
       pastTemp: { name: 'Temperatura observada', note: 'No hay una fuente integrada en esta versión.' },
       soil: { name: 'Humedad del suelo (no integrada)', note: 'No disponible: existe una fuente técnica, pero su licencia no está resuelta (ADR-0008).' },
       crops: { name: 'Cultivos y calendario agrícola', note: 'No hay datos integrados.' },
@@ -175,8 +258,8 @@ export const es = {
     },
     readingTitle: (region: string) => `Lectura de ${region}: los datos, uno al lado del otro`,
     readingPast: 'Lluvia de los últimos 3 meses',
-    readingRain: 'Lluvia esperada, enero–marzo de 2027',
-    readingTemp: 'Temperatura esperada, enero–marzo de 2027',
+    readingRain: (season: string) => `Lluvia esperada, ${season}`,
+    readingTemp: (season: string) => `Temperatura esperada, ${season}`,
     readingNote:
       'Estos datos se muestran juntos pero no se combinan en un índice de riesgo. GCI todavía no tiene la evidencia para traducirlos en efectos sobre cultivos, ganado o agua.',
     pastValue: (cls: string, v: string, src: string, d: string) => `${cls} (${v}, ${src}, hasta ${d})`,
@@ -197,14 +280,12 @@ export const es = {
   explore: {
     technical: (name: string) => `Nombre técnico del dato: ${name}`,
     classDistribution: 'Distribución del territorio por clase',
-    classNote:
-      'Porcentajes del territorio total de la región; lo que no tiene valor se muestra como «Sin datos».',
-    series: 'Evolución del promedio de la región',
+    classNote: 'Porcentajes del territorio total de la región; lo que no tiene valor se muestra como «Sin datos».',
     seriesDesc: (region: string, product: string) =>
       `Promedio de la región de ${region}, según ${product}, a lo largo del año, con las clases de la leyenda como fondo.`,
-    tableToggle: 'Ver como tabla',
     tableCaption: (region: string, product: string) => `Promedio de la región de ${region}, según ${product}, por fecha`,
-    ranking: 'Departamentos con más déficit de lluvia',
+    distCaption: (region: string, date: string) => `Reparto del territorio de ${region} por clase, ${date}`,
+    share: 'Parte del territorio',
     rankCaption: 'Porcentaje de cada departamento con lluvia claramente por debajo de lo habitual',
     rankNote:
       'Departamentos ordenados de mayor a menor por ese porcentaje, en la fecha y fuente elegidas. Haga clic en un departamento para seleccionarlo.',
@@ -213,23 +294,39 @@ export const es = {
   },
   chart: {
     noDataAfter: (d: string) => `La zona rayada no tiene datos: la serie termina el ${d}. No se extrapola.`,
-    clickHint: 'Haga clic en un punto para cambiar la fecha.',
+    clickHint: 'Haga clic en la gráfica para cambiar la fecha.',
     yAxis: '0 = lluvia habitual; por debajo de 0, menos lluvia; por encima de 0, más lluvia.',
+    baseline: 'Lo habitual (1991–2020)',
+    selected: 'Fecha seleccionada',
   },
   territory: {
-    title: 'Casos demo del Corredor Seco',
+    title: 'Corredor Seco: Choluteca y Valle',
     date: (d: string) => `Fecha seleccionada: ${d}`,
+    boundaryNote:
+      'GCI no tiene un límite oficial del Corredor Seco y no dibuja uno. Este modo muestra los dos departamentos del caso de demostración, que forman parte de él, cada uno por separado: no se calcula una cifra conjunta.',
     levelNote:
       'Solo hay cifras por país y por departamento. No hay datos municipales: las celdas de datos son demasiado grandes para describir diferencias locales (ADR-0012).',
     area: (a: string) => `Superficie: ${a}`,
     dateMissing: (product: string, date: string, last: string) =>
       `${product} no tiene datos para ${date} (su última fecha es ${last}).`,
-    showOnMap: 'Mostrar en el mapa',
+    showOnMap: 'Ver en el mapa',
+    seriesTitle: 'Los dos departamentos a lo largo del año',
+    seriesDesc: (product: string) => `Promedio de Choluteca y de Valle por fecha, según ${product}, en la misma escala.`,
+    seriesCaption: (product: string) => `Promedio de Choluteca y de Valle por fecha, según ${product}`,
   },
   compare: {
     title: 'Dos fuentes de lluvia, frente a frente',
     subtitle: (region: string, from: string, to: string) => `${region}, periodo común: ${from} a ${to}.`,
     separate: 'Dos fuentes distintas, una al lado de la otra. Nunca se mezclan.',
+    swipeHint:
+      'Arrastre el divisor del mapa, o use las flechas del teclado sobre él, para ver las dos fuentes en la misma fecha.',
+    differencesTitle: 'Por qué pueden diferir',
+    datesLabel: 'Fechas',
+    datesValue: (a: string, b: string) => `Satélites y estaciones llega hasta el ${a}; la reconstrucción climática, hasta el ${b}.`,
+    resolutionLabel: 'Detalle',
+    resolutionValue: 'Celdas de unos 5 km frente a celdas de unos 28 km: la segunda no ve diferencias locales.',
+    methodLabel: 'Método',
+    methodValue: 'Estimación con satélites y estaciones frente a un modelo que reconstruye el clima pasado.',
     valuesTitle: (d: string) => `Valores del ${d}, lado a lado`,
     noDifference: 'No se calcula ninguna diferencia, promedio ni combinación entre las dos fuentes.',
     notCommon: (d: string) =>
@@ -237,20 +334,42 @@ export const es = {
     goLastCommon: (d: string) => `Ir a la última fecha común (${d})`,
     chartsTitle: 'Evolución en el periodo común',
     sameScale: (lo: string, hi: string) => `Ambos paneles usan la misma escala vertical (de ${lo} a ${hi}).`,
-    chartDesc: (product: string, region: string) =>
-      `Promedio de la región de ${region}, según ${product}, en el periodo común.`,
+    chartDesc: (product: string, region: string) => `Promedio de la región de ${region}, según ${product}, en el periodo común.`,
     tableCaption: (region: string) => `Promedio de la región de ${region} en el periodo común, una columna por fuente`,
   },
   assistant: {
-    title: 'Asistente con evidencia',
+    title: 'Inteligencia climática',
     intro:
-      'Haga consultas sobre los datos verificados de esta aplicación. Cada resultado indica de qué archivos sale y su huella digital (SHA-256).',
-    dataTitle: 'Datos',
+      'Un espacio para investigar la sequía en Honduras con los datos verificados del paquete. Cada resultado indica de qué archivos sale y su huella digital (SHA-256).',
+    offline: 'IA no conectada',
+    composerLabel: 'Su pregunta',
+    composerPlaceholder: 'Escriba una pregunta sobre la sequía en Honduras…',
+    composerOff:
+      'La IA no está conectada en esta versión: no se generan respuestas escritas. Puede ver abajo los datos verificados que respaldarían cada pregunta de ejemplo.',
+    send: 'Preguntar',
+    contextTitle: 'Contexto de la consulta',
+    contextChange: 'Se toma de la selección actual: región, fuente y fecha.',
+    suggestionsTitle: 'Preguntas de ejemplo',
+    suggestionsNote: 'Al elegir una, GCI muestra los datos verificados relacionados. No hay texto generado por IA.',
+    questions: {
+      south: '¿Qué está pasando con la sequía en el sur de Honduras?',
+      driest: '¿Qué departamentos tienen las condiciones más secas?',
+      chva: '¿Cómo se compara Choluteca con Valle?',
+      outlook: '¿Qué indican los pronósticos estacionales para Honduras?',
+      sources: '¿En qué se diferencian CHIRPS y ERA5?',
+    },
+    evidenceFor: (q: string) => `Datos verificados para: «${q}»`,
+    outlookLink: 'Los pronósticos estacionales tienen su propia sección, con sus fuentes por separado.',
+    openOutlook: 'Abrir Perspectivas',
+    dataTitle: 'Consultas de datos',
+    dataIntro: 'Consultas directas al paquete verificado, sin IA.',
     tool: 'Consulta',
     run: 'Ejecutar',
     clear: 'Limpiar resultados',
-    empty: 'Aún no hay resultados. Elija una consulta y pulse «Ejecutar».',
+    empty: 'Aún no hay resultados. Elija una pregunta de ejemplo o una consulta.',
     noArgs: 'sin opciones',
+    dateRange: (from: string, to: string) => `${from} a ${to}`,
+    productSpan: (first: string, last: string, periods: string, status: string) => `del ${first} al ${last} (${periods}, ${status})`,
     commonOnly: 'Solo fechas del periodo común.',
     evidence: (n: number) => `Evidencia (${n})`,
     evidenceHint: 'Archivos de donde salen estas cifras.',
@@ -281,7 +400,7 @@ export const es = {
     method: 'Método de resumen regional',
     commonPeriod: 'Periodo común',
     outlook: 'Perspectivas',
-    outlookStatus: (s: string) => (s === 'not_available' ? 'no disponibles' : s),
+    outlookStatus: (s: string) => (s === 'not_available' ? 'no disponibles' : s === 'available' ? 'disponibles' : s),
     methodStatus: (s: string) => (s === 'provisional' ? 'provisional' : s),
     coverageStatus: (s: string) => (s === 'partial' ? 'cobertura parcial' : s),
     periods: (n: number, total: number) => `${n} de ${total} periodos de 10 días`,
@@ -306,7 +425,7 @@ export const es = {
     aiTitle: 'Interpretación (IA)',
     aiNotConfigured: 'IA no configurada en esta versión.',
     aiPlan:
-      'La interpretación se conectará mediante un proxy local de desarrollo con credenciales del lado del servidor (ADR-0016). Hasta entonces no hay chat ni respuestas simuladas: lo que ve arriba son solo datos y su evidencia.',
+      'La interpretación se conectará mediante un proxy local de desarrollo con credenciales del lado del servidor (ADR-0016). Hasta entonces no hay chat ni respuestas simuladas: lo que ve aquí son solo datos y su evidencia.',
     recTitle: 'Recomendación',
     recBody: 'Sin base de evidencia curada: el asistente no emite recomendaciones todavía.',
   },
@@ -314,21 +433,30 @@ export const es = {
     title: 'Perspectiva climática',
     titleFor: (label: string) => `Perspectiva para ${label}`,
     sub: 'Pronósticos estacionales: probabilidades, no certezas.',
-    statusLabel: (s: string) => `Estado: ${s === 'not_available' ? 'no disponible' : s}.`,
     noneValidated:
       'Todavía no hay una fuente de perspectivas estacionales integrada en este paquete. GCI no muestra pronósticos sin una fuente verificada.',
     variable: 'Variable',
     precip: 'Lluvia',
     temp: 'Temperatura',
     onMap: 'En el mapa',
-    scenarioWord: { precip: { below: 'menos lluvia de lo normal', normal: 'lluvia cerca de lo normal', above: 'más lluvia de lo normal' },
-      temp: { below: 'más fresco de lo normal', normal: 'temperatura cerca de lo normal', above: 'más cálido de lo normal' } },
-    short: { precip: { below: 'Menos lluvia', normal: 'Normal', above: 'Más lluvia' },
-      temp: { below: 'Más fresco', normal: 'Normal', above: 'Más cálido' } },
+    sourceShort: { iri: 'Columbia (IRI)', nmme: 'NMME' },
+    sourceKind: { iri: 'calibrado', nmme: 'sin calibrar' },
+    scenarioWord: {
+      precip: { below: 'menos lluvia de lo normal', normal: 'lluvia cerca de lo normal', above: 'más lluvia de lo normal' },
+      temp: { below: 'más fresco de lo normal', normal: 'temperatura cerca de lo normal', above: 'más cálido de lo normal' },
+    },
+    short: {
+      precip: { below: 'Menos lluvia', normal: 'Normal', above: 'Más lluvia' },
+      temp: { below: 'Más fresco', normal: 'Normal', above: 'Más cálido' },
+    },
     mostLikely: (scenario: string, p: string) => `Escenario más probable: ${scenario} (${p}).`,
     noTilt: 'Sin inclinación clara: ningún escenario llega a 40 %.',
     noForecast: 'Sin pronóstico para esta zona.',
     baseline: 'Sin ninguna información, cada escenario tendría 33 %.',
+    climatology: 'Referencia: 33 %',
+    probAxis: 'Probabilidad (%)',
+    chartAria: (region: string, variable: string) => `Probabilidad de cada escenario de ${variable} para ${region}, por fuente`,
+    chartCaption: (region: string, variable: string) => `Probabilidades de ${variable} para ${region}, una fila por fuente`,
     compareTitle: 'Dos fuentes, por separado',
     compareNote: 'Cada fuente se muestra por separado. GCI no combina pronósticos.',
     agree: (scenario: string) => `Las dos fuentes señalan el mismo escenario más probable: ${scenario}.`,
@@ -337,14 +465,13 @@ export const es = {
       `Difieren en la seguridad: hay ${diff} puntos de diferencia en la probabilidad del escenario principal. La fuente sin calibrar suele ser más tajante.`,
     coarse: (region: string, n: number) =>
       `Escala gruesa: ${region} queda dentro de ${n} celdas de unos 110 km, compartidas con otras zonas. El resultado describe la zona en general, no el departamento en detalle.`,
-    regionMethod: 'Probabilidad promedio de las celdas que cubren la región, ponderada por la superficie que aporta cada una.',
     seasonContext:
       'Contexto general, no calculado por GCI: enero–marzo forma parte de la estación seca en buena parte de Honduras, sobre todo en el sur. «Menos lluvia de lo normal» se refiere a cantidades que ya suelen ser bajas en esta época.',
     pastTitle: 'Lo que ya pasó en la región',
     past: (region: string, cls: string, value: string, product: string, date: string) =>
       `En ${region}, la lluvia de los últimos 3 meses estuvo en «${cls}» (indicador ${value}, ${product}, hasta ${date}).`,
     pastNote: 'Es un dato histórico. No se combina con el pronóstico: se muestra al lado para dar contexto.',
-    howToRead: 'Cómo leer estas probabilidades',
+    uncertaintyTitle: 'Cómo leer estas probabilidades',
     sourcesTitle: 'Fuentes y método',
     issued: 'Emisión',
     published: 'Publicado',
@@ -369,11 +496,13 @@ export const es = {
   sources: {
     title: 'Fuentes y limitaciones',
     packageLine: (id: string, schema: string, created: string) => `Paquete ${id}, esquema ${schema}, generado ${created}`,
-    intro: 'Aquí se explica de dónde salen los datos, cómo se resumen por región y qué límites tienen.',
+    intro: 'De dónde salen los datos, cómo se resumen por región y qué límites tienen.',
     productsLead:
       'Los mapas y cifras se basan en dos fuentes de lluvia distintas. Cada una se muestra por separado y nunca se mezclan.',
     methodLead: 'Para dar un número por región se promedian las celdas del mapa que caen dentro de ese territorio.',
     boundariesLead: 'Los límites de país y departamentos del mapa vienen de una fuente pública que no es oficial.',
+    contextTitle: 'Países vecinos del mapa',
+    contextLead: 'Se dibujan solo como referencia geográfica, sin datos ni análisis.',
     limitationsLead: 'Lo que estos datos no pueden decir, y por qué conviene leerlos con cautela.',
     technicalTitle: 'Título técnico del proveedor',
     productsTitle: 'Fuentes de lluvia',
@@ -410,6 +539,8 @@ export const es = {
       description: 'Descripción',
       official: 'Oficial',
       note: 'Nota',
+      countries: 'Países',
+      purpose: 'Uso',
     },
   },
 } as const;

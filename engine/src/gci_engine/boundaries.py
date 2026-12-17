@@ -90,6 +90,64 @@ def load_regions(boundary_dir: Path = config.BOUNDARY_DIR) -> list[Region]:
     return regions + deps
 
 
+@dataclass(frozen=True)
+class ContextCountry:
+    id: str  # Natural Earth ADM0_A3, e.g. "GTM"
+    name: str  # Spanish name from Natural Earth (NAME_ES)
+    geom: shapely.Geometry
+
+
+def _polygonal(g: shapely.Geometry) -> shapely.Geometry | None:
+    """Keep only the polygon parts of a clip result (a clip can also yield lines or points on the box edge)."""
+    polys = []
+    for part in shapely.get_parts(g):
+        if part.geom_type == "Polygon":
+            polys.append(part)
+        elif part.geom_type == "MultiPolygon":
+            polys.extend(shapely.get_parts(part))
+    polys = [p for p in polys if not p.is_empty and p.area > 0]
+    if not polys:
+        return None
+    return polys[0] if len(polys) == 1 else shapely.MultiPolygon(polys)
+
+
+def load_context(bbox: tuple[float, float, float, float] = config.CONTEXT_BBOX,
+                 boundary_dir: Path = config.BOUNDARY_DIR) -> list[ContextCountry]:
+    """Countries around Honduras, clipped to the map extent and simplified (ADR-0018).
+
+    Map context only: these geometries are never used for statistics, values or analysis.
+    """
+    a0 = config.BOUNDARY_SOURCES["admin0"]
+    r = _reader(boundary_dir / a0["file"])
+    names = [f[0] for f in r.fields[1:]]
+    box = shapely.box(*bbox)
+    out = []
+    for sr in r.iterShapeRecords():
+        rec = dict(zip(names, sr.record))
+        code = rec[a0["key_field"]]
+        if code == a0["key"]:
+            continue
+        g = _valid(shape(sr.shape.__geo_interface__))
+        if not g.intersects(box):
+            continue
+        clipped = g.intersection(box).simplify(config.CONTEXT_SIMPLIFY_DEG, preserve_topology=True)
+        clipped = _polygonal(shapely.set_precision(clipped, 10 ** -config.CONTEXT_PRECISION))
+        if clipped is None:
+            continue
+        out.append(ContextCountry(code, rec.get("NAME_ES") or rec["NAME"], clipped))
+    return sorted(out, key=lambda c: c.id)
+
+
+def context_geojson(countries: list[ContextCountry]) -> dict:
+    """FeatureCollection of the context countries: id, name and level "context", nothing else."""
+    return {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "id": i,
+         "properties": {"id": c.id, "name": c.name, "level": "context"},
+         "geometry": mapping(c.geom)}
+        for i, c in enumerate(countries)
+    ]}
+
+
 def to_geojson(regions: list[Region], areas_km2: dict[str, float], precision: int = 5) -> dict:
     """FeatureCollection for the web app. Coordinates rounded for size (5 decimals ≈ 1 m)."""
     feats = []

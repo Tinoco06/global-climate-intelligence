@@ -28,3 +28,6 @@
 
 ## Amendment (2026-12-16): schema 1.1
 `values/<product>_<year>.json` also carries `classes[dateIndex][cellIndex]`: the legend class of each cell computed by the engine from the **unrounded** value, with the same function that produces the statistics' class shares (`null` = no data). The web app colours the map only from these classes, so a display value rounded to 0.001 can never be classified differently from the scientific value. The loader rejects packages without them. A test checks that the published classes reproduce the statistics' class shares.
+
+## Amendment (2026-12-17): schema 1.2
+The package may also carry `context.geojson`: the countries around Honduras (Natural Earth admin-0, clipped to the map extent and simplified), drawn in the web map as geographic context only. It holds no values or statistics. It is listed in the manifest and verified by the loader. Packages without it still load. Details and limits: ADR-0018 §11.
