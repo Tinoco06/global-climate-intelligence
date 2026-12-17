@@ -1,0 +1,11 @@
+{
+ "source": "iri",
+ "variable": "temp",
+ "url": "https://iridl.ldeo.columbia.edu/SOURCES/.IRI/.FD/.NMME_Seasonal_Forecast/.Temperature_ELR/.prob/F/803.5/VALUE/data.nc",
+ "file": "iri_temperature_elr_202612.nc",
+ "sha256": "519580b8c02540f13276e0b098625837fba03b7df93fbe281a1c831845ad5b85",
+ "bytes": 6259156,
+ "last_modified": "Tue, 15 Dec 2026 13:00:08 GMT",
+ "etag": null,
+ "retrieved_utc": "2026-12-17T06:01:07Z"
+}

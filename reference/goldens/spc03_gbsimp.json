@@ -1,0 +1,99 @@
+{
+ "boundary": "geojson:hnd_gb_adm0_simplified.geojson",
+ "sample": "spc03_hnd.npz",
+ "variable": "spc03",
+ "cell_deg": [
+  0.05000000074505806,
+  0.05000000074505806
+ ],
+ "n_cells_window": 13668,
+ "n_cells_centre_in": 3755,
+ "n_cells_touched": 4053,
+ "n_cells_fully_inside": 3484,
+ "n_cells_partial": 569,
+ "polygon_area_km2_from_cells": 112423.18566187238,
+ "partial_cells_share_of_area": 0.07401998434686133,
+ "dates": {
+  "2026-10-01": {
+   "M1_centre_unweighted": {
+    "mean": -0.9801340089525566,
+    "n": 3755
+   },
+   "M2_all_touched_unweighted": {
+    "mean": -0.9492195731288765,
+    "n": 4050
+   },
+   "M3_exact_area_weighted": {
+    "mean": -0.9820739363784717,
+    "n": 4050,
+    "covered_valid_fraction": 0.9999567683050141,
+    "valid_area_km2": 112418.32541700051,
+    "p10": -2.105571179787633,
+    "p50": -1.086303344712863,
+    "p90": 0.5207756051286431,
+    "min": -3.377652883529663,
+    "max": 1.7172763347625732,
+    "share_le_minus1": 0.5465339228850817,
+    "share_le_minus2": 0.12428337117835779
+   },
+   "M4_centre_area_weighted": {
+    "mean": -0.9811774038793194,
+    "n": 3755
+   }
+  },
+  "2026-10-11": {
+   "M1_centre_unweighted": {
+    "mean": -0.9721131331323752,
+    "n": 3755
+   },
+   "M2_all_touched_unweighted": {
+    "mean": -0.9509969821709559,
+    "n": 4050
+   },
+   "M3_exact_area_weighted": {
+    "mean": -0.9751571535062029,
+    "n": 4050,
+    "covered_valid_fraction": 0.9999567683050141,
+    "valid_area_km2": 112418.32541700051,
+    "p10": -2.237652268691652,
+    "p50": -0.9740918412650341,
+    "p90": 0.38042740644232076,
+    "min": -3.9097299575805664,
+    "max": 1.5173262357711792,
+    "share_le_minus1": 0.4897329877357582,
+    "share_le_minus2": 0.14430153764851314
+   },
+   "M4_centre_area_weighted": {
+    "mean": -0.9737880000879711,
+    "n": 3755
+   }
+  },
+  "2026-10-21": {
+   "M1_centre_unweighted": {
+    "mean": -1.0812926915017256,
+    "n": 3755
+   },
+   "M2_all_touched_unweighted": {
+    "mean": -1.072620315909038,
+    "n": 4050
+   },
+   "M3_exact_area_weighted": {
+    "mean": -1.084544487621197,
+    "n": 4050,
+    "covered_valid_fraction": 0.9999567683050141,
+    "valid_area_km2": 112418.32541700051,
+    "p10": -2.182714314537769,
+    "p50": -1.0276802602007504,
+    "p90": -0.08237679711962465,
+    "min": -3.855384111404419,
+    "max": 1.1037864685058594,
+    "share_le_minus1": 0.5107468052686366,
+    "share_le_minus2": 0.1420309181742054
+   },
+   "M4_centre_area_weighted": {
+    "mean": -1.0828698834105503,
+    "n": 3755
+   }
+  }
+ }
+}

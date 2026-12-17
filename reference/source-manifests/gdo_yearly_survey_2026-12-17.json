@@ -1,0 +1,2670 @@
+{
+ "spc03": [
+  {
+   "file": "spc03_m_gdo_19910101_19911221_t.nc",
+   "year": 1991,
+   "size": 576499841,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 1991-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 11:47:19"
+  },
+  {
+   "file": "spc03_m_gdo_19920101_19921221_t.nc",
+   "year": 1992,
+   "size": 576950527,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 1992-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 12:03:44"
+  },
+  {
+   "file": "spc03_m_gdo_19930101_19931221_t.nc",
+   "year": 1993,
+   "size": 578513163,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 1993-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 12:10:26"
+  },
+  {
+   "file": "spc03_m_gdo_19940101_19941221_t.nc",
+   "year": 1994,
+   "size": 575685750,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 1994-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 12:16:49"
+  },
+  {
+   "file": "spc03_m_gdo_19950101_19951221_t.nc",
+   "year": 1995,
+   "size": 578144360,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 1995-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 12:22:59"
+  },
+  {
+   "file": "spc03_m_gdo_19960101_19961221_t.nc",
+   "year": 1996,
+   "size": 576353936,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 1996-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 12:29:32"
+  },
+  {
+   "file": "spc03_m_gdo_19970101_19971221_t.nc",
+   "year": 1997,
+   "size": 575430553,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 1997-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 12:35:09"
+  },
+  {
+   "file": "spc03_m_gdo_19980101_19981221_t.nc",
+   "year": 1998,
+   "size": 577045912,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 1998-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 13:19:05"
+  },
+  {
+   "file": "spc03_m_gdo_19990101_19991221_t.nc",
+   "year": 1999,
+   "size": 575503179,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 1999-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 13:25:44"
+  },
+  {
+   "file": "spc03_m_gdo_20000101_20001221_t.nc",
+   "year": 2000,
+   "size": 571167408,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2000-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 13:33:29"
+  },
+  {
+   "file": "spc03_m_gdo_20010101_20011221_t.nc",
+   "year": 2001,
+   "size": 572566921,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2001-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 13:39:34"
+  },
+  {
+   "file": "spc03_m_gdo_20020101_20021221_t.nc",
+   "year": 2002,
+   "size": 573880337,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2002-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 13:45:50"
+  },
+  {
+   "file": "spc03_m_gdo_20030101_20031221_t.nc",
+   "year": 2003,
+   "size": 575622135,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2003-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 13:51:58"
+  },
+  {
+   "file": "spc03_m_gdo_20040101_20041221_t.nc",
+   "year": 2004,
+   "size": 575285052,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2004-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 13:58:15"
+  },
+  {
+   "file": "spc03_m_gdo_20050101_20051221_t.nc",
+   "year": 2005,
+   "size": 573261426,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2005-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 14:04:51"
+  },
+  {
+   "file": "spc03_m_gdo_20060101_20061221_t.nc",
+   "year": 2006,
+   "size": 574485957,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2006-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 14:10:52"
+  },
+  {
+   "file": "spc03_m_gdo_20070101_20071221_t.nc",
+   "year": 2007,
+   "size": 573257659,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2007-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 14:16:54"
+  },
+  {
+   "file": "spc03_m_gdo_20080101_20081221_t.nc",
+   "year": 2008,
+   "size": 573893161,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2008-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 14:23:31"
+  },
+  {
+   "file": "spc03_m_gdo_20090101_20091221_t.nc",
+   "year": 2009,
+   "size": 575326186,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2009-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 14:30:25"
+  },
+  {
+   "file": "spc03_m_gdo_20100101_20101221_t.nc",
+   "year": 2010,
+   "size": 571879706,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2010-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 14:37:37"
+  },
+  {
+   "file": "spc03_m_gdo_20110101_20111221_t.nc",
+   "year": 2011,
+   "size": 571794652,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2011-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 14:44:45"
+  },
+  {
+   "file": "spc03_m_gdo_20120101_20121221_t.nc",
+   "year": 2012,
+   "size": 572918790,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2012-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 14:51:03"
+  },
+  {
+   "file": "spc03_m_gdo_20130101_20131221_t.nc",
+   "year": 2013,
+   "size": 574376881,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2013-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 14:57:38"
+  },
+  {
+   "file": "spc03_m_gdo_20140101_20141221_t.nc",
+   "year": 2014,
+   "size": 575524312,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2014-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 15:04:12"
+  },
+  {
+   "file": "spc03_m_gdo_20150101_20151221_t.nc",
+   "year": 2015,
+   "size": 573954557,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2015-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 15:10:52"
+  },
+  {
+   "file": "spc03_m_gdo_20160101_20161221_t.nc",
+   "year": 2016,
+   "size": 574653875,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2016-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 15:17:02"
+  },
+  {
+   "file": "spc03_m_gdo_20170101_20171221_t.nc",
+   "year": 2017,
+   "size": 575278869,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2017-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 15:24:10"
+  },
+  {
+   "file": "spc03_m_gdo_20180101_20181221_t.nc",
+   "year": 2018,
+   "size": 575592718,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2018-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 15:31:29"
+  },
+  {
+   "file": "spc03_m_gdo_20190101_20191221_t.nc",
+   "year": 2019,
+   "size": 574292983,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2019-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 15:38:17"
+  },
+  {
+   "file": "spc03_m_gdo_20200101_20201221_t.nc",
+   "year": 2020,
+   "size": 572249426,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2020-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 15:45:03"
+  },
+  {
+   "file": "spc03_m_gdo_20210101_20211221_t.nc",
+   "year": 2021,
+   "size": 570880784,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2021-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 15:51:58"
+  },
+  {
+   "file": "spc03_m_gdo_20220101_20221221_t.nc",
+   "year": 2022,
+   "size": 570199955,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2022-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 15:58:37"
+  },
+  {
+   "file": "spc03_m_gdo_20230101_20231221_t.nc",
+   "year": 2023,
+   "size": 573073721,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2023-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 16:05:11"
+  },
+  {
+   "file": "spc03_m_gdo_20240101_20241221_t.nc",
+   "year": 2024,
+   "size": 573265584,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2024-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 16:11:26"
+  },
+  {
+   "file": "spc03_m_gdo_20250101_20251221_t.nc",
+   "year": 2025,
+   "size": 572642802,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2025-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "1.0.3",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2025-05-19 16:27:51"
+  },
+  {
+   "file": "spc03_m_gdo_20260101_20261021_t.nc",
+   "year": 2026,
+   "size": 479413010,
+   "T": 30,
+   "var_shape": [
+    30,
+    1,
+    2400,
+    7200
+   ],
+   "chunks": [
+    1,
+    1,
+    2048,
+    2048
+   ],
+   "t_units": "days since 2026-01-01 00:00:00",
+   "d0": 0,
+   "dn": 293,
+   "lat0": 59.975,
+   "latn": -59.975,
+   "lon0": -179.975,
+   "lonn": 179.975,
+   "ver": "3.0.0",
+   "sw": "v2.0.2",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.05
+   ],
+   "extent": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+   "produced": "2026-02-14 10:12:10"
+  }
+ ],
+ "spa03": [
+  {
+   "file": "spa03_m_gdo_19910101_19911221_t.nc",
+   "year": 1991,
+   "size": 115845579,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 1991-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 17:41:47"
+  },
+  {
+   "file": "spa03_m_gdo_19920101_19921221_t.nc",
+   "year": 1992,
+   "size": 115263183,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 1992-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 17:44:58"
+  },
+  {
+   "file": "spa03_m_gdo_19930101_19931221_t.nc",
+   "year": 1993,
+   "size": 115411214,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 1993-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 17:47:43"
+  },
+  {
+   "file": "spa03_m_gdo_19940101_19941221_t.nc",
+   "year": 1994,
+   "size": 115693964,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 1994-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 17:51:05"
+  },
+  {
+   "file": "spa03_m_gdo_19950101_19951221_t.nc",
+   "year": 1995,
+   "size": 115632202,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 1995-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 17:54:32"
+  },
+  {
+   "file": "spa03_m_gdo_19960101_19961221_t.nc",
+   "year": 1996,
+   "size": 115538436,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 1996-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 17:57:34"
+  },
+  {
+   "file": "spa03_m_gdo_19970101_19971221_t.nc",
+   "year": 1997,
+   "size": 115508697,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 1997-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:00:35"
+  },
+  {
+   "file": "spa03_m_gdo_19980101_19981221_t.nc",
+   "year": 1998,
+   "size": 115130655,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 1998-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:04:07"
+  },
+  {
+   "file": "spa03_m_gdo_19990101_19991221_t.nc",
+   "year": 1999,
+   "size": 115496696,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 1999-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:06:30"
+  },
+  {
+   "file": "spa03_m_gdo_20000101_20001221_t.nc",
+   "year": 2000,
+   "size": 115568424,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2000-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:09:55"
+  },
+  {
+   "file": "spa03_m_gdo_20010101_20011221_t.nc",
+   "year": 2001,
+   "size": 115562793,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2001-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:12:55"
+  },
+  {
+   "file": "spa03_m_gdo_20020101_20021221_t.nc",
+   "year": 2002,
+   "size": 115342616,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2002-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:16:35"
+  },
+  {
+   "file": "spa03_m_gdo_20030101_20031221_t.nc",
+   "year": 2003,
+   "size": 115668924,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2003-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:19:40"
+  },
+  {
+   "file": "spa03_m_gdo_20040101_20041221_t.nc",
+   "year": 2004,
+   "size": 115728386,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2004-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:22:43"
+  },
+  {
+   "file": "spa03_m_gdo_20050101_20051221_t.nc",
+   "year": 2005,
+   "size": 115590921,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2005-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:26:15"
+  },
+  {
+   "file": "spa03_m_gdo_20060101_20061221_t.nc",
+   "year": 2006,
+   "size": 115615758,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2006-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:29:43"
+  },
+  {
+   "file": "spa03_m_gdo_20070101_20071221_t.nc",
+   "year": 2007,
+   "size": 115568593,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2007-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:32:18"
+  },
+  {
+   "file": "spa03_m_gdo_20080101_20081221_t.nc",
+   "year": 2008,
+   "size": 115740897,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2008-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:35:07"
+  },
+  {
+   "file": "spa03_m_gdo_20090101_20091221_t.nc",
+   "year": 2009,
+   "size": 115817480,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2009-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:39:12"
+  },
+  {
+   "file": "spa03_m_gdo_20100101_20101221_t.nc",
+   "year": 2010,
+   "size": 115196138,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2010-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:42:43"
+  },
+  {
+   "file": "spa03_m_gdo_20110101_20111221_t.nc",
+   "year": 2011,
+   "size": 115165980,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2011-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:45:57"
+  },
+  {
+   "file": "spa03_m_gdo_20120101_20121221_t.nc",
+   "year": 2012,
+   "size": 115624397,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2012-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:49:13"
+  },
+  {
+   "file": "spa03_m_gdo_20130101_20131221_t.nc",
+   "year": 2013,
+   "size": 115439968,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2013-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:51:41"
+  },
+  {
+   "file": "spa03_m_gdo_20140101_20141221_t.nc",
+   "year": 2014,
+   "size": 115820095,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2014-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:55:09"
+  },
+  {
+   "file": "spa03_m_gdo_20150101_20151221_t.nc",
+   "year": 2015,
+   "size": 115681605,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2015-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 18:58:15"
+  },
+  {
+   "file": "spa03_m_gdo_20160101_20161221_t.nc",
+   "year": 2016,
+   "size": 115463769,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2016-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 19:01:08"
+  },
+  {
+   "file": "spa03_m_gdo_20170101_20171221_t.nc",
+   "year": 2017,
+   "size": 115687755,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2017-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 19:03:25"
+  },
+  {
+   "file": "spa03_m_gdo_20180101_20181221_t.nc",
+   "year": 2018,
+   "size": 115664503,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2018-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 19:05:59"
+  },
+  {
+   "file": "spa03_m_gdo_20190101_20191221_t.nc",
+   "year": 2019,
+   "size": 115692350,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2019-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 19:08:31"
+  },
+  {
+   "file": "spa03_m_gdo_20200101_20201221_t.nc",
+   "year": 2020,
+   "size": 115512019,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2020-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 19:11:59"
+  },
+  {
+   "file": "spa03_m_gdo_20210101_20211221_t.nc",
+   "year": 2021,
+   "size": 115653507,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2021-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 19:14:47"
+  },
+  {
+   "file": "spa03_m_gdo_20220101_20221221_t.nc",
+   "year": 2022,
+   "size": 115780324,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2022-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "None",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-16 19:17:36"
+  },
+  {
+   "file": "spa03_m_gdo_20230101_20231221_t.nc",
+   "year": 2023,
+   "size": 115672902,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2023-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "1.2.1",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2024-10-30 10:22:35"
+  },
+  {
+   "file": "spa03_m_gdo_20240101_20241221_t.nc",
+   "year": 2024,
+   "size": 115675878,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2024-01-01 00:00:00",
+   "d0": 0,
+   "dn": 355,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "v2.1.0",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2025-12-10 15:47:08"
+  },
+  {
+   "file": "spa03_m_gdo_20250101_20251221_t.nc",
+   "year": 2025,
+   "size": 115586298,
+   "T": 36,
+   "var_shape": [
+    36,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2025-01-01 00:00:00",
+   "d0": 0,
+   "dn": 354,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "1.2.1",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2025-01-16 14:04:22"
+  },
+  {
+   "file": "spa03_m_gdo_20260101_20261201_t.nc",
+   "year": 2026,
+   "size": 108919649,
+   "T": 34,
+   "var_shape": [
+    34,
+    1,
+    720,
+    1440
+   ],
+   "chunks": [
+    1,
+    1,
+    720,
+    1440
+   ],
+   "t_units": "days since 2026-01-01 00:00:00",
+   "d0": 0,
+   "dn": 334,
+   "lat0": 89.875,
+   "latn": -89.875,
+   "lon0": -179.875,
+   "lonn": 179.875,
+   "ver": "2.0.0",
+   "sw": "v2.1.0",
+   "status": "final",
+   "lic": "Creative Commons Attribution v4",
+   "cit_hash": "c7ec44dd",
+   "cit_has_noncomm": true,
+   "cit_cc": true,
+   "base": [
+    0.25
+   ],
+   "extent": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+   "produced": "2026-01-16 08:04:44"
+  }
+ ]
+}

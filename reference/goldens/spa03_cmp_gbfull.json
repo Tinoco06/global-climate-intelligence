@@ -1,0 +1,153 @@
+{
+ "boundary": "geojson:hnd_gb_adm0.geojson",
+ "sample": "spa03_hnd_cmp.npz",
+ "variable": "spa03",
+ "cell_deg": [
+  0.25,
+  0.25
+ ],
+ "n_cells_window": 520,
+ "n_cells_centre_in": 148,
+ "n_cells_touched": 206,
+ "n_cells_fully_inside": 108,
+ "n_cells_partial": 98,
+ "polygon_area_km2_from_cells": 112417.2177515688,
+ "partial_cells_share_of_area": 0.28253435064610966,
+ "dates": {
+  "2026-10-21": {
+   "M1_centre_unweighted": {
+    "mean": -0.6367417866445927,
+    "n": 148
+   },
+   "M2_all_touched_unweighted": {
+    "mean": -0.6653588538993945,
+    "n": 206
+   },
+   "M3_exact_area_weighted": {
+    "mean": -0.6506575128639743,
+    "n": 206,
+    "covered_valid_fraction": 1.0,
+    "valid_area_km2": 112417.2177515688,
+    "p10": -1.706418927874011,
+    "p50": -0.5079935595947596,
+    "p90": 0.04545747303698855,
+    "min": -2.6756749153137207,
+    "max": 0.7366646528244019,
+    "share_le_minus1": 0.23864193469509717,
+    "share_le_minus2": 0.06302339400894007
+   },
+   "M4_centre_area_weighted": {
+    "mean": -0.6379383641816804,
+    "n": 148
+   }
+  },
+  "2026-11-01": {
+   "M1_centre_unweighted": {
+    "mean": -0.5383676742549633,
+    "n": 148
+   },
+   "M2_all_touched_unweighted": {
+    "mean": -0.5380957011761849,
+    "n": 206
+   },
+   "M3_exact_area_weighted": {
+    "mean": -0.5455187329184835,
+    "n": 206,
+    "covered_valid_fraction": 1.0,
+    "valid_area_km2": 112417.2177515688,
+    "p10": -1.4818671933076766,
+    "p50": -0.5339366830856189,
+    "p90": 0.3042043808403878,
+    "min": -2.3346993923187256,
+    "max": 0.8719217777252197,
+    "share_le_minus1": 0.19168492300084536,
+    "share_le_minus2": 0.01208062791744617
+   },
+   "M4_centre_area_weighted": {
+    "mean": -0.5392819151409077,
+    "n": 148
+   }
+  },
+  "2026-11-11": {
+   "M1_centre_unweighted": {
+    "mean": -0.5731695872592674,
+    "n": 148
+   },
+   "M2_all_touched_unweighted": {
+    "mean": -0.5844140853397989,
+    "n": 206
+   },
+   "M3_exact_area_weighted": {
+    "mean": -0.5775484185632835,
+    "n": 206,
+    "covered_valid_fraction": 1.0,
+    "valid_area_km2": 112417.2177515688,
+    "p10": -1.3523783117341956,
+    "p50": -0.5536016254347665,
+    "p90": 0.10955905240120814,
+    "min": -2.129627227783203,
+    "max": 0.5854099988937378,
+    "share_le_minus1": 0.1792084833868765,
+    "share_le_minus2": 0.0032379179666522633
+   },
+   "M4_centre_area_weighted": {
+    "mean": -0.5737844228854585,
+    "n": 148
+   }
+  },
+  "2026-11-21": {
+   "M1_centre_unweighted": {
+    "mean": -0.47386192230860125,
+    "n": 148
+   },
+   "M2_all_touched_unweighted": {
+    "mean": -0.4999990972206539,
+    "n": 206
+   },
+   "M3_exact_area_weighted": {
+    "mean": -0.4757178256594778,
+    "n": 206,
+    "covered_valid_fraction": 1.0,
+    "valid_area_km2": 112417.2177515688,
+    "p10": -1.0359298210333117,
+    "p50": -0.44414632250780645,
+    "p90": 0.042915865283655895,
+    "min": -1.732326865196228,
+    "max": 0.4215584695339203,
+    "share_le_minus1": 0.11399455257610419,
+    "share_le_minus2": 0.0
+   },
+   "M4_centre_area_weighted": {
+    "mean": -0.4741375597437511,
+    "n": 148
+   }
+  },
+  "2026-12-01": {
+   "M1_centre_unweighted": {
+    "mean": -0.23499379480238752,
+    "n": 148
+   },
+   "M2_all_touched_unweighted": {
+    "mean": -0.2680821121790112,
+    "n": 206
+   },
+   "M3_exact_area_weighted": {
+    "mean": -0.23134080800856144,
+    "n": 206,
+    "covered_valid_fraction": 1.0,
+    "valid_area_km2": 112417.2177515688,
+    "p10": -0.8257047626583727,
+    "p50": -0.22253820472953634,
+    "p90": 0.3709520413749276,
+    "min": -1.3223657608032227,
+    "max": 0.8711753487586975,
+    "share_le_minus1": 0.03640493149050858,
+    "share_le_minus2": 0.0
+   },
+   "M4_centre_area_weighted": {
+    "mean": -0.23495554762990958,
+    "n": 148
+   }
+  }
+ }
+}

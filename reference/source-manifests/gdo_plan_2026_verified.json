@@ -1,0 +1,317 @@
+{
+ "year": 2026,
+ "checked_utc": "2026-12-17T04:13:42Z",
+ "products": {
+  "spc03": {
+   "folder": "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/GDO_CHIRPS_Standardized_Precipitation_Index_SPI3/ver3-0-0/",
+   "listing": [
+    "spc03_m_gdo_20260101_20261021_t.nc"
+   ],
+   "file": "spc03_m_gdo_20260101_20261021_t.nc",
+   "url": "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/GDO_CHIRPS_Standardized_Precipitation_Index_SPI3/ver3-0-0/spc03_m_gdo_20260101_20261021_t.nc",
+   "head": {
+    "url": "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/GDO_CHIRPS_Standardized_Precipitation_Index_SPI3/ver3-0-0/spc03_m_gdo_20260101_20261021_t.nc",
+    "status": 200,
+    "content_length": 479413010,
+    "etag": "\"1c934312-662c1104bd37b\"",
+    "last_modified": "Wed, 16 Dec 2026 14:26:41 GMT",
+    "accept_ranges": "bytes",
+    "content_type": "application/x-netcdf"
+   },
+   "netcdf": {
+    "global_attributes": {
+     "01_PROD_CODE": "spc03",
+     "02_GROUP_ID": [
+      68
+     ],
+     "03_SCALE_ID": "gdo",
+     "04_TITLE": "10-day actualized Standardized Precipitation Index, 3-months accumulation period (SPI-3), CHIRPS v3",
+     "05_ABSTRACT": "The 3-month Standardized Precipitation Index (SPI-3) is an indicator used to monitor meteorological drought based on precipitation anomalies over 3-month accumulation periods. SPI-3 serves as a proxy for medium-term impacts, such as reduced stream flow and reservoir storage. The input data for calculating the SPI-3 is CHIRPS v3 rainfall estimates from rain gauge and satellite observations.",
+     "06_DATA_TYPE": "raster",
+     "07_DATA_UOM": "dimensionless",
+     "08_VALUES_LEGEND": "[Less than or equal to -2, -2 to -1.5, -1.5 to -1] : Drier than normal; [-1 to 1] : Near Normal conditions; [1 to 1.5, 1.5 to 2, greater than or equal to 2] : Wetter than normal",
+     "09_LICENSE": "Creative Commons Attribution v4",
+     "10_CITATION_STATEMENT": "Copyright notice ------------------  (c) European Union, 2026.  The Commission's reuse policy is implemented by the Commission Decision of 12 December 2011 on the reuse of Commission documents [1]. This dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license [2]. Reuse is allowed for non-commercial and commercial purposes, provided appropriate credit is given (\"(c) European Union, Joint Research Centre\") and changes are clearly indicated.  [1] https://eur-lex.europa.eu/eli/dec/2011/833/oj [2] https://creativecommons.org/licenses/by/4.0",
+     "11_DATA_SRS": "EPSG:4326",
+     "12_RESOLUTION": [
+      0.05
+     ],
+     "13_RESOLUTION_UOM": "decimal degree",
+     "14_EXTENT_WKT": "POLYGON ((-180.0 -50.0, 180.0 -50.0, 180.0 50.0, -180.0 50.0, -180.0 -50.0))",
+     "15_FREQUENCY": "t",
+     "16_START_DAY": "1991-01-01",
+     "17_ORGANISATION": "European Commission DG Joint Research Centre (JRC)",
+     "18_EMAIL": "JRC-EMS-DROUGHT@ec.europa.eu",
+     "19_REF_PUBLICATION": "McKee, T. B., Doesken, N. J. & Kleist, J. The relationship of drought frequency and duration to time scales. Proceedings of the Eighth Conference on Applied Climatology, American Meteorological Society, 179-184 (1993).",
+     "20_REF_PUBLICATION_URL": "n.a.",
+     "21_FACTSHEET_URL": "https://drought.emergency.copernicus.eu/data/factsheets/factsheet_spi.pdf",
+     "22_JRC_DATA_CAT_URL": "https://data.jrc.ec.europa.eu/dataset/",
+     "23_JRC_DATA_ID": "a5f0cc2f-6ce8-48d6-8bd3-41405fb8272d",
+     "24_GRID": "grid_005dd",
+     "25_SAMPLE_URL": "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/map_samples/spcTS_gdo_sample.png",
+     "26_FTP_URL": "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/",
+     "27_FTP_FOLDER_NAME": "GDO_CHIRPS_Standardized_Precipitation_Index_SPI3",
+     "28_PRODUCT_VERSION": "3.0.0",
+     "29_SW_VERSION": "v2.0.2",
+     "30_SW_RUN_TIME": "2026-02-14 10:12:10",
+     "31_UPDATE_STATUS": "final",
+     "32_CHECKSUM_VALUE": [
+      3700326.5
+     ],
+     "33_CHECKSUM_METHOD": "sum of abs values",
+     "34_RUN_IMG_REF": "8388d8014ea7972ee3501bf69275a7a64fd29425",
+     "35_START_PERIOD": "2026-01-01",
+     "36_END_PERIOD": "2026-01-10",
+     "37_published_on_mapviewer": "Y",
+     "38_published_on_ftp": "Y",
+     "name": "spc03_m_gdo_t_300_z02",
+     "source_key": "staging/00/spc03_m_gdo_20260101_t_300_z02.tif",
+     "time": "2026-01-01",
+     "time_produced": "2026-02-14 10:13:42",
+     "AREA_OR_POINT": "Area",
+     "long_name": "spc03_m_gdo_t_300_z02",
+     "DATASET_COPYRIGHT": "Copyright notice ------------------  (c) European Union, 2026.  The Commission's reuse policy is implemented by the Commission Decision of 12 December 2011 on the reuse of Commission documents [1]. This dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license [2]. Reuse is allowed for non-commercial and commercial purposes, provided appropriate credit is given (\"(c) European Union, Joint Research Centre\") and changes are clearly indicated.  [1] https://eur-lex.europa.eu/eli/dec/2011/833/oj [2] https://creativecommons.org/licenses/by/4.0",
+     "DATASET_README": "Please note that the actual bounding box of these datasets is [-180, -60, 180, 60] and not [-180, -50, 180, 50] as you can find in metadata of files produced before 7 May 2026. We apologize for the inconvenience.",
+     "_NCProperties": "version=2,netcdf=4.9.3,hdf5=1.14.6"
+    },
+    "variable_attributes": {
+     "_Netcdf4Coordinates": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "_FillValue": [
+      NaN
+     ],
+     "add_offset": [
+      0.0
+     ],
+     "scale_factor": [
+      1.0
+     ],
+     "grid_mapping": "spatial_ref",
+     "_Netcdf4Dimid": 0
+    },
+    "shape": [
+     30,
+     1,
+     2400,
+     7200
+    ],
+    "chunks": [
+     1,
+     1,
+     2048,
+     2048
+    ],
+    "dtype": "float32",
+    "lat": [
+     59.97499999962747,
+     -59.975001787766814,
+     2400
+    ],
+    "lon": [
+     -179.97499999962747,
+     179.9750053640455,
+     7200
+    ],
+    "cell_deg": 0.05000000074505806,
+    "dates": [
+     "2026-01-01",
+     "2026-01-11",
+     "2026-01-21",
+     "2026-02-01",
+     "2026-02-11",
+     "2026-02-21",
+     "2026-03-01",
+     "2026-03-11",
+     "2026-03-21",
+     "2026-04-01",
+     "2026-04-11",
+     "2026-04-21",
+     "2026-05-01",
+     "2026-05-11",
+     "2026-05-21",
+     "2026-06-01",
+     "2026-06-11",
+     "2026-06-21",
+     "2026-07-01",
+     "2026-07-11",
+     "2026-07-21",
+     "2026-08-01",
+     "2026-08-11",
+     "2026-08-21",
+     "2026-09-01",
+     "2026-09-11",
+     "2026-09-21",
+     "2026-10-01",
+     "2026-10-11",
+     "2026-10-21"
+    ],
+    "bytes_for_metadata": 1048576,
+    "etag_at_inspect": "\"1c934312-662c1104bd37b\""
+   },
+   "provider_licence": null,
+   "estimated_transfer_mb": 126.0
+  },
+  "spa03": {
+   "folder": "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/GDO_ERA5_Standardized_Precipitation_Index_SPI3/ver2-0-0/",
+   "listing": [
+    "spa03_m_gdo_20260101_20261201_t.nc"
+   ],
+   "file": "spa03_m_gdo_20260101_20261201_t.nc",
+   "url": "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/GDO_ERA5_Standardized_Precipitation_Index_SPI3/ver2-0-0/spa03_m_gdo_20260101_20261201_t.nc",
+   "head": {
+    "url": "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/GDO_ERA5_Standardized_Precipitation_Index_SPI3/ver2-0-0/spa03_m_gdo_20260101_20261201_t.nc",
+    "status": 200,
+    "content_length": 108919649,
+    "etag": "\"67dfb61-662bf100e9b13\"",
+    "last_modified": "Wed, 16 Dec 2026 12:03:27 GMT",
+    "accept_ranges": "bytes",
+    "content_type": "application/x-netcdf"
+   },
+   "netcdf": {
+    "global_attributes": {
+     "01_PROD_CODE": "spa03",
+     "02_GROUP_ID": [
+      15
+     ],
+     "03_SCALE_ID": "gdo",
+     "04_TITLE": "10-day Standardized Precipitation Index, 3-months accumulation period (SPI-3), ERA5",
+     "05_ABSTRACT": "The 3-month Standardized Precipitation Index (SPI-3) is an indicator used to monitor meteorological drought based on precipitation anomalies over 3-month accumulation periods. SPI-3 serves as a proxy for medium-term impacts, such as reduced stream flow and reservoir storage. The input data for calculating the SPI-3 is ERA5 precipitation reanalysis.",
+     "06_DATA_TYPE": "raster",
+     "07_DATA_UOM": "dimensionless",
+     "08_VALUES_LEGEND": "[Less than or equal to -2, -2 to -1.5, -1.5 to -1] : Drier than normal; [-1 to 1] : Near Normal conditions; [1 to 1.5, 1.5 to 2, greater than or equal to 2] : Wetter than normal",
+     "09_LICENSE": "Creative Commons Attribution v4",
+     "10_CITATION_STATEMENT": "Copyright notice ------------------  (c) European Union, 2026.  The Commission's reuse policy is implemented by the Commission Decision of 12 December 2011 on the reuse of Commission documents [1]. This dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license [2]. Reuse is allowed for non-commercial and commercial purposes, provided appropriate credit is given (\"(c) European Union, Joint Research Centre\") and changes are clearly indicated.  [1] https://eur-lex.europa.eu/eli/dec/2011/833/oj [2] https://creativecommons.org/licenses/by/4.0",
+     "11_DATA_SRS": "EPSG:4326",
+     "12_RESOLUTION": [
+      0.25
+     ],
+     "13_RESOLUTION_UOM": "decimal degree",
+     "14_EXTENT_WKT": "POLYGON ((-180.0 -90.0, 180.0 -90.0, 180.0 90.0, -180.0 90.0, -180.0 -90.0))",
+     "15_FREQUENCY": "t",
+     "16_START_DAY": "1991-01-01",
+     "17_ORGANISATION": "European Commission DG Joint Research Centre (JRC)",
+     "18_EMAIL": "JRC-EMS-DROUGHT@ec.europa.eu",
+     "19_REF_PUBLICATION": "McKee, T. B., Doesken, N. J. & Kleist, J. The relationship of drought frequency and duration to time scales. Proceedings of the Eighth Conference on Applied Climatology, American Meteorological Society, 179-184 (1993).",
+     "20_REF_PUBLICATION_URL": "n.a.",
+     "21_FACTSHEET_URL": "https://drought.emergency.copernicus.eu/factsheets/factsheet_spi.pdf",
+     "22_JRC_DATA_CAT_URL": "https://data.jrc.ec.europa.eu/dataset/",
+     "23_JRC_DATA_ID": "ca9f628f-8595-4539-863a-fc9285499496",
+     "24_GRID": "grid_025dd",
+     "25_SAMPLE_URL": "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/map_samples/spaTS_gdo_sample.png",
+     "26_FTP_URL": "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/",
+     "27_FTP_FOLDER_NAME": "GDO_ERA5_Standardized_Precipitation_Index_SPI3",
+     "28_PRODUCT_VERSION": "2.0.0",
+     "29_SW_VERSION": "v2.1.0",
+     "30_SW_RUN_TIME": "2026-01-16 08:04:44",
+     "31_UPDATE_STATUS": "final",
+     "32_CHECKSUM_VALUE": [
+      854383.5
+     ],
+     "33_CHECKSUM_METHOD": "sum of abs values",
+     "34_RUN_IMG_REF": "befa5fbc8875961f91933500fd4b9a02cae310c3",
+     "35_START_PERIOD": "2026-01-01",
+     "36_END_PERIOD": "2026-01-10",
+     "37_published_on_mapviewer": "Y",
+     "38_published_on_ftp": "Y",
+     "name": "spa03_m_gdo_t_200_z01",
+     "source_key": "staging/00/spa03_m_gdo_20260101_t_200_z01.tif",
+     "time": "2026-01-01",
+     "time_produced": "2026-01-16 08:04:48",
+     "AREA_OR_POINT": "Area",
+     "long_name": "spa03_m_gdo_t_200_z01",
+     "DATASET_COPYRIGHT": "Copyright notice ------------------  (c) European Union, 2026.  The Commission's reuse policy is implemented by the Commission Decision of 12 December 2011 on the reuse of Commission documents [1]. This dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license [2]. Reuse is allowed for non-commercial and commercial purposes, provided appropriate credit is given (\"(c) European Union, Joint Research Centre\") and changes are clearly indicated.  [1] https://eur-lex.europa.eu/eli/dec/2011/833/oj [2] https://creativecommons.org/licenses/by/4.0",
+     "_NCProperties": "version=2,netcdf=4.9.3,hdf5=1.14.6"
+    },
+    "variable_attributes": {
+     "_Netcdf4Coordinates": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "_FillValue": [
+      NaN
+     ],
+     "add_offset": [
+      0.0
+     ],
+     "scale_factor": [
+      1.0
+     ],
+     "grid_mapping": "spatial_ref",
+     "_Netcdf4Dimid": 0
+    },
+    "shape": [
+     34,
+     1,
+     720,
+     1440
+    ],
+    "chunks": [
+     1,
+     1,
+     720,
+     1440
+    ],
+    "dtype": "float32",
+    "lat": [
+     89.875,
+     -89.875,
+     720
+    ],
+    "lon": [
+     -179.875,
+     179.875,
+     1440
+    ],
+    "cell_deg": 0.25,
+    "dates": [
+     "2026-01-01",
+     "2026-01-11",
+     "2026-01-21",
+     "2026-02-01",
+     "2026-02-11",
+     "2026-02-21",
+     "2026-03-01",
+     "2026-03-11",
+     "2026-03-21",
+     "2026-04-01",
+     "2026-04-11",
+     "2026-04-21",
+     "2026-05-01",
+     "2026-05-11",
+     "2026-05-21",
+     "2026-06-01",
+     "2026-06-11",
+     "2026-06-21",
+     "2026-07-01",
+     "2026-07-11",
+     "2026-07-21",
+     "2026-08-01",
+     "2026-08-11",
+     "2026-08-21",
+     "2026-09-01",
+     "2026-09-11",
+     "2026-09-21",
+     "2026-10-01",
+     "2026-10-11",
+     "2026-10-21",
+     "2026-11-01",
+     "2026-11-11",
+     "2026-11-21",
+     "2026-12-01"
+    ],
+    "bytes_for_metadata": 1048576,
+    "etag_at_inspect": "\"67dfb61-662bf100e9b13\""
+   },
+   "provider_licence": null,
+   "estimated_transfer_mb": 136.0
+  }
+ },
+ "issues": [],
+ "product_cfg_url": "https://drought.emergency.copernicus.eu/services/productCfg?app=download"
+}

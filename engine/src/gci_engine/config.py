@@ -1,0 +1,165 @@
+"""Static configuration of the Climate Data Engine.
+
+Everything scientific here comes from the project documentation (docs/09, docs/10, ADR-0002,
+ADR-0007, ADR-0008, ADR-0012, ADR-0015). Nothing is inferred at run time.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ENGINE_VERSION = "0.1.0"
+SCHEMA_VERSION = "1.1.0"  # 1.1: values/*.json carries per-cell classes from unrounded values
+USER_AGENT = "GCI-climate-data-engine/0.1 (offline batch; partial extraction by HTTP Range)"
+
+# Repository paths (engine/src/gci_engine/config.py -> repo root is parents[3])
+REPO_ROOT = Path(__file__).resolve().parents[3]
+DATA_DIR = REPO_ROOT / "data"
+ORIGINAL_DIR = DATA_DIR / "original"
+PROCESSED_DIR = DATA_DIR / "processed"
+SYNTHETIC_DIR = DATA_DIR / "synthetic"
+BOUNDARY_DIR = ORIGINAL_DIR / "boundaries"
+WEB_DATA_DIR = REPO_ROOT / "web" / "public" / "data"
+
+GDO_BASE = "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/"
+
+# Extraction window for Honduras (docs/09 §9): lon/lat bounds of cell CENTRES to read.
+HND_WINDOW = dict(minlon=-89.6, minlat=12.7, maxlon=-82.9, maxlat=17.8)
+
+EARTH_RADIUS_KM = 6371.0088  # sphere used for cell areas (docs/09, gci_zonal.py)
+
+# Coarse-resolution warning: fewer than this many full-cell equivalents (DEC-06, provisional).
+COARSE_CELL_EQUIVALENTS = 3.0
+
+# Display rounding of cell values in values/*.json (ADR-0015). Statistics use unrounded values.
+DISPLAY_DECIMALS = 3
+
+
+@dataclass(frozen=True)
+class Product:
+    id: str
+    folder: str
+    short_name: str
+    title: str
+    source_dataset: str
+    resolution_deg: float
+    sea_mask: bool
+    notes: list[str] = field(default_factory=list)
+
+
+# ADR-0008: the allow-list. Only these two products may ever enter a package.
+PRODUCTS: dict[str, Product] = {
+    "spc03": Product(
+        id="spc03",
+        folder="GDO_CHIRPS_Standardized_Precipitation_Index_SPI3/ver3-0-0",
+        short_name="SPI-3 CHIRPS",
+        title="Standardized Precipitation Index (SPI-3), CHIRPS",
+        source_dataset="CHIRPS v3 (precipitation estimates from satellite and stations)",
+        resolution_deg=0.05,
+        sea_mask=True,
+    ),
+    "spa03": Product(
+        id="spa03",
+        folder="GDO_ERA5_Standardized_Precipitation_Index_SPI3/ver2-0-0",
+        short_name="SPI-3 ERA5",
+        title="Standardized Precipitation Index (SPI-3), ERA5",
+        source_dataset="ERA5 reanalysis (ECMWF / Copernicus Climate Change Service)",
+        resolution_deg=0.25,
+        sea_mask=False,
+    ),
+}
+ALLOWED_PRODUCTS = frozenset(PRODUCTS)
+
+# ADR-0008: identifiers that must never appear in a package (soil moisture and derivatives).
+FORBIDDEN_TOKENS = ("smang", "smian", "smand", "soil_moisture", "soil-moisture", "soilmoisture")
+
+BASELINE = {
+    "value": "1991-2020",
+    "source": "Configuración del producto en el portal del proveedor; no figura en los archivos NetCDF.",
+}
+
+LICENCE = {
+    "id": "CC-BY-4.0",
+    "name": "Creative Commons Attribution 4.0 International",
+    "attribution": "(c) European Union, Joint Research Centre",
+    "modification_notice": (
+        "GCI extrae una ventana de Honduras de los archivos del proveedor y calcula estadísticas "
+        "regionales; los valores de celda se redondean a 0.001 para visualización."
+    ),
+    "terms_note": (
+        "Términos del sitio CEMS: información con fines informativos. La redistribución de productos "
+        "derivados no está confirmada por el proveedor (DEC-16/DEC-34)."
+    ),
+}
+
+# Provider values_legend (docs/09 §6, docs/12 §8). Class edges; palette is the project's own:
+# diverging orange/blue with a neutral midpoint, adjacent classes checked with the dataviz validator
+# (normal-vision ΔE ≥ 15.8, CVD ΔE ≥ 14.1).
+# Interval convention (documented): v <= -2 | -2 < v <= -1.5 | -1.5 < v <= -1 | -1 < v < 1 |
+# 1 <= v < 1.5 | 1.5 <= v < 2 | v >= 2.  Consistent with "<= -1 drier" and ">= 1 wetter".
+LEGEND_CLASSES = [
+    {"id": "dry_3", "min": None, "max": -2.0, "label": "≤ −2", "group": "drier", "color": "#8c2d04"},
+    {"id": "dry_2", "min": -2.0, "max": -1.5, "label": "−2 a −1.5", "group": "drier", "color": "#d95f0e"},
+    {"id": "dry_1", "min": -1.5, "max": -1.0, "label": "−1.5 a −1", "group": "drier", "color": "#fca562"},
+    {"id": "normal", "min": -1.0, "max": 1.0, "label": "−1 a 1", "group": "near_normal", "color": "#eeede8"},
+    {"id": "wet_1", "min": 1.0, "max": 1.5, "label": "1 a 1.5", "group": "wetter", "color": "#80b8d9"},
+    {"id": "wet_2", "min": 1.5, "max": 2.0, "label": "1.5 a 2", "group": "wetter", "color": "#3a88c0"},
+    {"id": "wet_3", "min": 2.0, "max": None, "label": "≥ 2", "group": "wetter", "color": "#0b4f94"},
+]
+NO_DATA_COLOR = "#a9b0b6"
+
+BOUNDARY_SOURCES = {
+    "admin0": {
+        "file": "ne_10m_admin_0_countries.zip",
+        "url": "https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_countries.zip",
+        "key_field": "ADM0_A3",
+        "key": "HND",
+    },
+    "admin1": {
+        "file": "ne_10m_admin_1_states_provinces.zip",
+        "url": "https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_1_states_provinces.zip",
+        "key_field": "adm0_a3",
+        "key": "HND",
+    },
+}
+BOUNDARY_META = {
+    "dataset": "Natural Earth",
+    "version": "5.1.1",
+    "scale": "1:10m",
+    "licence": "Dominio público",
+    "official": False,
+    "note": (
+        "Límites de Natural Earth, no oficiales. Difieren de geoBoundaries en ~2.2 % del área "
+        "y hasta ~20 km en algunos tramos (auditoría, doc 10)."
+    ),
+}
+
+# Departments highlighted as the demonstration case (ADR-0011, ADR-0012).
+DEMO_REGIONS = ("HN-CH", "HN-VA")
+
+METHOD = {
+    "id": "m3_exact_area_weighted_v1",
+    "status": "provisional",
+    "decision": "DEC-05",
+    "description": (
+        "Media ponderada por área de los valores de celda válidos: peso = fracción de la celda dentro "
+        "de la región × área esférica de la celda (R = 6371.0088 km). No es un índice estandarizado "
+        "de la región; es un resumen espacial del SPI de las celdas."
+    ),
+}
+
+# Limitations shown in the interface (docs/12 §8). Text is data, in Spanish (ADR-0010).
+LIMITATIONS = [
+    {"id": "partial_history", "text": "Solo se procesó 2026 y de forma parcial: no hay serie histórica completa en este paquete. Las comparaciones con el pasado se expresan mediante el propio SPI, que ya compara con la línea base 1991–2020."},
+    {"id": "partial_extraction", "text": "Los datos son extracciones parciales (ventana de Honduras) de los archivos anuales del proveedor, no copias completas."},
+    {"id": "not_official_boundaries", "text": "Los límites (Natural Earth 5.1.1) no son oficiales; difieren de geoBoundaries en ~2.2 % del área."},
+    {"id": "no_municipal", "text": "No hay estadísticas municipales: la resolución de los datos solo permite resúmenes por país y departamento (ADR-0012)."},
+    {"id": "products_not_independent", "text": "CHIRPS v3 incorpora información de ERA5: su coincidencia no es una confirmación independiente."},
+    {"id": "era5_no_sea_mask", "text": "ERA5 no tiene máscara de mar y su celda de 0.25° es gruesa: ~28 % del área de Honduras cae en celdas parciales."},
+    {"id": "chirps_grid_scale", "text": "La malla de 0.05° de CHIRPS no equivale a su escala real de información."},
+    {"id": "actualized_undefined", "text": "El término 'actualized' que usa el proveedor no tiene una definición documentada."},
+    {"id": "values_revisable", "text": "El proveedor reescribe sus archivos: los valores pueden cambiar en revisiones posteriores."},
+    {"id": "spatial_mean_not_spi", "text": "La media regional del SPI es un resumen espacial, no un SPI calculado para la región."},
+    {"id": "provisional_method", "text": "El método de agregación (M3) es provisional hasta su confirmación (DEC-05)."},
+    {"id": "no_forecast", "text": "Estos datos son indicadores históricos (observación/reanálisis). No son pronósticos."},
+]

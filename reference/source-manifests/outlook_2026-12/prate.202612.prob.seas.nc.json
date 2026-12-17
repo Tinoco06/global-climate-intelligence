@@ -1,0 +1,11 @@
+{
+ "source": "nmme",
+ "variable": "precip",
+ "url": "https://ftp.cpc.ncep.noaa.gov/NMME/prob/netcdf/prate.202612.prob.seas.nc",
+ "file": "prate.202612.prob.seas.nc",
+ "sha256": "ff602e4b9d70ebf25158d8ccf517dae6a87b780b47050e5eefe0f55cb65a5547",
+ "bytes": 5476792,
+ "last_modified": "Mon, 07 Dec 2026 19:20:16 GMT",
+ "etag": null,
+ "retrieved_utc": "2026-12-17T06:01:13Z"
+}

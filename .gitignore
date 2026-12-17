@@ -1,0 +1,104 @@
+# Global Climate Intelligence — initial .gitignore
+# STATUS: REVISED PROPOSAL (v2) — pending project-owner approval; not yet committed.
+#
+# Scope: stack-agnostic. No language or framework decisions have been approved,
+# so no active rule assumes one. Raw-dataset rules match file formats only.
+# Documentation (*.md, docs/) must never be ignored.
+
+# --- Operating system files ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# --- Editor / IDE state ---
+# VS Code: personal state is ignored, but shared project configuration is allowed.
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/*.code-snippets
+# JetBrains and other editor files: not shared.
+.idea/
+*.swp
+*.swo
+*~
+
+# --- Secrets and local environment (never commit) ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+# --- Local agent settings (personal, machine-specific) ---
+.claude/settings.local.json
+
+# --- Logs and temporary files ---
+*.log
+*.tmp
+*.temp
+tmp/
+temp/
+
+# --- Temporary backup of the original foundation archive ---
+# Kept on disk as a backup (owner decision). Excluded by exact name so a binary
+# is not permanently added to Git history. Remove this line if the owner prefers
+# the archive to be tracked.
+/global-climate-intelligence-foundation.zip
+
+# --- Large raw climate datasets (never commit raw downloads) ---
+# Matched by format so no repository layout is assumed.
+# NetCDF
+*.nc
+*.nc4
+*.cdf
+# GRIB
+*.grib
+*.grib1
+*.grib2
+*.grb
+*.grb2
+# HDF / HDF-EOS (MODIS, SMAP)
+*.hdf
+*.hdf4
+*.h4
+*.hdf5
+*.h5
+*.he5
+# GeoTIFF rasters (CHIRPS, etc.)
+*.tif
+*.tiff
+# Zarr stores
+*.zarr/
+# Small, documented test fixtures, if ever needed, must be added deliberately with
+# `git add -f` or an explicit negation rule approved by the owner.
+
+# --- DEFERRED: intentionally NOT enabled until the related decision is approved ---
+# Language/tooling artifacts (depend on the approved technology stack):
+#   node_modules/  __pycache__/  .venv/  dist/  build/  coverage/
+# Graphify output directory (unknown whether the graph should be tracked).
+
+# --- GCI stack (ADR-0003, ADR-0013, ADR-0014, ADR-0015) ---
+# Generated and downloaded data never enters Git
+/data/
+/web/public/data/
+# Python engine
+engine/.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Web app
+web/node_modules/
+web/dist/
+web/.vite/
+*.tsbuildinfo

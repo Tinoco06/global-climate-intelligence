@@ -1,0 +1,216 @@
+# 13 — Estado de retomada del trabajo (2026-12-16)
+
+Documento operativo, no normativo. Resume dónde se detuvo la sesión anterior y qué falta para continuar sin releer todo `docs/`. Si contradice un ADR o un documento numerado, manda el ADR o el documento; este archivo solo registra el estado.
+
+Fechas: la sesión anterior trabajó el 2026-12-16 hora local (2026-12-17 UTC). Los documentos llevan fecha UTC.
+
+## 0. Estado de implementación (actualizado 2026-12-16, segunda sesión)
+
+El propietario autorizó WP1, WP2, WP3, la base web con datos sintéticos y la descarga de SPI-3 2026, condicionada a verificar antes los archivos. Resultado:
+
+| Pieza | Estado | Verificación ejecutada |
+|---|---|---|
+| WP1: entorno y estructura | Hecho. `engine/` con uv, Python 3.12.16 y dependencias fijadas (`uv.lock`). `web/` con Vite 8.4.4, React 19.3.1, MapLibre 6.22.0, TypeScript 7.0.2 y Vitest 5.1.2. `.gitignore` para `data/`, `web/public/data/`, venv y `node_modules`. | `uv sync`, `npm install` |
+| WP2: evidencia | Hecho. `reference/` contiene los scripts verbatim (SHA-256 iguales a doc 10 §3.1), goldens solo SPI y manifiestos de fuente. No incluye humedad del suelo. | `reference/SHA256SUMS`; grep sin coincidencias de `smang` |
+| WP3: motor | Hecho. Módulos `config`, `rangeio`, `sources`, `extract`, `boundaries`, `zonal` (M3), `validate` (allow-list, guard de humedad del suelo, dekads, checksums, goldens), `package`, `synthetic` y `cli`. | `uv run pytest`: 26 pasan |
+| Verificación previa y descarga | Hecho. `gci-engine plan` comprobó listado, HEAD, `Accept-Ranges`, versiones 3.0.0 y 2.0.0, malla y dekads. Los ETag son idénticos a los de la auditoría. La licencia CC BY 4.0 figura en los atributos `09_LICENSE` y `10_CITATION_STATEMENT` de los archivos. Se transfirieron 219.3 MB (ERA5 114.2 y CHIRPS 105.1). Las extracciones verbatim, con su SHA-256, están en `data/original/gdo/` y `fetch_log.jsonl`. | `reference/source-manifests/` |
+| Paquete real `hnd-2026-241729fafc` | Hecho. Goldens del 2026-10-21: CHIRPS −1.085426 y ERA5 −0.653922, con \|diff\| ≤ 2.2·10⁻⁷. Las áreas de Honduras, Choluteca y Valle y los equivalentes de celda coinciden con ADR-0012 y doc 10. | `gci-engine build`, `gci-engine verify` |
+| Base web | Hecha. Mapa, explorador, territorio (Choluteca y Valle), comparación lado a lado, evidencia del asistente (8 herramientas con ids de evidencia), perspectivas (no disponible), fuentes y limitaciones. Verificación SHA-256 en el navegador. Muestra un banner si el paquete es sintético. | `npm test`: 34 pasan. `npm run build` sin errores. Revisión en navegador con el paquete real: cero peticiones fuera del origen, consola sin errores. |
+
+Ejecución local: ver `README.md`. El servidor de desarrollo usa el puerto **5180**, porque el 5173 está ocupado por otro proyecto del propietario.
+
+Limitaciones conocidas de esta entrega:
+- La IA del asistente no está conectada. Falta el proxy de desarrollo de ADR-0016 y las decisiones DEC-10 y DEC-17.
+- No hay base de evidencia curada, así que el asistente no emite recomendaciones.
+- No hay fuente de perspectivas estacionales (falta ADR-0017).
+- El mapa colorea valores redondeados a 0.001 y las estadísticas usan valores sin redondear. En un borde exacto de clase puede haber una diferencia de una clase entre ambos.
+- No se probó la reproducción en una máquina limpia.
+- La revisión visual móvil la hizo el subagente con el paquete sintético.
+
+Registro de asignación de modelos (regla D10 del propietario):
+
+| Tarea | Modelo |
+|---|---|
+| Lectura de docs, rescate de transcripts e inventario de `/tmp` (primera sesión de retomada) | `claude-sonnet-5-5` ×3 y `claude-haiku-5-5` ×3 (verificado en los metadatos de los subagentes) |
+| Motor, contrato de datos, verificación de fuentes, descarga, tests científicos y revisión | `claude-opus-5-5` |
+| Base web (React/MapLibre, pruebas Vitest) | `claude-sonnet-5-5`, revisada por `claude-opus-5-5` |
+
+### Rediseño de interfaz (2026-12-16, tercera entrega)
+
+- **Navegación:** Explorar, Riesgos climáticos, Territorio, Comparar, Perspectivas e Inteligencia. "Fuentes y método" queda aparte, en la barra superior.
+- **Jerarquía:**
+  1. Titular con lo que ocurre, calculado del paquete (p. ej. "51 % del área de Honduras está más seca de lo normal"), y estado de los datos.
+  2. Mapa y selección.
+  3. Indicadores de la región.
+  4. Evolución, departamentos a vigilar y fuentes.
+- **Mapa:**
+  - Límites departamentales en blanco y el país en azul marino.
+  - Tooltip con departamento, valor y clase.
+  - Contorno al pasar el cursor y en la selección.
+  - Celda fijada.
+  - Leyenda divergente compacta en una esquina sin datos (Nicaragua).
+- **Riesgos climáticos:** ranking por departamento. La evaluación de impactos productivos se identifica como "en preparación", sin simular resultados.
+- **Identidad:** azul marino institucional sobre blancos rotos fríos. El color saturado se reserva para los datos.
+- **Tipografía:** Public Sans, autoalojada (OFL, `@fontsource-variable/public-sans` 5.3.1), con cifras tabulares.
+- **Paleta SPI ajustada:** se validó con el script de la skill `dataviz`. Separación entre clases adyacentes: ΔE ≥ 15.8 con visión normal y ≥ 14.1 con daltonismo.
+- **Corrección científica:** el mapa ya no clasifica valores redondeados. Usa las clases calculadas por el motor (esquema 1.1, enmienda de ADR-0015).
+- **Responsive:** diseño apilado por debajo de 1180 px y barra de navegación en dos filas por debajo de 900 px.
+- **Skills usadas:**
+  - `frontend-design` (plugin oficial instalado): dirección visual y tipografía.
+  - `dataviz`: leyenda divergente, marcas y validación de paleta.
+  - No se instalaron skills nuevas.
+- **Three.js:** evaluado y descartado. El paquete no tiene relieve, el SPI es un índice 2D, y una superficie 3D añadiría peso (~600 KB) y distorsión perceptiva sin valor analítico.
+- **Pruebas:**
+  - Motor: 27 pytest.
+  - Web: 37 Vitest y `npm run build` sin errores.
+  - Revisión con datos reales a 1440×900, 1024×768 y 768×1024: sin errores de consola y sin peticiones fuera del origen.
+
+### Lenguaje sencillo y perspectivas estacionales (2026-12-17, cuarta entrega)
+
+- **Lenguaje:**
+  - Todas las vistas muestran primero el lenguaje sencillo.
+  - Cada métrica tiene un InfoTip con «Qué significa», «Qué nos dice», «Limitaciones» y el término técnico (`web/src/i18n/glossary.ts`).
+  - La escala de clases del SPI usa los nombres de la guía de la OMM.
+  - Un test impide afirmar que el indicador mide humedad del suelo, agua, cultivos o pérdidas.
+- **Perspectivas:**
+  - Pronóstico real para enero–marzo de 2027 de dos fuentes, mostradas por separado: IRI (calibrada) y NMME (sin calibrar), para lluvia y temperatura (ADR-0017).
+  - Capa en el mapa con el escenario más probable.
+  - Comparación entre fuentes con la diferencia de seguridad entre ambas.
+  - Avisos de escala de 110 km.
+  - Al lado, sin combinarlo, «lo que ya pasó» según el indicador de sequía.
+  - El Foro del Clima de América Central y C3S figuran como evaluados y no integrados.
+- **Riesgos:**
+  - Mapa de factores con lo que hay y lo que falta.
+  - Lectura regional con los datos uno al lado del otro.
+  - Sin índice de riesgo y sin recomendaciones.
+- **Pruebas:**
+  - Motor: 32 pytest, incluido un lector NetCDF-3 propio probado con archivos construidos a mano.
+  - Web: 53 Vitest y build sin errores.
+  - Revisión en navegador con datos reales, sin errores de consola.
+- **Asignación de modelos:**
+  - Lenguaje sencillo e InfoTips: `claude-sonnet-5-5`, con el glosario redactado por `claude-opus-5-5`.
+  - Evaluación de fuentes, motor, vista de perspectivas y riesgos: `claude-opus-5-5`.
+
+## 1. Dónde se detuvo
+
+La sesión anterior ejecutaba el brief "GCI — Reorientación del producto e inicio de implementación" (fases 1 a 6). Se detuvo por el límite de uso de la API del workspace. Según el mensaje de error, el acceso vuelve el 2027-01-01 00:00 UTC.
+
+| Fase | Estado | Detalle |
+|---|---|---|
+| 1. Preparación | Hecha | Se leyeron AGENTS/CLAUDE y se inspeccionó git. Se instaló el plugin `frontend-design` (marketplace oficial `claude-plugins-official`). Se instaló uv y CPython 3.12.16 en `~/.local/share/gci/uv-venv` y `~/.local/share/uv/python/`. Las 13 estadísticas se reprodujeron byte a byte con Python 3.12 (ADR-0013). Se descargó Natural Earth admin-1. Graphify no está instalado. Caveman no se verificó en esta revisión. |
+| 2. Documentación | Casi hecha | Se escribieron ADR-0011 a ADR-0016 y se crearon los docs 05 y 08. Se parchearon 04, 06, 07, 10, 11 y 12, y se actualizó el estado de ADR-0002. Lo pendiente está en §3. |
+| 3. Fundaciones técnicas | No iniciada | No existen `engine/`, `web/`, `reference/` ni `data/`. |
+| 4. Producto funcional | No iniciada | |
+| 5. Inteligencia | No iniciada | Dos subagentes de investigación (perspectivas estacionales y base de evidencia de guías) murieron a mitad. Sus hallazgos se rescataron en §4 y §5. |
+| 6. Validación | No iniciada | |
+
+Git: no hay commits. Todo está staged o sin rastrear. `docs/10_HONDURAS_EXPLORER_PLAN.md` aparece como `AD` (está en el índice y ya no está en disco) porque se renombró a `11_HONDURAS_EXPLORER_PLAN.md`.
+
+## 2. Evidencia técnica preservada
+
+Toda la evidencia de la validación y de la auditoría estaba solo en `/tmp`, que se borra al reiniciar. El 2026-12-16 se copió, sin mover ni modificar nada, a:
+
+`~/.local/share/gci/evidence-2026-12-16/` (53 archivos, 3.1 MB, con `SHA256SUMS`)
+
+| Carpeta | Contenido | Uso |
+|---|---|---|
+| `results/` | 13 JSON de estadísticas zonales (spc03, spa03, smang × gbfull/gbsimp/ne/cmp) | Goldens de la auditoría (doc 10 §5) |
+| `samples/` | 5 extractos `.npz` float32 verbatim con metadatos | Reproducción offline |
+| `gci-scripts/` | `gci_inspect.py`, `gci_extract.py`, `gci_zonal.py`, `gci_synthetic_test.py` | Los SHA-256 coinciden con doc 10 §3.1 |
+| `gci-test/` | Entradas y salida de la prueba sintética | Regenerable |
+| `plan/yearly_survey.json` | Censo de los 72 archivos anuales (1,290/1,294 dekads) | Doc 10 |
+| `boundaries/` | `gb_meta.json` y los GeoJSON de Honduras de geoBoundaries (completo y simplificado) | Sensibilidad de límites |
+| `val/` | `productCfg_download.json`, `cfg_download.json`, capturas WMS/WCS (`*.xml`) y TIFF de prueba | Doc 09 |
+| `misc/` | `pdftxt.py`, `mod13.txt`, `gci-index-before.txt` | No están citados; el propietario decide si se conservan |
+
+Avisos:
+- La copia contiene archivos de humedad del suelo (`smang_*`). Según ADR-0008, nunca deben entrar en Git ni en el producto. Al pasar la evidencia a `reference/` (WP2), copiar solo `spc03` y `spa03`.
+- `gci_extract.py` y `gci_synthetic_test.py` usan rutas fijas `/tmp/gci-scripts/...`. Hay que ajustarlas al moverlos.
+- Los entornos virtuales de `/tmp/gci-venv` (Python 3.9.6) y `/tmp/gci-py312` no se copiaron. Se regeneran con uv.
+- Doc 10 §3.2 indica que varios scripts se ejecutaron en línea y no se guardaron (los 76 chequeos, la medición de chunks, el parser TIFF y el listado ZIP). Solo existen en la documentación.
+
+## 3. Documentación pendiente (resto de la Fase 2)
+
+Inconsistencias detectadas. No se corrigieron en esta revisión.
+
+1. ADR-0017 (perspectivas climáticas) se cita en ADR-0011, 01, 03, 04, 07, 08 y 12, pero no existe ni está en `decisions/README.md`.
+2. `get_guidance` aparece en 07 §0.2, pero no está entre las 8 herramientas de ADR-0016.
+3. 07 dice "no model, provider ... selected", mientras que ADR-0016 fija `claude-opus-5-5` como adaptador de referencia. La cabecera de 07 también está obsoleta.
+4. Quedan restos de alcance global en el cuerpo de 00 (líneas ~11, 13, 23, 61, 77), 01 (~15, 70), 02 (~16, 26), 03 (REQ-UX-001, GEO-001, UX-007) y 04 (G1, UJ-1, AC-01, §7). Las notas de revisión al inicio de cada documento ya dicen que el MVP es solo Honduras.
+5. Municipios: 02 (~línea 10) admite estadísticas municipales "donde los datos lo permitan", mientras que ADR-0012, REQ-TER-001 y 05 las excluyen.
+6. 03: REQ-NFR-006 dice que no hay credenciales en servidor y REQ-NFR-014 habla de "no runtime services", pero ADR-0016 introduce un proxy de desarrollo con API key. Además, §2.2 aparece antes que §2.1.
+7. 08 dice "architecture implemented in the repository", pero no hay código. 12 (línea 7) remite a un §14 que no existe, y su línea 3 dice "nothing has been started".
+8. 12 §9 dice "Candidate decisions for tooling (not chosen)", pero ADR-0014 ya las decidió. 12 (línea 11) cita ADR-0001 a 0010.
+9. "Honduras Climate Explorer" aparece como nombre en 10, 11 y 12 sin la salvedad "nombre de trabajo" de ADR-0011.
+10. Falta actualizar README y AGENTS para reflejar el propósito reorientado. La cabecera de `.gitignore` sigue diciendo "no stack approved" y faltan reglas para `data/`, `web/node_modules`, builds y caches.
+
+## 4. Investigación rescatada: perspectivas estacionales para Honduras
+
+Fuente: transcript del subagente que murió. Solo es VERIFICADO lo que aparece en una página obtenida; el resto se marca. Nada de esto está aprobado. Requiere ADR-0017 y la decisión del propietario.
+
+Restricciones del encargo original: sin cuenta ni API key, con licencia que permita redistribuir derivados con atribución y con metodología documentada. CDS/C3S (requiere cuenta) e IRI/CCSR se excluyeron en el propio encargo.
+
+| Fuente | Hallazgo | Estado |
+|---|---|---|
+| NOAA CPC NMME, probabilidades: `https://ftp.cpc.ncep.noaa.gov/NMME/prob/netcdf/` | Acceso anónimo por HTTP. NetCDF `prate/tmp2m/... .YYYYMM.prob[.adj].[seas\|mon].nc` de ~5 MB. Malla 360×181 (1°) y 7 targets. Probabilidades en terciles (encima/normal/debajo). 79 miembros, hindcast 1982–2010. Emisión antes del día 8 y publicación web el día 9 (`NMME_PROB_descr.html`, `users_guide.html`). | VERIFICADO. Es el candidato principal. |
+| NMME, significado de `.adj` | Una búsqueda sugiere que es calibración. No está confirmado en una página oficial. | NO VERIFICADO |
+| NMME, licencia | La página NMME no tiene licencia propia. El disclaimer general de NWS (`weather.gov/disclaimer`) indica dominio público. | VERIFICADO solo el disclaimer genérico |
+| NMME, valores para Choluteca | El agente leyó un punto, pero el mapeo de índices lat/lon fue supuesto. | NO USAR |
+| CPC Centroamérica: `nmme_fig/CAmer/` y `carib_lrf.shtml` | Solo PNG y PDF, sin datos numéricos. Hay producto de precipitación probabilística "3catprb" para Centroamérica. | VERIFICADO; sirve solo como referencia visual |
+| ECMWF Open Data | CC BY 4.0, horizonte de hasta 15 días. No tiene producto estacional. | VERIFICADO. Descartado para estacional (corresponde a la categoría de pronóstico de corto plazo). |
+| WMO LC-LRFMME | Requiere login y formulario; la política está dirigida a GPC/RCC/NMHS. | VERIFICADO. No viable. |
+| C3S charts (`charts.ecmwf.int`) | Solo se comprobó HTTP 200. | Pendiente |
+| CRRH / Foro del Clima de América Central, COPECO/CENAOS, SEAS5, CHC CHIRPS-GEFS | No se investigaron. | Pendiente |
+
+Ruta sugerida, que debe validar el propietario: NMME prob netcdf como primera capa probabilística (terciles, 1°, escala regional, nunca municipal), comunicada como "perspectiva estacional probabilística". Antes de integrarla hay que confirmar `.adj`, la licencia de los datos, la malla en tiempo real y la cobertura de Honduras, y registrar todo en ADR-0017.
+
+## 5. Investigación rescatada: base de evidencia para recomendaciones
+
+Objetivo original: de 15 a 25 ítems citados que respalden recomendaciones preventivas (cultivos, ganado y pastos, agua, alerta temprana) para Choluteca, Valle y el Corredor Seco. El subagente obtuvo texto de unas 10 fuentes. No produjo tabla final.
+
+[V] = texto leído en una página o PDF obtenido. [R] = solo hay un resumen del modelo, sin cita literal. [U] = solo aparece en resultados de búsqueda.
+
+- [V] FAO/WFP, *Dry Corridor Central America, Situation Report*, junio 2016. Pérdidas de cosecha del 50–90 %. Licencia no vista.
+- [V] Calvo-Solano et al., *Agronomía Mesoamericana* 29(3), 2018, DOI 10.15517/ma.v29i3.30828, CC BY-NC-ND 4.0. Recoge impactos en granos básicos y ganado y recomienda cosecha de agua de lluvia. No indica momento ni condiciones.
+- [V] GWP Centroamérica/COSUDE, *Patrones de sequía en Centroamérica… uso del SPI para SAT*, 2014. Reproducción solo con permiso y atribución. Presenta el vínculo entre SPI y umbrales por actividad como aspiración, no como práctica.
+- [V] Velásquez López, *Agua, Saneamiento & Ambiente* 14(1), 2019. Categorías SPI usadas para el corredor seco hondureño: 0 a −0.99 leve, −1 a −1.49 moderada, −1.5 a −1.99 severa, menos de −2 extrema. Licencia no vista.
+- [V] IFRC, *Early Action Protocol Honduras – Drought*, 2023. Es el único vínculo verificado entre SPI, disparador y acción. Los disparadores son una alerta COPECO/CENAOS de El Niño con 60 % de probabilidad y un déficit de lluvia severo asociado a SPI −1.5. Hay que revisar en el documento original el sentido exacto del umbral, porque el resumen del subagente dice "greater than −1.5". Licencia no vista.
+- [V] SAG-INFOAGRO/DICTA, *Reporte Agrometeorológico* XIV n.º 09 (21–31 mar 2026). Recomendaciones para ganadería en la zona sur (agua, sombra, sales minerales, rotación de potreros, descarte) y para granos básicos (esperar el inicio de las lluvias, ajustar calendarios de siembra). Licencia no vista.
+- [V] Reiber et al., *Tropical Grasslands* 1(1), DOI 10.17138/tgft(1)235-239. Adopción de ensilaje (maíz, sorgo, Pennisetum) en zonas secas de Honduras. El año figura como 2010 en un registro y 2013 en otro; hay que conciliarlo.
+- [R] FAO/WFP, comunicado de 2019 (sorgo y tubérculos, ciclo corto). [R] Proyecto FAO 2020–2021 (cosecha de agua en Choluteca). [R] FAO Américas, mayo 2026 (acción anticipada). [R] El Heraldo, 13 abr 2026 (no es fuente oficial).
+- [U] Alerta roja de COPECO del 18 ago 2026, marco de acción anticipada de la ONU 2026, WFP 2015 y GIEWS 2018.
+- Faltan: Quesungual/CATIE, variedades tolerantes de DICTA, umbrales oficiales de COPECO/CENAOS, sistemas silvopastoriles, siembra de postrera y las licencias de FAO y SAG.
+
+Sin esta base curada, el asistente no debe emitir recomendaciones (07 §0.3 y ADR-0016). Se pueden implementar el bloque "Datos" y la interpretación etiquetada mientras se completa la base.
+
+## 6. Decisiones del propietario
+
+Bloquean el siguiente paso:
+- **Autorizar la descarga de datos 2026** (unos 180–260 MB de SPI-3 CHIRPS y ERA5 desde Copernicus GDO, DEC-29 etapa 1). Es necesaria para la primera corrida real (WP4). WP1 a WP3 y la base web con fixtures sintéticos no la necesitan.
+
+Se puede avanzar con el valor provisional documentado:
+- DEC-05 (método M3), DEC-06 (umbral de menos de 3 celdas), DEC-39 (sin percentiles) y ADR-0012 (escala departamental).
+
+Bloquean partes concretas:
+- DEC-10 y DEC-17: proveedor de IA y si se aceptan llamadas en tiempo de ejecución. El proxy de desarrollo y la capa de evidencia se pueden construir; activar la IA requiere una key local del propietario.
+- ADR-0017: fuente de perspectivas estacionales (ver §4).
+- DEC-42: quién revisa la redacción científica en español.
+
+Antes de publicar: DEC-12 (licencia del proyecto), DEC-33 (hosting), DEC-34 (riesgo de licencia SPI), DEC-35 (cadencia), DEC-40 (contenido de humedad del suelo en los docs) y DEC-41 (fixtures reales).
+
+## 7. Orden de trabajo recomendado (doc 12 §5 y 08)
+
+1. **WP1**: crear `engine/` (`pyproject.toml` con pins y `uv.lock`, paquete `gci_engine` y CLI `gci-engine`), `web/` (Vite + React + TS + MapLibre + Vitest) y las reglas de `.gitignore`.
+2. **WP2**: llevar la evidencia SPI (scripts verbatim, goldens SPI y metadatos) a `reference/`, sin archivos `smang`.
+3. **WP3**: núcleo del motor con tests primero (casos sintéticos de `gci_synthetic_test.py` más bordes) y el guard de humedad del suelo.
+4. **WP5**: base web contra un paquete sintético que cumpla ADR-0015 y esté rotulado como sintético.
+5. **WP4**: primera corrida real 2026 tras la autorización. Comparar con el golden 2026-10-21 (Natural Earth: CHIRPS −1.085 y ERA5 −0.654, ±0.0005) solo si el ETag no cambió.
+6. **WP6**: vistas (explorador, territorio Choluteca/Valle, comparación lado a lado, procedencia) y capa de evidencia del asistente (tarjetas "Datos" sin IA). La vista de perspectivas debe indicar que no hay una fuente validada hasta que exista ADR-0017.
+7. **WP7 y WP8**: calidad, accesibilidad, reproducción limpia y documentación.
+
+## 8. Cómo continuar con menor costo
+
+- Para retomar, leer este archivo, ADR-0011 a 0016, 08 y 12 §5. No hace falta releer los ~370 KB de `docs/`.
+- Haiku sirve para inventarios, extracción de transcripts, chequeos de consistencia con grep y escaneo de strings i18n.
+- Sonnet sirve para implementar módulos del motor y componentes React a partir de la especificación de 08 y ADR-0015, escribir tests y limpiar documentación.
+- Conviene reservar el modelo más caro para decisiones científicas o de arquitectura y para revisar las reglas de fundamentación del asistente.

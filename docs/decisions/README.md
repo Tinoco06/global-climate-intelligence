@@ -1,0 +1,26 @@
+# Architecture Decision Records
+
+Decisions approved by the project owner are recorded here, as required by `AGENTS.md` §5. Each ADR states the context, the decision, the alternatives that were evaluated, the consequences, and what remains open. **An ADR records only what the owner decided; open items are listed and are not decided.**
+
+| ADR | Decision | Status | Date |
+|---|---|---|---|
+| [0001](ADR-0001-honduras-only-mvp-scope.md) | The first MVP covers Honduras only (supersedes A1 for the first MVP) | Accepted | 2026-12-17 |
+| [0002](ADR-0002-initial-products-and-comparison-policy.md) | Initial products, side-by-side comparison without combining, exclusions | Accepted; §3 superseded in part by 0011 | 2026-12-17 |
+| [0003](ADR-0003-offline-batch-engine-and-static-web-app.md) | Offline batch Python engine and static web app; no API server or database | Accepted | 2026-12-17 |
+| [0004](ADR-0004-frontend-technology.md) | Frontend: React, TypeScript, MapLibre GL JS | Accepted | 2026-12-17 |
+| [0005](ADR-0005-no-external-basemap.md) | No external basemap; local geometry and layers | Accepted | 2026-12-17 |
+| [0006](ADR-0006-verbatim-extractions-and-data-separation.md) | Verbatim partial extractions; no complete NetCDF files; original/processed separation | Accepted | 2026-12-17 |
+| [0007](ADR-0007-natural-earth-boundary-for-honduras.md) | Natural Earth as the Honduras boundary (not an official national boundary) | Accepted | 2026-12-17 |
+| [0008](ADR-0008-soil-moisture-exclusion.md) | Exclusion of the soil-moisture anomaly product from the public product | Accepted | 2026-12-17 |
+| [0009](ADR-0009-python-312-baseline.md) | Python 3.12, conditional on dependency validation | Accepted; condition met (0013) | 2026-12-17 |
+| [0010](ADR-0010-spanish-interface-with-i18n.md) | Spanish interface prepared for internationalization | Accepted | 2026-12-17 |
+| [0011](ADR-0011-product-reorientation-drought-risk-intelligence.md) | Product reorientation: drought-risk intelligence; AI assistant and outlooks return to the first MVP | Accepted | 2026-12-17 |
+| [0012](ADR-0012-department-level-territorial-analysis.md) | Territorial analysis at department level; no municipal statistics | Accepted (to confirm) | 2026-12-17 |
+| [0013](ADR-0013-python-environment-uv.md) | Python 3.12 managed with uv; ADR-0009 condition met | Accepted | 2026-12-17 |
+| [0014](ADR-0014-frontend-toolchain.md) | Vite and Vitest; no chart, UI-kit, or i18n libraries | Accepted | 2026-12-17 |
+| [0015](ADR-0015-data-package-format.md) | Data layout and static package format; provisional aggregation method | Accepted (method to confirm) | 2026-12-17 |
+| [0016](ADR-0016-grounded-assistant-architecture.md) | Assistant: evidence tools over the static package; decoupled AI provider | Accepted (provider open) | 2026-12-17 |
+
+Changing or reversing a decision requires a new ADR that supersedes the old one; ADRs are not rewritten after acceptance except to mark them superseded.
+
+- [ADR-0017](ADR-0017-seasonal-outlook-sources.md): Seasonal outlook sources (IRI calibrated, NMME raw), shown separately.

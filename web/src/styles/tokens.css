@@ -1,0 +1,67 @@
+/*
+ * GCI design tokens.
+ * Principle: colour belongs to the data. The SPI-3 diverging scale (catalog legend) is the only
+ * saturated colour on screen; the interface itself is institutional navy on cool off-white and greys.
+ */
+:root {
+  /* Institutional navy */
+  --navy-900: #0e2841;
+  --navy-800: #163756;
+  --navy-700: #1f4468;
+  --navy-300: #8fa8c2;
+  --navy-100: #dbe5ef;
+  --navy-50: #eef3f8;
+
+  /* Neutrals (cool) */
+  --page: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #f8f9fb;
+  --map-bg: #e2e7eb;
+  --line: #dde3e8;
+  --line-2: #c3ccd5;
+  --ink: #15202b;
+  --ink-2: #364452;
+  --muted: #5b6876; /* 5.6:1 on white */
+
+  /* States, used sparingly and always with text */
+  --warn-ink: #6e4600;
+  --warn-bg: #fff5e2;
+  --warn-rule: #d39a2c;
+  --info-ink: var(--navy-800);
+  --info-bg: var(--navy-50);
+  --info-rule: var(--navy-300);
+  --synthetic-bg: #ffd23f;
+  --synthetic-ink: #1c1400;
+  --focus: #2563c9;
+
+  /* Type: Public Sans (self-hosted, OFL), tabular figures for numbers */
+  --font: 'Public Sans Variable', 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
+  --fs-14: 0.875rem;
+  --fs-15: 0.9375rem;
+  --fs-16: 1rem;
+  --fs-18: 1.125rem;
+  --fs-22: 1.375rem;
+  --fs-28: 1.75rem;
+  --fs-44: 2.75rem;
+  --lh: 1.5;
+
+  /* Space (4 px base) */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s7: 32px;
+  --s8: 40px;
+
+  --radius-s: 4px;
+  --radius: 6px;
+  --radius-l: 8px;
+  --overlay-shadow: 0 1px 2px rgb(14 40 65 / 0.1), 0 6px 18px rgb(14 40 65 / 0.1);
+
+  --panel-w: clamp(380px, 31vw, 460px);
+  --panel-w-wide: clamp(440px, 42vw, 640px);
+}

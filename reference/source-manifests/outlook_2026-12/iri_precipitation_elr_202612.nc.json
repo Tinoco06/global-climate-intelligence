@@ -1,0 +1,11 @@
+{
+ "source": "iri",
+ "variable": "precip",
+ "url": "https://iridl.ldeo.columbia.edu/SOURCES/.IRI/.FD/.NMME_Seasonal_Forecast/.Precipitation_ELR/.prob/F/803.5/VALUE/data.nc",
+ "file": "iri_precipitation_elr_202612.nc",
+ "sha256": "5ba1a0521942d1f843daf6a35e2055abedc0a504b7264675aee93b8382f21687",
+ "bytes": 6259156,
+ "last_modified": "Tue, 15 Dec 2026 13:00:07 GMT",
+ "etag": null,
+ "retrieved_utc": "2026-12-17T06:01:06Z"
+}
