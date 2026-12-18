@@ -3,6 +3,7 @@ to the loopback interface, and `range_server` is a local HTTP server that answer
 provider's file tree (HEAD, Range, If-Range, ETag), with scripted failures on demand."""
 from __future__ import annotations
 
+import gc
 import io
 import socket
 import threading
@@ -13,6 +14,15 @@ import numpy as np
 import pytest
 
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+
+
+@pytest.fixture(autouse=True)
+def _collect_garbage_first():
+    """h5py objects that sit in reference cycles from earlier tests would otherwise be finalised by the
+    cyclic GC at a random moment, possibly in the local server's thread while the main thread holds
+    h5py's global lock inside a read: a deadlock. Collect them here, in the main thread, with no lock held."""
+    gc.collect()
+    yield
 
 
 @pytest.fixture(autouse=True)
@@ -46,7 +56,7 @@ class RangeServer:
     def url(self, path: str) -> str:
         return f"http://127.0.0.1:{self.httpd.server_address[1]}{path}"
 
-    def put(self, path: str, data: bytes, etag: str, last_modified: str = "Wed, 16 Dec 2026 14:26:41 GMT"):
+    def put(self, path: str, data: bytes, etag: str | None, last_modified: str = "Wed, 16 Dec 2026 14:26:41 GMT"):
         with self.mutex:
             self.files[path] = {"data": bytes(data), "etag": etag, "last_modified": last_modified}
 
@@ -105,8 +115,10 @@ def _handler(server: RangeServer):
                 self._send(404, {"Content-Length": "9"}, b"not found", get)
                 return
             data = f["data"]
-            base = {"ETag": f["etag"], "Last-Modified": f["last_modified"], "Accept-Ranges": "bytes",
+            base = {"Last-Modified": f["last_modified"], "Accept-Ranges": "bytes",
                     "Content-Type": "application/x-netcdf"}
+            if f["etag"]:  # etag=None: a server that sends none
+                base["ETag"] = f["etag"]
             rng, if_range = rec["range"], rec["if_range"]
             if get and rng and (if_range is None or if_range == f["etag"]):
                 a, b = (int(x) for x in rng.removeprefix("bytes=").split("-"))

@@ -81,6 +81,9 @@ def cmd_fetch(a) -> int:
     except backfill.BackfillError as e:
         print(e, file=sys.stderr)
         return 2
+    except backfill.RunLogError as e:
+        print(e, file=sys.stderr)
+        return 1
     finally:
         signal.signal(signal.SIGINT, previous)
     print(f"fetch {res['status']}" + (f" ({res['stop_reason']})" if res.get("stop_reason") else "")
@@ -93,6 +96,16 @@ def cmd_fetch(a) -> int:
     if res["status"] == "complete":
         boundaries.ensure_archives()  # Natural Earth, needed by `build` (a refused fetch downloads nothing)
         return 0
+    if res["status"] == "stopped" and res.get("stop_reason") == "max_gb_too_small":
+        info = res.get("stop_info") or {}
+        done = res.get("done", 0)
+        outcome = (f"the run stopped after {done} file(s)" if done else
+                   "the run made no progress" if not (res.get("skipped") or res.get("failed")) else
+                   "the run extracted nothing")
+        print(f"--max-gb {info.get('limit_gb')} is smaller than the next file (estimated "
+              f"{(info.get('next_file_estimate_bytes') or 0) / 1e6:.0f} MB): {outcome} and running "
+              "it again will not get past that file. Raise --max-gb above the size of one file.", file=sys.stderr)
+        return 4
     if res["status"] == "stopped" and res.get("stop_reason") in backfill.BUDGET_REASONS:
         return 3  # stopped cleanly; run the same command again to resume
     return 1
@@ -104,6 +117,29 @@ def cmd_check_revisions(a) -> int:
           f"(HEAD only; nothing was downloaded)")
     print(f"written: {rep['report_path']}")
     return 1 if (rep["changed"] or rep["missing"] or rep["errors"]) else 0
+
+
+def _inputs_complete(sel, year: int) -> bool:
+    """Every product the build needs has a verified newest extraction; else say why and what to do."""
+    for pid, why in sel.rejected.items():
+        print(f"build refused: the newest extraction of {pid} {year} is not usable ({why}). An older extraction "
+              f"is another provider revision and is not used instead. Fix: run `gci-engine fetch --years {year}`, "
+              "which extracts the file again and appends a newer fetch_log entry (a file that exists but no "
+              "longer matches its log entry must be restored or checked by the project owner first).",
+              file=sys.stderr)
+    for pid, lines in sel.damaged_after.items():
+        where = ", ".join(str(n) for n in lines)
+        print(f"build refused: {fetchlog.LOG_NAME} line {where} is damaged and comes after the last valid {pid} "
+              f"record, so it may have been the newest {pid} entry; the build will not fall back to an older one. "
+              f"Fix: restore {fetchlog.LOG_NAME} from a copy, or ask the project owner to repair it (no repair "
+              f"procedure is decided yet). `gci-engine fetch --years {year}` clears this only when it logs a new "
+              f"{pid} extraction, which it does not do for a file that is already extracted.", file=sys.stderr)
+    skip = set(sel.rejected) | set(sel.damaged_after)
+    missing = [pid for pid in config.PRODUCTS if pid not in sel.paths and pid not in skip]
+    if missing:
+        print(f"build refused: no verified extraction for {', '.join(missing)} in {year}; the build needs "
+              f"{', '.join(config.PRODUCTS)}. Run `gci-engine fetch --years {year}` first.", file=sys.stderr)
+    return not sel.rejected and not sel.damaged_after and not missing
 
 
 def cmd_build(a) -> int:
@@ -129,6 +165,8 @@ def cmd_build(a) -> int:
             sel = fetchlog.select_inputs(year)
         for problem in sel.problems:
             print("input:", problem, file=sys.stderr)
+        if not inputs_from and not _inputs_complete(sel, year):
+            return 2
         ex = sel.paths
         out_root = config.PROCESSED_DIR
     if not ex:

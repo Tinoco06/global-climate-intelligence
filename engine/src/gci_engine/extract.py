@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,6 +19,9 @@ import numpy as np
 from . import config, fetchlog
 from .fetchlog import sha256_file  # noqa: F401  (re-exported: package.py imports it from here)
 from .rangeio import HttpRangeFile
+
+REPLACE_ATTEMPTS = 5  # Windows: OneDrive or an antivirus may hold the new file for a moment
+REPLACE_BACKOFF_S = 0.2
 
 PARTIAL_STATEMENT = (
     "PARTIAL EXTRACTION: lon/lat window over Honduras of the provider's yearly file; "
@@ -78,7 +83,20 @@ def write_extraction(path: Path, *, data: np.ndarray, lat: np.ndarray, lon: np.n
         h.attrs["dates"] = json.dumps(dates)
         if source_attrs:
             h.attrs["source_global_attributes"] = json.dumps(source_attrs, ensure_ascii=False)
-    tmp.replace(path)
+    with open(tmp, "rb+") as fh:  # on disk before it takes the final name
+        os.fsync(fh.fileno())
+    _replace_with_retry(tmp, path)
+
+
+def _replace_with_retry(tmp: Path, path: Path) -> None:
+    for attempt in range(1, REPLACE_ATTEMPTS + 1):
+        try:
+            tmp.replace(path)
+            return
+        except PermissionError:
+            if attempt == REPLACE_ATTEMPTS:
+                raise
+            time.sleep(REPLACE_BACKOFF_S * attempt)
 
 
 def read_extraction(path: Path) -> dict:
@@ -141,7 +159,8 @@ def extract_remote(product_id: str, url: str, filename: str, log=print, *, expec
                    gdo_dir=None, repo_root=None) -> Extraction:
     """Extract the Honduras window of every dekad. `expected_etag` (from the plan) refuses a file
     that changed since it was checked; an existing extraction is never overwritten (append-only).
-    If the read fails, the exception carries `transferred` ({"bytes", "requests"}) for the budget."""
+    If anything fails after the download started, the exception carries `transferred`
+    ({"bytes", "requests"}) for the budget."""
     if product_id not in config.ALLOWED_PRODUCTS:
         raise ValueError(f"{product_id} is not in the allow-list (ADR-0008)")
     f = HttpRangeFile(url, block=block, pacer=pacer, expected_etag=expected_etag, head_meta=head_meta,
@@ -154,12 +173,24 @@ def extract_remote(product_id: str, url: str, filename: str, log=print, *, expec
         logged_path = out.relative_to(root).as_posix()
     except ValueError:
         logged_path = str(out)  # outside the repository: absolute (fetchlog.resolve() accepts both)
-    try:
+    try:  # whatever fails from here on, the bytes already downloaded count toward the budget
         win = _read_window(f, product_id, log)
+        attrs = _attrs(product_id, url, filename, f, win)
+        write_extraction(out, data=win["data"], lat=win["lat"], lon=win["lon"], time=win["time"],
+                         time_units=win["time_units"], dates=win["dates"], attrs=attrs,
+                         source_attrs=win["src_attrs"])
+        digest = sha256_file(out)
+        fetchlog.append({**{k: v for k, v in attrs.items() if k != "extraction"},
+                         "path": logged_path, "sha256": digest, "dates": win["dates"]}, gdo_dir)
     except Exception as e:
         e.transferred = {"bytes": f.bytes, "requests": f.requests}
         raise
-    attrs = {
+    log(f"{product_id}: wrote {out.name} sha256={digest}  ({f.bytes / 1e6:.1f} MB transferred)")
+    return Extraction(path=out, sha256=digest, bytes=f.bytes, requests=f.requests, etag=f.etag)
+
+
+def _attrs(product_id: str, url: str, filename: str, f: HttpRangeFile, win: dict) -> dict:
+    return {
         "product_id": product_id,
         "extraction": PARTIAL_STATEMENT,
         "synthetic": 0,
@@ -174,11 +205,3 @@ def extract_remote(product_id: str, url: str, filename: str, log=print, *, expec
         **win["source"],
         "engine_version": config.ENGINE_VERSION,
     }
-    write_extraction(out, data=win["data"], lat=win["lat"], lon=win["lon"], time=win["time"],
-                     time_units=win["time_units"], dates=win["dates"], attrs=attrs, source_attrs=win["src_attrs"])
-    digest = sha256_file(out)
-    log_entry = {**{k: v for k, v in attrs.items() if k != "extraction"},
-                 "path": logged_path, "sha256": digest, "dates": win["dates"]}
-    fetchlog.append(log_entry, gdo_dir)
-    log(f"{product_id}: wrote {out.name} sha256={digest}  ({f.bytes / 1e6:.1f} MB transferred)")
-    return Extraction(path=out, sha256=digest, bytes=f.bytes, requests=f.requests, etag=f.etag)

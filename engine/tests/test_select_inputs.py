@@ -61,17 +61,19 @@ def test_the_most_recent_retrieval_wins_not_the_file_name(repo, newest_first):
     assert sel.problems == []
 
 
-def test_a_sha256_mismatch_is_rejected(repo):
+def test_a_sha256_mismatch_in_the_newest_entry_is_rejected_without_falling_back(repo):
     root, gdo = repo
     old, new = _two_extractions(root)
     _log(gdo, [old, new])
     (root / NEW_REL).write_bytes(b"tampered")
     sel = fetchlog.select_inputs(1991, gdo_dir=gdo, repo_root=root)
-    assert sel.paths == {"spc03": root / OLD_REL}
-    assert len(sel.problems) == 1 and "sha256" in sel.problems[0] and NEW_REL.rsplit("/", 1)[1] in sel.problems[0]
+    assert sel.paths == {}  # the older, verified extraction is a different provider revision: never used
+    assert set(sel.rejected) == {"spc03"}
+    assert "sha256" in sel.rejected["spc03"] and NEW_REL.rsplit("/", 1)[1] in sel.rejected["spc03"]
+    assert len(sel.problems) == 1
 
 
-def test_missing_files_other_years_and_other_products_are_ignored(repo):
+def test_a_missing_newest_file_is_rejected_without_falling_back_but_other_products_are_selected(repo):
     root, gdo = repo
     old, new = _two_extractions(root)
     (root / NEW_REL).unlink()
@@ -81,8 +83,8 @@ def test_missing_files_other_years_and_other_products_are_ignored(repo):
                   _put(root, "data/original/gdo/spa03/y1991.h5", b"era5 1991"))
     _log(gdo, [old, new, other_year, era5])
     sel = fetchlog.select_inputs(1991, gdo_dir=gdo, repo_root=root)
-    assert sel.paths == {"spc03": root / OLD_REL, "spa03": root / "data/original/gdo/spa03/y1991.h5"}
-    assert any("missing" in p for p in sel.problems)
+    assert sel.paths == {"spa03": root / "data/original/gdo/spa03/y1991.h5"}
+    assert set(sel.rejected) == {"spc03"} and "missing" in sel.rejected["spc03"]
 
 
 def test_no_verified_extraction_means_no_input(repo):
@@ -91,16 +93,16 @@ def test_no_verified_extraction_means_no_input(repo):
     _log(gdo, [old])
     (root / OLD_REL).write_bytes(b"tampered")
     sel = fetchlog.select_inputs(1991, gdo_dir=gdo, repo_root=root)
-    assert sel.paths == {} and len(sel.problems) == 1
+    assert sel.paths == {} and len(sel.problems) == 1 and set(sel.rejected) == {"spc03"}
 
 
-def test_a_truncated_last_line_is_reported_not_fatal(repo):
+def test_a_truncated_last_line_is_reported_not_fatal_and_blocks_what_it_may_hide(repo):
     root, gdo = repo
     old, new = _two_extractions(root)
     _log(gdo, [old, new], tail='{"product_id": "spa03", "sour')
-    sel = fetchlog.select_inputs(1991, gdo_dir=gdo, repo_root=root)
-    assert sel.paths == {"spc03": root / NEW_REL}
+    sel = fetchlog.select_inputs(1991, gdo_dir=gdo, repo_root=root)  # no exception
     assert any("line 3" in p for p in sel.problems)
+    assert sel.paths == {} and sel.damaged_after == {"spc03": [3], "spa03": [3]}
 
 
 def test_verified_entry_requires_the_logged_checksum(repo):
@@ -128,10 +130,54 @@ def test_inputs_from_a_package_manifest(repo, tmp_path):
         fetchlog.inputs_from_manifest(man, gdo_dir=gdo, repo_root=root)
 
 
+def _era5(root):
+    rel = "data/original/gdo/spa03/y1991.h5"
+    return rel, _entry("spa03", 1991, "y", "2026-12-17T10:00:00Z", rel, _put(root, rel, b"era5 1991"))
+
+
+def _build_env(repo, monkeypatch, entries):
+    root, gdo = repo
+    _log(gdo, entries)
+    monkeypatch.setattr(cli.config, "ORIGINAL_DIR", root / "data" / "original")
+    monkeypatch.setattr(cli.config, "REPO_ROOT", root)
+    seen = {}
+
+    def fake_build(extractions, out_root, *, synthetic, year, **kw):
+        seen.update(extractions=extractions, year=year)
+        return root / "pkg"
+
+    monkeypatch.setattr(cli.package, "build_package", fake_build)
+    monkeypatch.setattr(cli.validate, "check_goldens", lambda pkg: [])
+    return seen
+
+
+def test_build_fails_closed_when_the_newest_extraction_is_rejected(repo, monkeypatch, capsys):
+    root, gdo = repo
+    old, new = _two_extractions(root)
+    _, era5 = _era5(root)
+    seen = _build_env(repo, monkeypatch, [old, new, era5])
+    (root / NEW_REL).write_bytes(b"tampered")
+    rc = cli.cmd_build(SimpleNamespace(year=1991, synthetic=False, inputs_from=None))
+    err = capsys.readouterr().err
+    assert rc == 2 and seen == {}  # nothing was built from the older revision
+    assert "spc03" in err and NEW_REL.rsplit("/", 1)[1] in err and "sha256" in err
+    assert "older" in err and "gci-engine fetch" in err
+
+
+def test_build_fails_when_a_needed_product_has_no_extraction(repo, monkeypatch, capsys):
+    root, gdo = repo
+    old, new = _two_extractions(root)
+    seen = _build_env(repo, monkeypatch, [old, new])  # no spa03 at all
+    rc = cli.cmd_build(SimpleNamespace(year=1991, synthetic=False, inputs_from=None))
+    err = capsys.readouterr().err
+    assert rc == 2 and seen == {} and "spa03" in err and "no verified extraction" in err
+
+
 def test_build_uses_the_fetch_log_selection(repo, monkeypatch):
     root, gdo = repo
     old, new = _two_extractions(root)
-    _log(gdo, [old, new])
+    era5_rel, era5 = _era5(root)
+    _log(gdo, [old, new, era5])
     monkeypatch.setattr(cli.config, "ORIGINAL_DIR", root / "data" / "original")
     monkeypatch.setattr(cli.config, "REPO_ROOT", root)
     seen = {}
@@ -143,7 +189,7 @@ def test_build_uses_the_fetch_log_selection(repo, monkeypatch):
     monkeypatch.setattr(cli.package, "build_package", fake_build)
     monkeypatch.setattr(cli.validate, "check_goldens", lambda pkg: [])
     assert cli.cmd_build(SimpleNamespace(year=1991, synthetic=False, inputs_from=None)) == 0
-    assert seen == {"extractions": {"spc03": root / NEW_REL}, "year": 1991}
+    assert seen == {"extractions": {"spc03": root / NEW_REL, "spa03": root / era5_rel}, "year": 1991}
 
 
 def test_an_entry_appended_after_a_line_cut_by_a_crash_is_kept(tmp_path):
@@ -153,3 +199,80 @@ def test_an_entry_appended_after_a_line_cut_by_a_crash_is_kept(tmp_path):
     fetchlog.append({"product_id": "spa03", "sha256": "abc"}, gdo)
     entries, problems = fetchlog.read_entries(gdo)
     assert [e["product_id"] for e in entries] == ["spc03", "spa03"] and len(problems) == 1
+
+
+def test_a_final_line_cut_mid_character_is_skipped_with_a_warning(tmp_path):
+    gdo = tmp_path / "gdo"
+    gdo.mkdir()
+    cut = '{"product_id": "spa03", "note": "ñ"}'.encode("utf-8")[:-3]  # ends inside the 2-byte 'ñ'
+    fetchlog.log_path(gdo).write_bytes(b'{"product_id": "spc03"}\n' + cut)
+    entries, problems = fetchlog.read_entries(gdo)
+    assert [e["product_id"] for e in entries] == ["spc03"]
+    assert len(problems) == 1 and "line 2" in problems[0]
+
+
+def test_an_undecodable_line_anywhere_is_a_problem_never_an_exception(tmp_path):
+    gdo = tmp_path / "gdo"
+    gdo.mkdir()
+    fetchlog.log_path(gdo).write_bytes(b'{"product_id": "spc03"}\n\xff\xfe broken\n{"product_id": "spa03"}\n')
+    entries, problems = fetchlog.read_entries(gdo)
+    assert [e["product_id"] for e in entries] == ["spc03", "spa03"]
+    assert len(problems) == 1 and "line 2" in problems[0]
+
+
+def test_a_line_cut_mid_character_stays_readable_after_the_next_append(tmp_path):
+    gdo = tmp_path / "gdo"
+    gdo.mkdir()
+    cut = '{"product_id": "spa03", "note": "ñ"}'.encode("utf-8")[:-3]
+    fetchlog.log_path(gdo).write_bytes(b'{"product_id": "spc03"}\n' + cut)
+    fetchlog.append({"product_id": "spa03", "sha256": "abc"}, gdo)  # the cut line is now in the middle
+    entries, problems = fetchlog.read_entries(gdo)
+    assert [e["product_id"] for e in entries] == ["spc03", "spa03"]
+    assert len(problems) == 1 and "line 2" in problems[0]
+
+
+def _damaged_between(root, gdo, entries_before, entries_after):
+    _log(gdo, entries_before, tail='{"product_id": "spc03", "sour\n')
+    _log(gdo, entries_after)
+
+
+def test_a_damaged_line_after_the_newest_valid_record_of_a_product_blocks_it(repo):
+    root, gdo = repo
+    old, new = _two_extractions(root)
+    _damaged_between(root, gdo, [old, new], [])  # line 3 may have been a newer spc03 entry
+    sel = fetchlog.select_inputs(1991, products=["spc03"], gdo_dir=gdo, repo_root=root)
+    assert sel.paths == {} and sel.damaged_after == {"spc03": [3]}
+
+
+def test_a_damaged_line_followed_by_a_valid_record_of_the_product_is_only_a_warning(repo):
+    root, gdo = repo
+    old, new = _two_extractions(root)
+    _damaged_between(root, gdo, [old], [new])
+    sel = fetchlog.select_inputs(1991, products=["spc03"], gdo_dir=gdo, repo_root=root)
+    assert sel.paths == {"spc03": root / NEW_REL} and sel.damaged_after == {}
+    assert any("line 2" in p for p in sel.problems)
+
+
+def test_build_refuses_when_a_damaged_line_may_hide_the_newest_entry(repo, monkeypatch, capsys):
+    root, gdo = repo
+    old, new = _two_extractions(root)
+    _, era5 = _era5(root)
+    seen = _build_env(repo, monkeypatch, [old, era5])
+    _log(gdo, [], tail='{"product_id": "spc03", "sour\n')
+    _log(gdo, [era5])  # a later valid record of ANOTHER product does not clear spc03
+    rc = cli.cmd_build(SimpleNamespace(year=1991, synthetic=False, inputs_from=None))
+    err = capsys.readouterr().err
+    assert rc == 2 and seen == {}
+    assert "spc03" in err and "line 3" in err and "gci-engine fetch" in err and "copy" in err
+
+
+def test_build_accepts_a_damaged_line_that_every_needed_product_has_a_valid_record_after(repo, monkeypatch, capsys):
+    root, gdo = repo
+    old, new = _two_extractions(root)
+    _, era5 = _era5(root)
+    seen = _build_env(repo, monkeypatch, [])
+    _log(gdo, [old], tail='{"product_id": "spc03", "sour\n')
+    _log(gdo, [new, era5])
+    assert cli.cmd_build(SimpleNamespace(year=1991, synthetic=False, inputs_from=None)) == 0
+    assert seen["extractions"]["spc03"] == root / NEW_REL
+    assert "line 2" in capsys.readouterr().err  # still reported as a warning

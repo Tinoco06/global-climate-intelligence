@@ -14,6 +14,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 
@@ -169,6 +170,9 @@ def plan(year: int, *, listings: dict[str, str] | None = None,
         if hd["accept_ranges"] != "bytes":
             report["issues"].append(f"{pid}: no Accept-Ranges")
             continue
+        if not hd.get("etag"):  # no If-Range and no way to tell that the provider rewrote the file
+            report["issues"].append(f"{pid}: the server sent no ETag, so changes to the file cannot be detected")
+            continue
         try:
             meta = inspect_remote(url, pid, pacer=pacer, head_meta=hd)
         except FileChangedError as e:
@@ -285,7 +289,12 @@ def plan_path(year: int, gdo_dir=None) -> Path:
 def write_plan(report: dict, gdo_dir=None) -> Path:
     p = plan_path(report["year"], gdo_dir)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    tmp = p.with_name(p.name + ".part")  # a crash mid-write must never leave a truncated plan-YYYY.json
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(json.dumps(report, indent=1, ensure_ascii=False))
+        f.flush()
+        os.fsync(f.fileno())
+    tmp.replace(p)
     return p
 
 

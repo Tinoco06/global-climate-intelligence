@@ -33,6 +33,7 @@ import json
 import os
 import re
 import secrets
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -49,6 +50,10 @@ _GONE_STATUS = frozenset({404, 410})  # renamed or removed since `plan`
 
 class BackfillError(RuntimeError):
     """The run cannot start: a plan is missing, has issues, or the years are heterogeneous."""
+
+
+class RunLogError(RuntimeError):
+    """The run log cannot be written: the run stops, because nothing it did could be recorded."""
 
 
 class LockHeldError(RuntimeError):
@@ -153,8 +158,16 @@ class RunLog:
         if name not in EVENTS:
             raise ValueError(f"unknown run-log event {name!r}")
         rec = {"utc": _utc_ms(), "run_id": self.run_id, "event": name, **fields}
-        fetchlog.append_jsonl(self.path, rec)
-        self.echo(_describe(rec))
+        try:
+            fetchlog.append_jsonl(self.path, rec)
+        except OSError as e:
+            raise RunLogError(f"cannot write the run log {self.path}: {type(e).__name__}: {e}; the run stops "
+                              "here (files already extracted are in fetch_log.jsonl; run the same command again "
+                              "once the disk or folder problem is fixed)") from e
+        try:
+            self.echo(_describe(rec))
+        except Exception:  # noqa: BLE001 - the console is only an echo (closed pipe, detached run)
+            pass
         return rec
 
 
@@ -195,6 +208,7 @@ class Backfill:
         self.stats = {"done": 0, "skipped": 0, "revised": 0, "failed": 0, "bytes": 0, "requests": 0}
         self._interrupt = False
         self._stop_reason: str | None = None
+        self._stop_info: dict = {}
         self._blocked: dict[int, list[str]] = {}
         self._extracted = False
         self._t0 = 0.0
@@ -222,11 +236,24 @@ class Backfill:
             try:
                 self._run_queue(queue)
                 status = "stopped" if self._stop_reason else ("errors" if self.stats["failed"] else "complete")
-            finally:
-                self._rl.event("run_end", status=status, stop_reason=self._stop_reason, **self.stats,
-                               seconds=round(self.clock() - self._t0, 3))
+            except BaseException:
+                self._end_run(status, in_flight=True)
+                raise
+            self._end_run(status, in_flight=False)
         return {"status": status, "stop_reason": self._stop_reason, "run_id": self.run_id,
-                "run_log": str(self.run_log_path), **self.stats}
+                "run_log": str(self.run_log_path), **({"stop_info": self._stop_info} if self._stop_info else {}),
+                **self.stats}
+
+    def _end_run(self, status: str, *, in_flight: bool) -> None:
+        """Write run_end. If another exception is already propagating, a run-log failure is only reported
+        on stderr so that it cannot mask that exception (e.g. Ctrl-C)."""
+        try:
+            self._rl.event("run_end", status=status, stop_reason=self._stop_reason, **self.stats,
+                           seconds=round(self.clock() - self._t0, 3))
+        except RunLogError as e:
+            if not in_flight:
+                raise
+            print(f"run log: {e}", file=sys.stderr)
 
     def _load_plans(self) -> dict[int, dict]:
         plans, problems = {}, []
@@ -235,7 +262,11 @@ class Backfill:
             if not p.exists():
                 problems.append(f"{y}: no plan ({p.name}); run `gci-engine plan` for it first")
                 continue
-            plan = json.loads(p.read_text(encoding="utf-8"))
+            try:
+                plan = json.loads(p.read_text(encoding="utf-8"))
+            except ValueError as e:  # includes JSONDecodeError and UnicodeDecodeError
+                problems.append(f"{y}: {p.name} is corrupt ({e}); run `gci-engine plan --years {y}` again")
+                continue
             if plan.get("issues"):
                 problems.append(f"{y}: the plan has issues: {plan['issues']}")
             plans[y] = plan
@@ -282,9 +313,11 @@ class Backfill:
             reason, info = "max_minutes", {"limit_minutes": s.max_minutes}
         elif s.max_gb is not None and (used >= s.max_gb * 1e9 or used + next_bytes > s.max_gb * 1e9):
             reason, info = "max_gb", {"limit_gb": s.max_gb, "next_file_estimate_bytes": int(next_bytes)}
+            if next_bytes > s.max_gb * 1e9:  # running the same command again can never make progress
+                reason = "max_gb_too_small"
         if reason is None:
             return False
-        self._stop_reason = reason
+        self._stop_reason, self._stop_info = reason, info
         self._rl.event("budget_stop", reason=reason, bytes=used, elapsed_s=round(elapsed, 3), **info)
         return True
 
@@ -325,7 +358,7 @@ class Backfill:
             if entry is None:
                 return "error"
             hd, replanned = entry["head"], True
-        except (RuntimeError, OSError, ValueError, KeyError) as e:
+        except Exception as e:  # noqa: BLE001 - one odd file must not abort an unattended run
             return self._fail(year, pid, e)
         else:
             self._rl.event("head", year=year, product=pid, url=entry["url"], etag=hd.get("etag"),
@@ -335,7 +368,7 @@ class Backfill:
             return self._extract_file(year, pid, entry, hd)  # skipped if verified; never overwritten
         try:
             prior = fetchlog.latest_extraction(pid, entry["file"], gdo_dir=self.gdo, repo_root=self.repo_root)
-        except (OSError, ValueError) as e:
+        except Exception as e:  # noqa: BLE001
             return self._fail(year, pid, e)
         if prior is not None and prior[1].get("source_etag") == hd.get("etag"):
             prior = None  # the provider still serves what was extracted: _extract_file skips it
@@ -396,7 +429,7 @@ class Backfill:
         """The provider rewrote or renamed the file after `plan`: check the whole year again (D3)."""
         try:
             new = self.replan(year)
-        except (RuntimeError, OSError, ValueError, KeyError) as e:
+        except Exception as e:  # noqa: BLE001 - one odd file must not abort an unattended run
             self._rl.event("file_changed", year=year, product=pid, **change, replanned=False, error=str(e))
             self._fail(year, pid, e)
             return None
@@ -429,7 +462,10 @@ class Backfill:
                    if fetchlog.entries_for(out, gdo_dir=self.gdo, repo_root=self.repo_root) else
                    "fetch_log.jsonl has no entry for it (probably a run cut between writing and logging it)")
             return self._error(year, pid, f"{self._rel(out)} exists but {why}; data/original is append-only, so "
-                                          "it is neither skipped nor overwritten: the owner must check it")
+                                          "it is neither skipped nor overwritten: the owner must check it. If it is "
+                                          "a complete extraction, its fetch_log.jsonl entry has to be added; to "
+                                          "extract the file again, the owner must first move it out of "
+                                          "data/original, then run `gci-engine fetch` again")
         estimate = float(entry.get("estimated_transfer_mb") or 0) * 1e6
         if self._should_stop(estimate):
             return "stopped"
@@ -443,7 +479,7 @@ class Backfill:
             res = self.extract(pid, entry["url"], entry["file"], expected_etag=etag, head_meta=hd,
                                pacer=self.pacer, block=self.settings.block_bytes,
                                on_retry=self._retry_logger(year, pid), gdo_dir=self.gdo, repo_root=self.repo_root)
-        except (RuntimeError, OSError, ValueError, KeyError) as e:  # FileChangedError, HttpStatusError too
+        except Exception as e:  # noqa: BLE001 - FileChangedError, HttpStatusError, and anything odd in one file
             return self._extract_failed(year, pid, etag, e)
         seconds = round(self.clock() - t0, 3)
         self.stats["done"] += 1

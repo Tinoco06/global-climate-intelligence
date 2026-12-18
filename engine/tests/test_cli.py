@@ -118,6 +118,7 @@ def test_revised_files_are_only_re_extracted_on_request(fake_backfill, capsys):
 @pytest.mark.parametrize("result,rc", [({"status": "stopped", "stop_reason": "max_gb"}, 3),
                                        ({"status": "stopped", "stop_reason": "interrupt"}, 3),
                                        ({"status": "stopped", "stop_reason": "fatal_error"}, 1),
+                                       ({"status": "stopped", "stop_reason": "max_gb_too_small"}, 4),
                                        ({"status": "errors", "stop_reason": None}, 1)])
 def test_fetch_exit_codes(fake_backfill, result, rc):
     fake_backfill.result = result
@@ -174,3 +175,29 @@ def test_check_revisions_heads_planned_files_and_downloads_nothing(dirs, monkeyp
     assert rows[(1991, "spc03")]["status"] == "missing"
     assert rows[(1992, "spa03")]["status"] == "changed" and rows[(1992, "spa03")]["current_etag"] == '"spa03-1992-v2"'
     assert rows[(1991, "spa03")]["status"] == rows[(1992, "spc03")]["status"] == "unchanged"
+
+
+def test_a_budget_smaller_than_one_file_says_so_and_has_its_own_exit_code(fake_backfill, capsys):
+    fake_backfill.result = {"status": "stopped", "stop_reason": "max_gb_too_small",
+                            "stop_info": {"limit_gb": 0.1, "next_file_estimate_bytes": 151_000_000}}
+    assert cli.main(["fetch", "--year", "1991", "--max-gb", "0.1"]) == 4
+    err = capsys.readouterr().err
+    assert "0.1" in err and "151" in err and "smaller" in err and "no progress" in err
+
+
+def test_a_budget_smaller_than_the_next_file_after_progress_does_not_claim_no_progress(fake_backfill, capsys):
+    fake_backfill.result = {"status": "stopped", "stop_reason": "max_gb_too_small", "done": 2, "skipped": 0,
+                            "stop_info": {"limit_gb": 0.3, "next_file_estimate_bytes": 500_000_000}}
+    assert cli.main(["fetch", "--year", "1991", "--max-gb", "0.3"]) == 4
+    err = capsys.readouterr().err
+    assert "0.3" in err and "500" in err and "smaller" in err and "no progress" not in err
+    assert "2 file" in err
+
+
+def test_a_run_log_failure_is_reported_without_a_traceback(fake_backfill, capsys, monkeypatch):
+    def run(self):
+        raise backfill.RunLogError("cannot write the run log x.jsonl: disk full")
+
+    monkeypatch.setattr(FakeBackfill, "run", run)
+    assert cli.main(["fetch", "--year", "1991"]) == 1
+    assert "run log" in capsys.readouterr().err

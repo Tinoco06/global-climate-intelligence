@@ -311,6 +311,9 @@ def test_an_extraction_missing_from_fetch_log_is_reported_as_a_cut_write(tmp_pat
     errors = w.events(bf, "error")
     assert len(errors) == 1 and errors[0]["product"] == "spa03" and "no entry" in errors[0]["error"]
     assert res["status"] == "errors"
+    orphan = extract.original_path("spa03", _name("spa03", 1991), '"spa03-1991-v1"', gdo_dir=w.gdo)
+    assert orphan.name in errors[0]["error"] and "owner" in errors[0]["error"]
+    assert "fetch_log" in errors[0]["error"] and "move" in errors[0]["error"]
 
 
 def test_bytes_read_before_a_failure_count_toward_the_budget(tmp_path):
@@ -507,3 +510,149 @@ def test_end_to_end_with_the_real_extractor_on_a_local_server(tmp_path, range_se
     _, res2 = run()
     assert res2["status"] == "complete" and res2["skipped"] == 1
     assert len(range_server.requests("GET")) == gets  # HEAD only: nothing is downloaded again
+
+
+# --- review fixes: per-file errors, run log, corrupt plan, budget smaller than a file ---------------
+
+@pytest.mark.parametrize("exc", [IndexError("list index out of range"), TypeError("odd"), AttributeError("odd")])
+def test_an_unexpected_exception_in_one_file_is_a_per_file_error_and_the_run_continues(tmp_path, exc):
+    w = World(tmp_path, [1991])
+    w.fail[(1991, "spc03")] = [exc]
+    bf = w.backfill([1991])
+    res = bf.run()
+    assert res["status"] == "errors" and (res["failed"], res["done"]) == (1, 1)
+    assert w.calls == [(1991, "spc03"), (1991, "spa03")]  # the next file was still fetched
+    err = w.events(bf, "error")[0]
+    assert err["product"] == "spc03" and type(exc).__name__ in err["error"] and str(exc) in err["error"]
+    assert err["fatal"] is False
+
+
+def test_an_unexpected_exception_in_head_is_a_per_file_error(tmp_path):
+    w = World(tmp_path, [1991])
+    real = w.head
+
+    def head(url, **kw):
+        if "spc03" in url:
+            raise TypeError("odd header")
+        return real(url, **kw)
+
+    bf = w.backfill([1991])
+    bf._head = head
+    res = bf.run()
+    assert res["status"] == "errors" and res["failed"] == 1 and res["done"] == 1
+    assert "TypeError" in w.events(bf, "error")[0]["error"]
+
+
+def test_an_unexpected_exception_in_replan_is_a_per_file_error(tmp_path):
+    w = World(tmp_path, [1991])
+    w.files[_name("spa03", 1991)] = '"spa03-1991-v2"'
+
+    def replan(year):
+        raise AttributeError("odd plan")
+
+    bf = w.backfill([1991])
+    bf.replan = replan
+    res = bf.run()
+    assert res["failed"] == 1 and res["done"] == 1 and "AttributeError" in w.events(bf, "error")[0]["error"]
+
+
+@pytest.mark.parametrize("exc", [KeyboardInterrupt, SystemExit])
+def test_keyboard_interrupt_and_system_exit_still_propagate(tmp_path, exc):
+    w = World(tmp_path, [1991])
+    w.fail[(1991, "spc03")] = [exc()]
+    bf = w.backfill([1991])
+    with pytest.raises(exc):
+        bf.run()
+    assert w.events(bf, "run_end")[-1]["status"] == "aborted"
+
+
+def test_a_console_that_cannot_print_does_not_stop_the_run(tmp_path):
+    w = World(tmp_path, [1991])
+    bf = w.backfill([1991])
+
+    def broken_pipe(*a):
+        raise BrokenPipeError("detached")
+
+    bf.log = broken_pipe
+    res = bf.run()
+    assert res["status"] == "complete" and res["done"] == 2
+    assert [e["event"] for e in w.events(bf)].count("extract_done") == 2  # every event reached the run log
+
+
+def test_a_run_log_that_cannot_be_written_stops_the_run_with_a_clear_error(tmp_path, monkeypatch):
+    w = World(tmp_path, [1991])
+    bf = w.backfill([1991])
+    real = fetchlog.append_jsonl
+
+    def append(path, record):
+        if record.get("event") == "extract_done":
+            raise OSError("disk full")
+        return real(path, record)
+
+    monkeypatch.setattr(backfill.fetchlog, "append_jsonl", append)
+    with pytest.raises(backfill.RunLogError) as e:
+        bf.run()
+    assert str(bf.run_log_path) in str(e.value) and "disk full" in str(e.value)
+    assert w.calls == [(1991, "spc03")]  # nothing else was fetched after the log failed
+
+
+def test_a_corrupt_plan_file_is_named_not_a_traceback(tmp_path):
+    w = World(tmp_path, [1991, 1992])
+    (w.gdo / "plan-1992.json").write_text('{"year": 1992, "prod', encoding="utf-8")  # cut by a crash
+    with pytest.raises(backfill.BackfillError, match=r"plan-1992\.json"):
+        w.backfill([1991, 1992]).run()
+    assert w.heads == [] and w.calls == []
+
+
+def test_a_budget_smaller_than_the_next_file_stops_with_its_own_reason(tmp_path):
+    w = World(tmp_path, [1991])
+    bf = w.backfill([1991], max_gb=0.1)  # 0.1 GB < the 151 MB estimate of one file
+    res = bf.run()
+    assert res["status"] == "stopped" and res["stop_reason"] == "max_gb_too_small" and w.calls == []
+    assert res["stop_info"]["limit_gb"] == 0.1 and res["stop_info"]["next_file_estimate_bytes"] == 151_000_000
+    assert w.events(bf, "budget_stop")[0]["reason"] == "max_gb_too_small"
+
+
+def test_a_budget_that_only_the_used_bytes_exhaust_is_still_a_plain_max_gb_stop(tmp_path):
+    w = World(tmp_path, [1991, 1992], bytes_per_file=300_000_000)
+    res = w.backfill([1991, 1992], max_gb=0.5).run()
+    assert res["stop_reason"] == "max_gb" and res["done"] >= 1
+
+
+def test_a_budget_smaller_than_the_next_file_after_progress_reports_what_was_done(tmp_path):
+    w = World(tmp_path, [1991])
+    plan = w.plan(1991)
+    plan["products"]["spa03"]["estimated_transfer_mb"] = 500.0  # bigger than the 0.3 GB limit
+    w.write_plan(plan)
+    res = w.backfill([1991], max_gb=0.3).run()
+    assert res["stop_reason"] == "max_gb_too_small" and res["done"] == 1 and w.calls == [(1991, "spc03")]
+
+
+def test_a_failing_run_end_does_not_mask_a_keyboard_interrupt(tmp_path, monkeypatch, capsys):
+    w = World(tmp_path, [1991])
+    w.fail[(1991, "spc03")] = [KeyboardInterrupt()]
+    real = fetchlog.append_jsonl
+
+    def append(path, record):
+        if record.get("event") == "run_end":
+            raise OSError("disk full")
+        return real(path, record)
+
+    monkeypatch.setattr(backfill.fetchlog, "append_jsonl", append)
+    with pytest.raises(KeyboardInterrupt):
+        w.backfill([1991]).run()
+    assert "disk full" in capsys.readouterr().err
+
+
+def test_a_failing_run_end_without_another_exception_still_raises(tmp_path, monkeypatch):
+    w = World(tmp_path, [1991])
+    real = fetchlog.append_jsonl
+
+    def append(path, record):
+        if record.get("event") == "run_end":
+            raise OSError("disk full")
+        return real(path, record)
+
+    monkeypatch.setattr(backfill.fetchlog, "append_jsonl", append)
+    with pytest.raises(backfill.RunLogError, match="disk full"):
+        w.backfill([1991]).run()

@@ -3,6 +3,8 @@ product, provider run metadata per year, and heterogeneity across years flagged 
 import copy
 import re
 
+import pytest
+
 from gci_engine import config, rangeio, sources
 
 CITATION = ("Copyright notice (c) European Union, 2026. This dataset is licensed under the Creative "
@@ -145,3 +147,39 @@ def test_inspect_remote_reads_metadata_only_and_reuses_the_plan_head(range_serve
     assert info["dates"] == ["1991-01-01", "1991-01-11", "1991-01-21"] and info["chunks"] == [1, 1, 40, 48]
     assert info["global_attributes"]["09_LICENSE"] == "Creative Commons Attribution v4"
     assert 0 < info["bytes_for_metadata"] <= len(data)
+
+
+def test_a_server_that_sends_no_etag_is_a_plan_issue(range_server, provider_h5):
+    data, _ = provider_h5("spa03", 1991)
+    range_server.put("/spa03.nc", data, None)
+    assert rangeio.head(range_server.url("/spa03.nc"), pacer=rangeio.Pacer(0.0))["etag"] is None
+
+
+def test_a_file_without_etag_blocks_the_plan_like_any_other_issue(monkeypatch):
+    _fake_network(monkeypatch, [1991])
+    monkeypatch.setattr(sources, "head", lambda url, **kw: {**_fake_head(url), "etag": None})
+    rep = sources.plan(1991)
+    assert any("spc03" in i and "ETag" in i for i in rep["issues"])
+    assert any("spa03" in i and "ETag" in i for i in rep["issues"])
+    assert "netcdf" not in rep["products"]["spc03"]  # no change detection, so nothing is built on it
+
+
+def test_write_plan_is_atomic_and_leaves_no_temp_file(tmp_path, monkeypatch):
+    sources.write_plan({"year": 1991, "issues": []}, tmp_path)
+    before = sources.plan_path(1991, tmp_path).read_text(encoding="utf-8")
+
+    def boom(self, target):
+        raise OSError("crash before the rename")
+
+    monkeypatch.setattr(sources.Path, "replace", boom)
+    with pytest.raises(OSError):
+        sources.write_plan({"year": 1991, "issues": ["new"]}, tmp_path)
+    assert sources.plan_path(1991, tmp_path).read_text(encoding="utf-8") == before  # the old plan is intact
+
+
+def test_write_plan_flushes_before_it_replaces(tmp_path, monkeypatch):
+    order, real_fsync, real_replace = [], sources.os.fsync, sources.Path.replace
+    monkeypatch.setattr(sources.os, "fsync", lambda fd: (order.append("fsync"), real_fsync(fd))[1])
+    monkeypatch.setattr(sources.Path, "replace", lambda self, t: (order.append("replace"), real_replace(self, t))[1])
+    sources.write_plan({"year": 1991, "issues": []}, tmp_path)
+    assert order == ["fsync", "replace"]

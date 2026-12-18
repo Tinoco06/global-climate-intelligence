@@ -30,6 +30,8 @@ class Selection:
     paths: dict[str, Path] = field(default_factory=dict)  # product -> verified extraction
     entries: dict[str, dict] = field(default_factory=dict)  # product -> its fetch_log entry
     problems: list[str] = field(default_factory=list)  # entries skipped, and why
+    rejected: dict[str, str] = field(default_factory=dict)  # product -> why its NEWEST entry was refused
+    damaged_after: dict[str, list[int]] = field(default_factory=dict)  # product -> damaged lines after its newest valid record
     year: int | None = None
 
 
@@ -51,7 +53,7 @@ def sha256_file(path: Path) -> str:
 
 def append_jsonl(path: Path, record: dict) -> Path:
     """Append one JSON line (UTF-8) and flush it to disk. A last line cut by a crash is closed first,
-    so the new record stays readable (the cut line is then reported as invalid, never merged)."""
+    so the new record stays readable (the cut line is then reported as damaged, never merged)."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "a+b") as f:
@@ -69,27 +71,40 @@ def append(entry: dict, gdo_dir=None) -> None:
     append_jsonl(log_path(gdo_dir), entry)
 
 
-def _records(gdo_dir=None) -> tuple[list[tuple[int, dict]], list[str]]:
-    """(line number, entry) pairs and the problems found while reading (e.g. a line cut by a crash)."""
+def _parse_line(raw: bytes):
+    """(entry, None) for a JSON object, else (None, why it is damaged). Never raises."""
+    try:
+        e = json.loads(raw.decode("utf-8"))
+    except UnicodeDecodeError:
+        return None, "not valid UTF-8 (cut inside a character by a crash while appending, or damaged)"
+    except json.JSONDecodeError:
+        return None, "not valid JSON"
+    return (e, None) if isinstance(e, dict) else (None, "not a JSON object")
+
+
+def _scan(gdo_dir=None) -> tuple[list[tuple[int, dict]], list[tuple[int, str]]]:
+    """Valid (line number, entry) pairs and damaged (line number, why) pairs, whatever the position."""
     p = log_path(gdo_dir)
     records: list[tuple[int, dict]] = []
-    problems: list[str] = []
+    damaged: list[tuple[int, str]] = []
     if not p.exists():
-        return records, problems
-    with open(p, encoding="utf-8") as f:
-        for n, line in enumerate(f, 1):
-            if not line.strip():
-                continue
-            try:
-                e = json.loads(line)
-            except json.JSONDecodeError:
-                problems.append(f"{p.name} line {n}: not valid JSON; ignored")
-                continue
-            if isinstance(e, dict):
-                records.append((n, e))
-            else:
-                problems.append(f"{p.name} line {n}: not a JSON object; ignored")
-    return records, problems
+        return records, damaged
+    for n, raw in enumerate(p.read_bytes().split(b"\n"), start=1):
+        if not raw.strip():
+            continue
+        e, why = _parse_line(raw)
+        if why is None:
+            records.append((n, e))
+        else:
+            damaged.append((n, why))
+    return records, damaged
+
+
+def _records(gdo_dir=None) -> tuple[list[tuple[int, dict]], list[str]]:
+    """(line number, entry) pairs and the problems found while reading (a damaged line is skipped)."""
+    records, damaged = _scan(gdo_dir)
+    name = log_path(gdo_dir).name
+    return records, [f"{name} line {n}: {why}; ignored" for n, why in damaged]
 
 
 def read_entries(gdo_dir=None) -> tuple[list[dict], list[str]]:
@@ -124,9 +139,12 @@ def _utc(value) -> dt.datetime | None:
     return t if t.tzinfo else t.replace(tzinfo=dt.timezone.utc)
 
 
-def _newest_verified(records, keep, *, what: str, problems: list[str], digests: dict, repo_root=None):
+def _newest_verified(records, keep, *, what: str, problems: list[str], digests: dict, repo_root=None,
+                     fallback: bool = True, rejected: dict | None = None, key=None):
     """(path, entry) of the newest retrieval accepted by `keep` whose file exists and matches its
-    SHA-256, else None. Rejected candidates are explained in `problems`."""
+    SHA-256, else None. Rejected candidates are explained in `problems`. With `fallback=False` only
+    the newest candidate is considered: if it is rejected there is no result and its reason is stored
+    in `rejected[key]` (an older entry is another provider revision and must not stand in for it)."""
     candidates = []
     for n, e in records:
         if not keep(e):
@@ -139,27 +157,43 @@ def _newest_verified(records, keep, *, what: str, problems: list[str], digests: 
     for _, n, e in sorted(candidates, key=lambda c: (c[0], c[1]), reverse=True):
         p = resolve(e, repo_root)
         label = f"{what}: {p.name} (retrieved {e.get('retrieved_utc')})"
+        reason = None
         if not p.exists():
-            problems.append(f"{label} is missing; skipped")
-            continue
-        digest = digests.get(p) or sha256_file(p)
-        digests[p] = digest
-        if digest != e.get("sha256"):
-            problems.append(f"{label}: sha256 {digest[:12]} does not match the logged "
-                            f"{str(e.get('sha256'))[:12]}; rejected")
-            continue
-        return p, e
+            reason = f"{label} is missing"
+            problems.append(f"{reason}; skipped")
+        else:
+            digest = digests.get(p) or sha256_file(p)
+            digests[p] = digest
+            if digest != e.get("sha256"):
+                reason = (f"{label}: sha256 {digest[:12]} does not match the logged "
+                          f"{str(e.get('sha256'))[:12]}")
+                problems.append(f"{reason}; rejected")
+        if reason is None:
+            return p, e
+        if not fallback:
+            if rejected is not None:
+                rejected[key] = reason
+            return None
     return None
 
 
 def select_inputs(year: int, *, products=None, gdo_dir=None, repo_root=None) -> Selection:
-    """The build inputs of one year: for each product, the newest verified extraction (D2)."""
-    records, problems = _records(gdo_dir)
-    sel = Selection(problems=problems, year=year)
+    """The build inputs of one year: for each product, the newest extraction, which must verify (D2).
+    If the newest one fails verification the product is listed in `rejected`, never replaced by an
+    older extraction (a different provider revision)."""
+    records, damaged = _scan(gdo_dir)
+    name = log_path(gdo_dir).name
+    sel = Selection(problems=[f"{name} line {n}: {why}; ignored" for n, why in damaged], year=year)
     digests: dict[Path, str] = {}
     for pid in list(products or config.PRODUCTS):
+        last = max((n for n, e in records if e.get("product_id") == pid), default=0)
+        after = [n for n, _ in damaged if n > last]
+        if after:  # a damaged line may have been the newest entry of this product: do not guess
+            sel.damaged_after[pid] = after
+            continue
         found = _newest_verified(records, lambda e, pid=pid: e.get("product_id") == pid and entry_year(e) == year,
-                                 what=f"{pid} {year}", problems=sel.problems, digests=digests, repo_root=repo_root)
+                                 what=f"{pid} {year}", problems=sel.problems, digests=digests, repo_root=repo_root,
+                                 fallback=False, rejected=sel.rejected, key=pid)
         if found is not None:
             sel.paths[pid], sel.entries[pid] = found
     return sel
