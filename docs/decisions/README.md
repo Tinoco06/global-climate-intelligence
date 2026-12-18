@@ -28,3 +28,4 @@ Changing or reversing a decision requires a new ADR that supersedes the old one;
 - [ADR-0019](ADR-0019-map-rendering-gpu-layer-and-palette.md): Map rendering: GPU climate layer, smooth and native views, palette G, motion; amends the map extent of ADR-0018 §11.
 - [ADR-0020](ADR-0020-terrain-from-public-domain-elevation.md): Terrain relief from public-domain elevation (SRTM, GMTED2010, ETOPO1), downloaded once and served locally; amends ADR-0005.
 - [ADR-0021](ADR-0021-glass-material-and-motion-choice.md): Glass material for the floating instruments, animations always on (owner decision, no switch), the map opening and a quieter map; amends the visual system of ADR-0018.
+- [ADR-0022](ADR-0022-gci-isohyet-mark-and-motion.md): The GCI isohyet mark: drawn on the loading screen, flight to the top bar, brief motion in the bar, pointer and loading states, SVG tab icon; amends ADR-0021 for the mark.
