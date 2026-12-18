@@ -31,6 +31,13 @@ uv run gci-engine build --year 2026    # builds data/processed/<package_id>/ and
 uv run gci-engine verify ../data/processed/<package_id>   # re-checks checksums, guards and goldens
 uv run gci-engine publish              # copies the package to web/public/data/
 
+# Optional relief (ADR-0020): public-domain elevation, downloaded once (≈29 MB), served from web/public/terrain/
+uv run python -m gci_engine.terrain plan      # lists the tiles and checks each tile's sources against the allow-list
+uv run python -m gci_engine.terrain fetch     # stores the tiles unchanged in data/original/terrain/
+uv run python -m gci_engine.terrain build     # flat sea, light smoothing, whole metres
+uv run python -m gci_engine.terrain publish   # copies the latest build to web/public/terrain/
+uv run python -m gci_engine.terrain verify    # re-checks the SHA-256 of every published tile
+
 # Without downloading anything: a SYNTHETIC package, clearly labelled as such in the interface
 uv run gci-engine synthetic
 
@@ -41,7 +48,7 @@ npm test
 npm run dev                            # http://127.0.0.1:5180
 ```
 
-`data/` and `web/public/data/` are generated and never enter Git (ADR-0015). In this setup uv lives in `~/.local/share/gci/uv-venv/bin/uv`.
+`data/`, `web/public/data/` and `web/public/terrain/` are generated and never enter Git (ADR-0015, ADR-0020). Without the terrain files the map works without relief. In this setup uv lives in `~/.local/share/gci/uv-venv/bin/uv`.
 
 ## Start here
 

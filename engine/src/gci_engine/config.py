@@ -93,19 +93,20 @@ LICENCE = {
     ),
 }
 
-# Provider values_legend (docs/09 §6, docs/12 §8). Class edges; palette is the project's own:
-# diverging orange/blue with a neutral midpoint, adjacent classes checked with the dataviz validator
-# (normal-vision ΔE ≥ 15.8, CVD ΔE ≥ 14.1).
+# Provider values_legend (docs/09 §6, docs/12 §8). Class edges; palette is the project's own (ADR-0019):
+# diverging rust/ochre to blue through a warm neutral, readable on the dark and the light map. Adjacent
+# classes checked with the dataviz validator: normal-vision ΔE ≥ 16.6; protan ≥ 14.4, deutan ≥ 16.8,
+# tritan ≥ 15.9. Colours only: edges, ids, labels and the interval convention are unchanged.
 # Interval convention (documented): v <= -2 | -2 < v <= -1.5 | -1.5 < v <= -1 | -1 < v < 1 |
 # 1 <= v < 1.5 | 1.5 <= v < 2 | v >= 2.  Consistent with "<= -1 drier" and ">= 1 wetter".
 LEGEND_CLASSES = [
-    {"id": "dry_3", "min": None, "max": -2.0, "label": "≤ −2", "group": "drier", "color": "#8c2d04"},
-    {"id": "dry_2", "min": -2.0, "max": -1.5, "label": "−2 a −1.5", "group": "drier", "color": "#d95f0e"},
-    {"id": "dry_1", "min": -1.5, "max": -1.0, "label": "−1.5 a −1", "group": "drier", "color": "#fca562"},
-    {"id": "normal", "min": -1.0, "max": 1.0, "label": "−1 a 1", "group": "near_normal", "color": "#eeede8"},
-    {"id": "wet_1", "min": 1.0, "max": 1.5, "label": "1 a 1.5", "group": "wetter", "color": "#80b8d9"},
-    {"id": "wet_2", "min": 1.5, "max": 2.0, "label": "1.5 a 2", "group": "wetter", "color": "#3a88c0"},
-    {"id": "wet_3", "min": 2.0, "max": None, "label": "≥ 2", "group": "wetter", "color": "#0b4f94"},
+    {"id": "dry_3", "min": None, "max": -2.0, "label": "≤ −2", "group": "drier", "color": "#6a2810"},
+    {"id": "dry_2", "min": -2.0, "max": -1.5, "label": "−2 a −1.5", "group": "drier", "color": "#ad5530"},
+    {"id": "dry_1", "min": -1.5, "max": -1.0, "label": "−1.5 a −1", "group": "drier", "color": "#d6a058"},
+    {"id": "normal", "min": -1.0, "max": 1.0, "label": "−1 a 1", "group": "near_normal", "color": "#e0dbcf"},
+    {"id": "wet_1", "min": 1.0, "max": 1.5, "label": "1 a 1.5", "group": "wetter", "color": "#84b3db"},
+    {"id": "wet_2", "min": 1.5, "max": 2.0, "label": "1.5 a 2", "group": "wetter", "color": "#447db6"},
+    {"id": "wet_3", "min": 2.0, "max": None, "label": "≥ 2", "group": "wetter", "color": "#1c4a85"},
 ]
 NO_DATA_COLOR = "#a9b0b6"
 
@@ -140,7 +141,8 @@ DEMO_REGIONS = ("HN-CH", "HN-VA")
 
 # Map context (ADR-0018): the countries around Honduras, drawn as plain geography in the web map.
 # Geometry only: no statistics, values or analysis are produced outside Honduras.
-CONTEXT_BBOX = (-93.0, 10.5, -79.5, 19.5)  # lon/lat extent of the web map (its maxBounds)
+# Lon/lat extent of the web map (its maxBounds): wide enough for a tall phone screen to frame all of Honduras.
+CONTEXT_BBOX = (-97.0, 6.5, -75.5, 23.0)
 CONTEXT_SIMPLIFY_DEG = 0.002  # ≈ 200 m, invisible at the map's zoom levels
 CONTEXT_PRECISION = 4  # decimals kept in the coordinates (≈ 10 m)
 CONTEXT_META = {
