@@ -16,7 +16,14 @@ describe('holdBeforeReady (ADR-0022 §2)', () => {
     expect(holdBeforeReady(null, 5)).toBe(0);
   });
   it('keeps the drawing inside the 1.5 s cap', () => {
-    expect(MARK_TIMING).toEqual({ drawMs: 1400, maxHoldMs: 1500, flightMs: 600, aliveMs: 5000, pulseMs: 1200 });
+    expect(MARK_TIMING).toEqual({
+      drawMs: 1400,
+      maxHoldMs: 1500,
+      flightMs: 600,
+      aliveMs: 5000,
+      pulseMs: 1200,
+      settleMs: 1200,
+    });
     expect(MARK_TIMING.drawMs).toBeLessThanOrEqual(MARK_TIMING.maxHoldMs);
   });
 });

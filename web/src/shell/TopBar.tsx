@@ -14,7 +14,8 @@ interface Props {
   /** scope switch and source selector, placed in the middle */
   children: ReactNode;
   compact: boolean;
-  /** the source and the date on the map: a change makes the mark pulse once (ADR-0022 §4) */
+  /** the source and the date on the map: a change makes the mark pulse once (ADR-0022 §4). Leave it out while the
+   *  timeline plays, so that playback does not pulse at every step. */
   pulseKey?: string;
 }
 
@@ -34,8 +35,8 @@ function useFullscreen(): [boolean, () => void] {
 
 /** The GCI isohyet mark (ADR-0022): alive at first, then at rest; it turns while the map is prepared. */
 function BarMark({ pulseKey }: { pulseKey?: string }) {
-  const { state, pulse } = useBarMark(pulseKey);
-  return <GciMark variant="bar" className="brand-mark" state={state} pulse={pulse} />;
+  const { state, pulse, ref } = useBarMark(pulseKey);
+  return <GciMark ref={ref} variant="bar" className="brand-mark" state={state} pulse={pulse} />;
 }
 
 /** Identity, the analysis scope and source, and the reader's preferences. */

@@ -1,6 +1,7 @@
 /* The GCI isohyet mark and its motion (ADR-0022). The component (brand/GciMark.tsx) only draws; every movement is
-   here. The three timings mirror MARK_TIMING in brand/markTiming.ts, and a test keeps them in step. As in ADR-0021,
-   motion is always on: there is no reduced-motion branch. */
+   here, except the top bar's loading turn, which runs in brand/useArcTurn.ts so that it can come to rest from where
+   it stands. The three timings mirror MARK_TIMING in brand/markTiming.ts and the turns mirror ARC_TURN in
+   brand/arcTurn.ts; tests keep them in step. As in ADR-0021, motion is always on: there is no reduced-motion branch. */
 
 :root {
   --gci-draw: 1400ms;
@@ -23,25 +24,25 @@
   transform-box: view-box;
 }
 
-/* each arc turns around the centre of the G; its speed and direction serve the loading turn */
+/* each arc turns around the centre of the G; the time and direction of its loading turn mirror ARC_TURN */
 .gci-arc {
   transform-origin: 32px 32px;
 }
 
 .gci-arc--outer {
   --gci-arc-delay: calc(var(--gci-draw) * 0.22);
-  --gci-turn: 2.2s;
+  --gci-turn: 2200ms;
 }
 
 .gci-arc--mid {
   --gci-arc-delay: calc(var(--gci-draw) * 0.13);
-  --gci-turn: 1.6s;
+  --gci-turn: 1600ms;
   --gci-turn-dir: reverse;
 }
 
 .gci-arc--inner {
   --gci-arc-delay: calc(var(--gci-draw) * 0.04);
-  --gci-turn: 1.1s;
+  --gci-turn: 1100ms;
 }
 
 .gci-arc-line {
@@ -196,11 +197,8 @@
   animation: gci-beat 2.4s ease-in-out infinite;
 }
 
-/* the map is being prepared: the same turn as the loading screen */
-.gci-mark--bar[data-state='busy'] .gci-arc {
-  animation: gci-spin var(--gci-turn) linear infinite var(--gci-turn-dir, normal);
-}
-
+/* the map is being prepared: the arcs turn as on the loading screen. The turn itself runs in brand/useArcTurn.ts,
+   on the `rotate` property, so that it adds to the pointer's fan-out and comes to rest without a jump. */
 .gci-mark--bar[data-state='busy'] .gci-flow {
   animation: gci-flow 2.8s linear infinite;
 }
@@ -313,45 +311,47 @@
   }
 }
 
-/* one dash longer than the gap is never seen twice: it enters before the start and leaves after the end */
+/* The drop is one dash of 16 in a pattern that repeats every 120 units, on a line of 100, so it is the only dash on
+   the line. It starts wholly before the start of the line and ends wholly past its end: a dash that only touched an
+   end would still draw its round cap as a dot. The a and b copies must stay equal; a test checks both rules. */
 @keyframes gci-drop-a {
   0% {
-    stroke-dasharray: 16 100;
-    stroke-dashoffset: 16;
+    stroke-dasharray: 16 104;
+    stroke-dashoffset: 18;
     opacity: 0;
   }
   15% {
     opacity: 0.95;
   }
   70% {
-    stroke-dasharray: 16 100;
-    stroke-dashoffset: -100;
+    stroke-dasharray: 16 104;
+    stroke-dashoffset: -102;
     opacity: 0.95;
   }
   100% {
-    stroke-dasharray: 16 100;
-    stroke-dashoffset: -100;
+    stroke-dasharray: 16 104;
+    stroke-dashoffset: -102;
     opacity: 0;
   }
 }
 
 @keyframes gci-drop-b {
   0% {
-    stroke-dasharray: 16 100;
-    stroke-dashoffset: 16;
+    stroke-dasharray: 16 104;
+    stroke-dashoffset: 18;
     opacity: 0;
   }
   15% {
     opacity: 0.95;
   }
   70% {
-    stroke-dasharray: 16 100;
-    stroke-dashoffset: -100;
+    stroke-dasharray: 16 104;
+    stroke-dashoffset: -102;
     opacity: 0.95;
   }
   100% {
-    stroke-dasharray: 16 100;
-    stroke-dashoffset: -100;
+    stroke-dasharray: 16 104;
+    stroke-dashoffset: -102;
     opacity: 0;
   }
 }

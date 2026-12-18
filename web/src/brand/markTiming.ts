@@ -14,6 +14,8 @@ export const MARK_TIMING = {
   aliveMs: 5000,
   /** One pulse after a change of source or date. */
   pulseMs: 1200,
+  /** The longest the arcs take to come to rest in the top bar once the map is ready. */
+  settleMs: 1200,
 } as const;
 
 export type MarkState = 'alive' | 'rest' | 'busy' | 'pulse';
