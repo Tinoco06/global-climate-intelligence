@@ -28,3 +28,4 @@ Changing or reversing a decision requires a new ADR that supersedes the old one;
 - [ADR-0019](ADR-0019-map-rendering-gpu-layer-and-palette.md): Map rendering: GPU climate layer, smooth and native views, palette G, motion; amends the map extent of ADR-0018 §11.
 - [ADR-0020](ADR-0020-terrain-from-public-domain-elevation.md): Terrain relief from public-domain elevation (SRTM, GMTED2010, ETOPO1), downloaded once and served locally; amends ADR-0005.
 - [ADR-0021](ADR-0021-glass-material-and-motion-choice.md): Glass material for the floating instruments, animations always on (owner decision, no switch), the map opening and a quieter map; amends the visual system of ADR-0018.
+- [ADR-0023](ADR-0023-cinematic-redesign-3d-default-glass-sections.md): Cinematic redesign: 3D terrain view by default with its own tilted framing, multidirectional relief around Honduras, contour lines in the terrain package, glass always, owner palette, four sections; amends ADR-0020 and ADR-0021.
