@@ -82,12 +82,9 @@ function LoadingScreen({ done, total }: { done: number; total: number }) {
           aria-valuemin={0}
           aria-valuemax={Math.max(1, total)}
           aria-valuenow={done}
-          aria-valuetext={total > 0 ? t.app.loadingProgress(done, total) : undefined}
         >
           <span style={{ transform: `scaleX(${frac})` }} />
         </div>
-        <p className="fineprint num">{total > 0 ? t.app.loadingProgress(done, total) : '\u00a0'}</p>
-        <p className="fineprint">{t.app.loadingNote}</p>
       </div>
     </main>
   );

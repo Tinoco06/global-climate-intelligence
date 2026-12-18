@@ -11,9 +11,6 @@ export const es = {
     short: 'GCI',
     subtitle: 'Observatorio de la sequía en Honduras',
     loading: 'Cargando y verificando el paquete de datos…',
-    loadingProgress: (done: number, total: number) => `${done} de ${total} archivos verificados`,
-    loadingNote:
-      'Cada archivo se comprueba con su huella SHA-256 antes de mostrarse. Si alguno no coincide, no se muestra ningún dato.',
     skip: 'Saltar al panel de análisis',
   },
   banner: {

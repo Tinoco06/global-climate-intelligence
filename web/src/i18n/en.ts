@@ -11,9 +11,6 @@ export const en: Dict = {
     short: 'GCI',
     subtitle: 'Honduras drought observatory',
     loading: 'Loading and verifying the data package…',
-    loadingProgress: (done, total) => `${done} of ${total} files verified`,
-    loadingNote:
-      'Every file is checked against its SHA-256 fingerprint before it is shown. If any file does not match, no data is shown.',
     skip: 'Skip to the analysis panel',
   },
   banner: {
