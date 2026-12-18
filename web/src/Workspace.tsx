@@ -4,12 +4,12 @@ import { PRODUCT_IDS } from './types';
 import type { Selection, ViewId } from './state';
 import { WIDE_VIEWS } from './state';
 import { clearCenterFraction } from './map/geometry';
-import type { Prefs, Theme } from './prefs';
+import { browserStore, type Prefs, type Theme } from './prefs';
 import type { Locale } from './i18n/locale';
 import { formatDateLong, formatSeason, formatSeasonShort } from './domain/dates';
 import { recordAt } from './domain/stats';
 import { corridorRegions, scopeOf } from './domain/scope';
-import { peakDeficit, stripesFor, type PlaybackSpeed } from './domain/timeline';
+import { peakDeficit, playbackStepMs, stripesFor, type PlaybackSpeed } from './domain/timeline';
 import { fmtPct } from './domain/format';
 import { productPlain, productTerm, productText } from './domain/products';
 import { COMPACT_QUERY, useMediaQuery } from './hooks/useMediaQuery';
@@ -17,6 +17,10 @@ import { usePlayback } from './hooks/usePlayback';
 import { useI18n } from './i18n';
 import { MapStage, type CameraRequest, type MapOptions } from './map/MapStage';
 import { OutlookLegend, SpiLegend } from './map/Legends';
+import { HoverStore } from './map/hover';
+import { readMapOptions, writeMapOptions } from './map/options';
+import type { MapView } from './map/types';
+import { dateFadeMs } from './motion';
 import { TopBar } from './shell/TopBar';
 import { ScopeSwitch } from './shell/ScopeSwitch';
 import { Nav } from './shell/Nav';
@@ -49,6 +53,9 @@ interface Props {
   onTheme: (t: Theme) => void;
   onLocale: (l: Locale) => void;
 }
+
+/** Length of the one-off opening of the interface, ms: the map lands first, then the instruments around it. */
+const INTRO_MS = 2400;
 
 /** The data source of the map and figures. Disabled in the compare view, where both are always shown. */
 function SourceSwitch({ pkg, product, onProduct, disabled, compact }: { pkg: LoadedPackage; product: ProductId; onProduct: (p: ProductId) => void; disabled: boolean; compact: boolean }) {
@@ -88,11 +95,23 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   const [divider, setDivider] = useState(0.5);
-  const [options, setOptions] = useState<MapOptions>({ opacity: 0.9, labels: true, graticule: true });
+  const [options, setOptionsState] = useState<MapOptions>(() => readMapOptions(browserStore()));
+  const [hover] = useState(() => new HoverStore());
+  const [intro, setIntro] = useState(true);
   const [panelOpen, setPanelOpen] = useState(true);
   const [sheet, setSheet] = useState<SheetState>('peek');
 
   const fly = useCallback((target: string) => setCamera((c) => ({ target, n: c.n + 1 })), []);
+  // how the map looks is a preference of the reader: it is kept between visits, like the theme
+  const setOptions = useCallback((o: MapOptions) => {
+    setOptionsState(o);
+    writeMapOptions(browserStore(), o);
+  }, []);
+  // the opening plays once per visit: the class goes away and nothing replays it
+  useEffect(() => {
+    const id = window.setTimeout(() => setIntro(false), INTRO_MS);
+    return () => window.clearTimeout(id);
+  }, []);
 
   // The compare divider starts in the middle of the map the chrome leaves clear. The dock spans exactly that
   // span and its sides are not animated, so it is measured once the new layout is committed.
@@ -107,6 +126,7 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
   }, []);
   const corridorIds = useMemo(() => corridorRegions(catalog).map((r) => r.id), [catalog]);
   const mode = mapModeFor(view, pkg.outlook !== null);
+  const mapView = useMemo<MapView>(() => ({ mode, product: sel.product, date: sel.date, outlook: olChoice }), [mode, sel.product, sel.date, olChoice]);
 
   // ---- selection
   const setDate = useCallback((date: string) => {
@@ -230,7 +250,12 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
     />
   );
   const source = <SourceSwitch pkg={pkg} product={sel.product} onProduct={setProduct} disabled={view === 'compare'} compact={compact} />;
-  const legend = mode === 'outlook' ? <OutlookLegend variable={olChoice.variable} /> : <SpiLegend legend={catalog.legend} />;
+  const legend =
+    mode === 'outlook' ? (
+      <OutlookLegend variable={olChoice.variable} />
+    ) : (
+      <SpiLegend pkg={pkg} view={mapView} options={options} hover={hover} />
+    );
   const timeline = (
     <Timeline
       year={catalog.year}
@@ -252,7 +277,7 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
 
   return (
     <div
-      className={`app${compact ? ' is-compact' : ''}${mode === 'outlook' ? ' is-forecast' : ''}${WIDE_VIEWS.includes(view) ? ' is-wide' : ''}${panelOpen || compact ? '' : ' is-panel-closed'}`}
+      className={`app${intro ? ' is-intro' : ''}${compact ? ' is-compact' : ''}${mode === 'outlook' ? ' is-forecast' : ''}${WIDE_VIEWS.includes(view) ? ' is-wide' : ''}${panelOpen || compact ? '' : ' is-panel-closed'}`}
       data-view={view}
     >
       <a className="skip" href="#panel-body" onClick={skipToPanel}>
@@ -281,6 +306,8 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
           onDivider={setDivider}
           onSelectRegion={selectRegion}
           onSelectCell={setCellId}
+          dateFade={dateFadeMs(playing ? playbackStepMs(speed) : null)}
+          hover={hover}
           chromeRoot={chromeRef}
         />
       </main>

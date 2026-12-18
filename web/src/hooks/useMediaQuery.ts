@@ -1,22 +1,43 @@
 import { useSyncExternalStore } from 'react';
 
-/** Live result of a CSS media query (false where matchMedia is unavailable). */
-export function useMediaQuery(query: string): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      if (typeof window === 'undefined' || !window.matchMedia) return () => undefined;
-      const mql = window.matchMedia(query);
-      mql.addEventListener('change', onChange);
-      return () => mql.removeEventListener('change', onChange);
-    },
-    () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query).matches : false),
-    () => false,
-  );
+interface QueryWatch {
+  subscribe: (onChange: () => void) => () => void;
+  matches: () => boolean;
 }
 
-/** The reader asked the system for reduced motion: every animation is skipped. */
+/**
+ * One list per query for the whole page: a render then reads a stored answer, where asking the browser again would
+ * build a new list each time, and the subscription stays put between renders.
+ */
+const watches = new Map<string, QueryWatch>();
+
+function watchQuery(query: string): QueryWatch {
+  const known = watches.get(query);
+  if (known) return known;
+  const list = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(query) : null;
+  const made: QueryWatch = {
+    subscribe: (onChange) => {
+      list?.addEventListener('change', onChange);
+      return () => list?.removeEventListener('change', onChange);
+    },
+    matches: () => list?.matches ?? false,
+  };
+  watches.set(query, made);
+  return made;
+}
+
+/** Live result of a CSS media query (false where matchMedia is unavailable). */
+export function useMediaQuery(query: string): boolean {
+  const { subscribe, matches } = watchQuery(query);
+  return useSyncExternalStore(subscribe, matches, () => false);
+}
+
+/**
+ * Whether to skip every animation: never. The animations are always on, whatever the system asks (owner decision,
+ * ADR-0021). The reduced paths stay in the components, unused, so that a choice can come back without rework.
+ */
 export function useReducedMotion(): boolean {
-  return useMediaQuery('(prefers-reduced-motion: reduce)');
+  return false;
 }
 
 /** Below this width the analysis panel becomes a bottom sheet. */

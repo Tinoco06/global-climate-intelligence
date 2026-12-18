@@ -16,19 +16,40 @@
   --c-surface: #0b121a;
   --c-raised: #121b25;
   --c-raised-2: #182330;
-  --c-glass: rgba(8, 13, 20, 0.88);
-  --c-glass-solid: rgba(8, 13, 20, 0.96);
   --c-scrim: rgba(2, 4, 7, 0.55);
+
+  /*
+   * Glass, "smoked obsidian" (glass.css applies it). The map behind is blurred, its colour pushed up and its light
+   * halved, then tinted: the data shows through as deep, saturated tones. Contrast is computed for the worst case, the
+   * brightest class ("normal", #e0dbcf) filling the backdrop, sheen included (sRGB filter maths, as browsers do):
+   *   thin chrome → #3c3d3d: ink 9.3, ink-2 5.9, ink-3 4.7, accent 6.2, forecast 5.9, warn 6.2 (: 1)
+   *   text-dense  → #2f3133: ink 11.1, ink-2 7.1, ink-3 5.6, accent 7.4, forecast 7.0, warn 7.4 (: 1)
+   * Each signal ink on its own soft tint over thin glass stays ≥ 4.6:1. Rendered pixels match this model within 1/255.
+   * Solid is the fallback without blur: low-quality devices, reduced transparency, more contrast.
+   */
+  --c-glass: rgba(9, 14, 22, 0.58);
+  --c-glass-text: rgba(8, 13, 21, 0.7);
+  --c-glass-solid: rgba(8, 13, 20, 0.96);
+  /* the same tint at full strength: a surface that fills the screen, like the phone sheet opened all the way */
+  --c-glass-opaque: #080d14;
+  --blur: blur(24px) saturate(2) brightness(0.5);
+  /* light falls from above: the top edge catches it, the bottom edge sits in the glass's own shade */
+  --glass-line: rgba(200, 222, 242, 0.13);
+  --glass-line-top: rgba(214, 232, 248, 0.2);
+  --glass-line-bottom: rgba(200, 222, 242, 0.08);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 42%);
+  --glass-edge:
+    inset 0 1px 0 rgba(255, 255, 255, 0.085), inset 0 0 0 1px rgba(255, 255, 255, 0.025), inset 0 -1px 0 rgba(0, 0, 0, 0.18);
 
   /* hairlines */
   --c-line: rgba(160, 190, 215, 0.12);
   --c-line-2: rgba(160, 190, 215, 0.22);
   --c-line-3: rgba(160, 190, 215, 0.38);
 
-  /* ink */
+  /* ink: the two quieter steps sit a little higher than on an opaque surface, so they stay AA on the glass */
   --c-ink: #e8eef4;
-  --c-ink-2: #aab7c4;
-  --c-ink-3: #8a99a7;
+  --c-ink-2: #b4c1cd;
+  --c-ink-3: #9eacb9;
   --c-ink-inverse: #061018;
 
   /* instrument accent: focus, selection, playhead */
@@ -44,9 +65,9 @@
   --c-warn: #ebbd66;
   --c-warn-soft: rgba(235, 189, 102, 0.11);
   --c-warn-line: rgba(235, 189, 102, 0.42);
-  --c-forecast: #bba6ff;
-  --c-forecast-soft: rgba(187, 166, 255, 0.12);
-  --c-forecast-line: rgba(187, 166, 255, 0.55);
+  --c-forecast: #c6b3ff;
+  --c-forecast-soft: rgba(198, 179, 255, 0.12);
+  --c-forecast-line: rgba(198, 179, 255, 0.55);
   --c-ok: #7fd6a4;
 
   /* charts: neutral inks on the panel surface; data keeps the catalog colours */
@@ -57,8 +78,10 @@
   --chart-band-opacity: 0.22;
   --chart-hatch: rgba(160, 190, 215, 0.3);
 
-  --shadow-1: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --shadow-2: 0 22px 60px rgba(0, 0, 0, 0.5);
+  /* depth: a tight contact shadow plus a wide soft one, both cast downwards; the sheet, docked at the bottom, casts up */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.26), 0 10px 28px -6px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.24), 0 26px 60px -14px rgba(0, 0, 0, 0.64);
+  --shadow-up: 0 -1px 3px rgba(0, 0, 0, 0.2), 0 -18px 44px -14px rgba(0, 0, 0, 0.55);
   --inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.045);
   --label-halo: rgba(248, 250, 251, 0.92);
   --label-ink: #08131c;
@@ -72,34 +95,53 @@
   --c-surface: #f7f9fa;
   --c-raised: #ffffff;
   --c-raised-2: #eef2f5;
-  --c-glass: rgba(248, 250, 251, 0.9);
-  --c-glass-solid: rgba(248, 250, 251, 0.97);
   --c-scrim: rgba(13, 27, 39, 0.28);
+
+  /*
+   * Glass, "drafting film": the matte film a surveyor lays over a map. Tuned on its own, not inverted from the dark:
+   * the backdrop is blurred, saturated, its tones gathered (contrast) and lifted (brightness), so the darkest class
+   * still reads as a soft tint. Worst case, the darkest class (#6a2810) filling the backdrop:
+   *   thin chrome → #f8ccc4: ink 12.0, ink-2 6.0, ink-3 5.0, accent 4.7, forecast 5.3, warn 5.1, ok 4.7 (: 1)
+   *   text-dense  → #f8dad4: ink 13.2, ink-2 6.6, ink-3 5.5, accent 5.2, forecast 5.9, warn 5.6, ok 5.2 (: 1)
+   * Each signal ink on its own soft tint over thin glass stays ≥ 4.6:1.
+   */
+  --c-glass: rgba(247, 250, 252, 0.66);
+  --c-glass-text: rgba(247, 250, 252, 0.76);
+  --c-glass-solid: rgba(248, 250, 251, 0.97);
+  --c-glass-opaque: #f8fafb;
+  --blur: blur(24px) saturate(2) contrast(0.6) brightness(1.7);
+  --glass-line: rgba(18, 42, 62, 0.12);
+  --glass-line-top: rgba(18, 42, 62, 0.08);
+  --glass-line-bottom: rgba(18, 42, 62, 0.17);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 46%);
+  --glass-edge:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(255, 255, 255, 0.32), inset 0 -1px 0 rgba(18, 42, 62, 0.04);
 
   --c-line: rgba(18, 42, 62, 0.11);
   --c-line-2: rgba(18, 42, 62, 0.19);
   --c-line-3: rgba(18, 42, 62, 0.34);
 
+  /* ink: the quieter and the signal inks run a step deeper than on opaque paper, so they stay AA on the film */
   --c-ink: #0d1b27;
   --c-ink-2: #3a4d5d;
-  --c-ink-3: #52626f;
+  --c-ink-3: #4a5966;
   --c-ink-inverse: #ffffff;
 
-  --c-accent: #08778a;
-  --c-accent-strong: #055e6d;
-  /* #08778a on its 10 % tint reads 4.2:1; the deeper step reads ≈ 6:1 */
-  --c-accent-ink: #055e6d;
-  --c-accent-soft: rgba(8, 119, 138, 0.1);
-  --c-accent-line: rgba(8, 119, 138, 0.5);
+  --c-accent: #036476;
+  --c-accent-strong: #024f5c;
+  /* accent text on its 10 % tint, over the film: ≥ 5:1 */
+  --c-accent-ink: #035462;
+  --c-accent-soft: rgba(3, 100, 118, 0.1);
+  --c-accent-line: rgba(3, 100, 118, 0.5);
   --c-on-accent: #ffffff;
 
-  --c-warn: #845400;
+  --c-warn: #7a4b00;
   --c-warn-soft: rgba(196, 138, 26, 0.12);
   --c-warn-line: rgba(160, 110, 10, 0.45);
-  --c-forecast: #5a43c2;
-  --c-forecast-soft: rgba(90, 67, 194, 0.09);
-  --c-forecast-line: rgba(90, 67, 194, 0.5);
-  --c-ok: #1d7a4b;
+  --c-forecast: #533bbb;
+  --c-forecast-soft: rgba(83, 59, 187, 0.09);
+  --c-forecast-line: rgba(83, 59, 187, 0.5);
+  --c-ok: #0d683c;
 
   --chart-ink: #0d1b27;
   --chart-grid: rgba(18, 42, 62, 0.09);
@@ -108,8 +150,9 @@
   --chart-band-opacity: 0.3;
   --chart-hatch: rgba(18, 42, 62, 0.28);
 
-  --shadow-1: 0 10px 28px rgba(16, 38, 56, 0.12);
-  --shadow-2: 0 22px 56px rgba(16, 38, 56, 0.18);
+  --shadow-1: 0 1px 2px rgba(16, 38, 56, 0.07), 0 10px 26px -8px rgba(16, 38, 56, 0.2);
+  --shadow-2: 0 2px 6px rgba(16, 38, 56, 0.06), 0 24px 52px -14px rgba(16, 38, 56, 0.26);
+  --shadow-up: 0 -1px 3px rgba(16, 38, 56, 0.05), 0 -16px 40px -14px rgba(16, 38, 56, 0.22);
   --inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.7);
   --label-halo: rgba(255, 255, 255, 0.95);
   --label-ink: #08131c;
@@ -172,7 +215,6 @@
   --dur-4: 420ms;
   --dur-5: 620ms;
 
-  --blur: blur(18px) saturate(1.25);
   --z-map: 0;
   --z-overlay: 10;
   --z-labels: 12;
@@ -182,8 +224,18 @@
   --z-toast: 70;
 }
 
+/* Reduced motion: the reader's choice or, left to the system, prefers-reduced-motion. usePrefs writes the answer to
+   data-motion before the first paint; the media query only covers a document without it. */
+:root[data-motion='reduce'] {
+  --dur-1: 0.01ms;
+  --dur-2: 0.01ms;
+  --dur-3: 0.01ms;
+  --dur-4: 0.01ms;
+  --dur-5: 0.01ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root:not([data-motion]) {
     --dur-1: 0.01ms;
     --dur-2: 0.01ms;
     --dur-3: 0.01ms;

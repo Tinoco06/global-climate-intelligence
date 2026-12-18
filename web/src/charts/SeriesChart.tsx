@@ -40,6 +40,40 @@ interface Props {
 
 const M = { l: 30, r: 12, t: 10, b: 22 };
 
+interface EndLabel {
+  id: string;
+  label: string;
+  tone: Series['tone'];
+  x: number;
+  y: number;
+}
+
+/** Each series' last value with a position, for its name at the end of its line. */
+function endsOf(series: readonly Series[], xd: (d: string) => number, y: (v: number) => number): EndLabel[] {
+  return series.flatMap((s) => {
+    const p = [...s.points].reverse().find((q) => q.value !== null);
+    return p && p.value !== null ? [{ id: s.id, label: s.label, tone: s.tone, x: xd(p.date), y: y(p.value) }] : [];
+  });
+}
+
+/**
+ * Series names at the ends of their lines, drawn only when the ends sit apart. Ends that converge are not nudged
+ * apart, which would detach the names from their lines: the legend above the chart names them instead.
+ */
+function EndLabels({ labels }: { labels: readonly EndLabel[] }) {
+  const crowded = labels.some((a, i) => labels.some((b, j) => j > i && Math.abs(a.y - b.y) < 13 && Math.abs(a.x - b.x) < 90));
+  if (crowded) return null;
+  return (
+    <>
+      {labels.map((l) => (
+        <text key={l.id} x={l.x + 6} y={l.y + 4} className={`chart-endlabel chart-endlabel-${l.tone}`}>
+          {l.label}
+        </text>
+      ))}
+    </>
+  );
+}
+
 /**
  * Drought indicator through the year: the catalog classes as background bands, the zero line as the 1991–2020
  * baseline, missing values breaking the line, a crosshair with every series' value, and a table view.
@@ -137,16 +171,7 @@ export function SeriesChart({ title, description, series, legend, year, domain, 
                 className={`chart-line chart-line-${s.tone}`}
               />
             ))}
-            {multi &&
-              series.map((s) => {
-                const lastP = [...s.points].reverse().find((p) => p.value !== null);
-                if (!lastP || lastP.value === null) return null;
-                return (
-                  <text key={s.id} x={xd(lastP.date) + 6} y={y(lastP.value) + 4} className={`chart-endlabel chart-endlabel-${s.tone}`}>
-                    {s.label}
-                  </text>
-                );
-              })}
+            {multi && <EndLabels labels={endsOf(series, xd, y)} />}
             {series.map((s) => {
               const p = s.points.find((q) => q.date === selected);
               if (!p || p.value === null) return null;
@@ -198,7 +223,10 @@ export function SeriesChart({ title, description, series, legend, year, domain, 
           </div>
         )}
       </div>
-      <p className="chart-note">{t.chart.yAxis}</p>
+      <p className="chart-note chart-note-key">
+        <span className="chart-refkey" aria-hidden="true" />
+        <span>{t.chart.yAxis}</span>
+      </p>
       {lastDataDate && <p className="chart-note">{t.chart.noDataAfter(formatDateLong(lastDataDate, locale))}{onSelect ? ` ${t.chart.clickHint}` : ''}</p>}
       {table && <ChartTable spec={table} />}
     </figure>

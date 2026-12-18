@@ -1,0 +1,231 @@
+/*
+ * What one cell holds: the pointer tooltip and the pinned cell, on the shared glass (glass.css). The value leads in
+ * ink, a short key in its class colour beside it; the words that qualify it follow, one short line each.
+ */
+
+/* ---------------------------------------------------------------- pointer tooltip
+   Placed beside the pointer by script (transform); it fades and settles in, never jumps. */
+
+.maptip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-popover);
+  display: grid;
+  gap: var(--s-2);
+  width: 272px;
+  padding: 10px var(--s-3);
+  border: 1px solid var(--glass-line, var(--c-line-2));
+  border-radius: var(--r-3);
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.97;
+  transform-origin: 0 0;
+  transition:
+    opacity var(--dur-2) var(--ease-out),
+    scale var(--dur-3) var(--ease-out);
+  will-change: transform, opacity;
+}
+
+.maptip[data-open] {
+  opacity: 1;
+  scale: 1;
+}
+
+.maptip-place {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+}
+
+.maptip-cell,
+.maptip-dept {
+  display: grid;
+  gap: 2px;
+}
+
+.maptip-dept {
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--glass-line, var(--c-line));
+}
+
+.maptip-label {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  font-weight: var(--fw-semibold);
+}
+
+.maptip-value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px var(--s-2);
+}
+
+/* the key: a short bar in the class colour; no data keeps the hatch of the map, which needs a little more width */
+.maptip-value .swatch,
+.maptip-mean .swatch,
+.pinned-value .swatch {
+  align-self: center;
+  width: 5px;
+  height: 16px;
+  border-radius: 2px;
+}
+
+.maptip-value .swatch-nodata,
+.pinned-value .swatch-nodata {
+  width: 8px;
+}
+
+.maptip-mean .swatch {
+  height: 12px;
+}
+
+.maptip-num {
+  font-size: var(--fs-5);
+  font-weight: var(--fw-semibold);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.maptip-class,
+.maptip-line {
+  color: var(--c-ink-2);
+  font-size: var(--fs-1);
+  line-height: 1.35;
+}
+
+.maptip-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  color: var(--c-ink-2);
+  font-size: var(--fs-0);
+}
+
+.maptip-mean {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-ink);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-semibold);
+}
+
+.maptip-meta,
+.maptip-foot {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.4;
+}
+
+.maptip-chip {
+  justify-self: start;
+}
+
+/* ---------------------------------------------------------------- pinned cell */
+
+.pinned {
+  position: absolute;
+  left: var(--inset-l);
+  bottom: var(--inset-b);
+  z-index: var(--z-overlay);
+  display: grid;
+  gap: 6px;
+  width: 256px;
+  padding: 6px 6px 10px var(--s-3);
+  border: 1px solid var(--glass-line, var(--c-line));
+  border-radius: var(--r-3);
+  animation: rise-in var(--dur-3) var(--ease-out);
+}
+
+.pinned-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pinned-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-accent-ink);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-semibold);
+}
+
+.pinned-close {
+  width: 28px;
+  height: 28px;
+}
+
+.pinned-value,
+.pinned-grid,
+.pinned-meta {
+  margin-right: 6px;
+}
+
+.pinned-value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px var(--s-2);
+}
+
+.pinned-num {
+  font-size: var(--fs-5);
+  font-weight: var(--fw-semibold);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.pinned-class {
+  color: var(--c-ink-2);
+  font-size: var(--fs-1);
+}
+
+/* the coordinates keep one line; the other column takes what is left */
+.pinned-grid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px var(--s-3);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--glass-line, var(--c-line));
+}
+
+.pinned-grid dt {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.35;
+}
+
+.pinned-grid dd {
+  font-size: var(--fs-1);
+}
+
+.pinned-meta {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.4;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ---------------------------------------------------------------- compact */
+
+@media (max-width: 1023px) {
+  .maptip {
+    width: 256px;
+    padding: 9px 10px;
+  }
+
+  .pinned {
+    left: var(--edge);
+  }
+}

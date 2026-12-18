@@ -30,6 +30,8 @@ h1,
 h2,
 h3,
 h4,
+h5,
+h6,
 p,
 dl,
 dd,
@@ -48,7 +50,9 @@ ol {
 h1,
 h2,
 h3,
-h4 {
+h4,
+h5,
+h6 {
   font-weight: var(--fw-semibold);
   line-height: var(--lh-snug);
   letter-spacing: -0.005em;
@@ -59,8 +63,9 @@ p {
   text-wrap: pretty;
 }
 
+/* link text wears the text-safe accent (4.5:1 on both themes); --c-accent is for marks and rings */
 a {
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   text-underline-offset: 2px;
 }
 
@@ -74,6 +79,12 @@ textarea {
 
 button {
   cursor: pointer;
+}
+
+/* no double-tap zoom delay on controls; controls that drag set touch-action: none on their own class */
+button,
+summary {
+  touch-action: manipulation;
 }
 
 button:disabled {
@@ -106,6 +117,11 @@ code,
 
 .small {
   font-size: var(--fs-1);
+}
+
+/* keeps a word and the mark that follows it (an InfoTip) on one line */
+.nowrap {
+  white-space: nowrap;
 }
 
 .sr-only {
@@ -159,6 +175,7 @@ code,
 
 /* ---------------------------------------------------------------- buttons */
 
+/* controls sit on glass: their fill lets the material through, their hairline carries the edge */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -168,7 +185,7 @@ code,
   padding: 0 var(--s-3);
   border: 1px solid var(--c-line-2);
   border-radius: var(--r-2);
-  background: var(--c-raised);
+  background: color-mix(in srgb, var(--c-raised) 72%, transparent);
   color: var(--c-ink);
   font-size: var(--fs-2);
   font-weight: var(--fw-medium);
@@ -182,7 +199,7 @@ code,
 
 .btn:hover:not(:disabled) {
   border-color: var(--c-line-3);
-  background: var(--c-raised-2);
+  background: color-mix(in srgb, var(--c-raised-2) 88%, transparent);
 }
 
 .btn:active:not(:disabled) {
@@ -207,7 +224,7 @@ code,
 .btn-quiet {
   border-color: transparent;
   background: transparent;
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   padding: 0 var(--s-2);
 }
 
@@ -425,26 +442,31 @@ input[type='range'] {
   color: var(--c-warn);
 }
 
+/*
+ * Notes: an aside on the glass. The tone is a tint and a hairline all round, never a side bar; the words
+ * carry the meaning, so the colour is never the only signal.
+ */
 .note {
   display: flex;
+  align-items: flex-start;
   gap: var(--s-2);
   padding: var(--s-2) var(--s-3);
-  border-left: 2px solid var(--c-line-3);
-  border-radius: 0 var(--r-2) var(--r-2) 0;
-  background: color-mix(in srgb, var(--c-raised) 60%, transparent);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--c-ink) 4%, transparent);
   color: var(--c-ink-2);
   font-size: var(--fs-1);
   line-height: var(--lh-body);
 }
 
 .note-warn {
-  border-left-color: var(--c-warn);
+  border-color: var(--c-warn-line);
   background: var(--c-warn-soft);
   color: var(--c-ink);
 }
 
 .note-forecast {
-  border-left-color: var(--c-forecast);
+  border-color: var(--c-forecast-line);
   background: var(--c-forecast-soft);
   color: var(--c-ink);
 }
@@ -470,20 +492,33 @@ details > summary::-webkit-details-marker {
   display: none;
 }
 
+/* the chevron sits on the first line, so a summary that wraps stays a hanging line, not a centred block */
 .disclosure > summary {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-start;
+  gap: var(--s-2);
   min-height: 30px;
-  color: var(--c-accent);
+  padding: 6px 0;
+  color: var(--c-accent-ink);
   font-size: var(--fs-1);
   font-weight: var(--fw-semibold);
+  line-height: 1.4;
+  transition: color var(--dur-2) var(--ease-out);
+}
+
+.disclosure > summary:hover {
+  color: var(--c-accent-strong);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .disclosure > summary::before {
   content: '';
+  flex: none;
   width: 6px;
   height: 6px;
+  margin: 0.46em 2px 0 1px;
   border-right: 1.6px solid currentColor;
   border-bottom: 1.6px solid currentColor;
   transform: rotate(-45deg);
@@ -492,6 +527,10 @@ details > summary::-webkit-details-marker {
 
 .disclosure[open] > summary::before {
   transform: rotate(45deg);
+}
+
+.disclosure[open] > summary {
+  margin-bottom: var(--s-1);
 }
 
 .kv {
@@ -503,7 +542,7 @@ details > summary::-webkit-details-marker {
   display: grid;
   grid-template-columns: minmax(110px, 38%) 1fr;
   gap: var(--s-3);
-  padding: 7px 0;
+  padding: var(--s-2) 0;
   border-bottom: 1px solid var(--c-line);
 }
 
@@ -514,11 +553,27 @@ details > summary::-webkit-details-marker {
 .kv dt {
   color: var(--c-ink-2);
   font-size: var(--fs-1);
+  line-height: 1.4;
 }
 
 .kv dd {
   font-size: var(--fs-1);
+  line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+/* key figures: the label takes the room, the figure sits in a right-aligned column of tabular numerals */
+.kv-num > div {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+
+.kv-num dd {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .plainlist {
@@ -545,7 +600,7 @@ details > summary::-webkit-details-marker {
 
 .tablewrap {
   overflow-x: auto;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--glass-line);
   border-radius: var(--r-2);
 }
 
@@ -553,6 +608,7 @@ table.data {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 table.data th,
@@ -563,12 +619,19 @@ table.data td {
   white-space: nowrap;
 }
 
+table.data tbody th {
+  font-weight: var(--fw-medium);
+}
+
+/* the sticky header must hide the rows that scroll under it: the near-opaque glass, not a second material */
 table.data thead th {
   position: sticky;
   top: 0;
-  background: var(--c-surface);
+  background: var(--c-glass-solid);
   color: var(--c-ink-2);
+  font-size: var(--fs-0);
   font-weight: var(--fw-semibold);
+  box-shadow: inset 0 -1px 0 var(--c-line-2);
 }
 
 table.data td.num,
@@ -608,8 +671,12 @@ table.data tbody tr:last-child > * {
   }
 }
 
+:root[data-motion='reduce'] .skeleton::after {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .skeleton::after {
+  :root:not([data-motion]) .skeleton::after {
     animation: none;
   }
 }

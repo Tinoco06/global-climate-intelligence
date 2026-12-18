@@ -1,8 +1,14 @@
-/* Content of the analysis panel (and of the bottom sheet on compact screens). */
+/*
+ * Content of the analysis panel (and of the bottom sheet on compact screens). Everything here sits on the panel's
+ * glass: structure comes from hairlines, spacing and type, never from card fills of its own.
+ *
+ * Type roles, on the 1.2 scale: view title fs-6 · section title fs-3 · lead fs-2 · prose and labels fs-1 ·
+ * fine print fs-0 · chart ticks fs-00. A section gets more space above its heading than below it.
+ */
 
 .view {
   display: grid;
-  gap: var(--s-5);
+  gap: var(--s-4);
   animation: view-in var(--dur-4) var(--ease-out);
 }
 
@@ -13,9 +19,11 @@
   }
 }
 
+/* ---------------------------------------------------------------- view header */
+
 .view-head {
   display: grid;
-  gap: 4px;
+  gap: var(--s-1);
 }
 
 .view-title {
@@ -26,8 +34,10 @@
 }
 
 .view-sub {
+  max-width: 60ch;
   color: var(--c-ink-2);
   font-size: var(--fs-2);
+  line-height: 1.45;
 }
 
 .view-tech {
@@ -39,18 +49,21 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding-top: 4px;
+  padding-top: var(--s-1);
 }
 
+/* the fixed statement of what the indicator does not measure: framed by a hairline, quiet, always in view */
 .notmeasured {
-  padding-left: var(--s-3);
-  border-left: 2px solid var(--c-line-3);
-  color: var(--c-ink-3);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-2);
+  color: var(--c-ink-2);
   font-size: var(--fs-0);
   line-height: 1.5;
 }
 
 .fineprint {
+  max-width: 66ch;
   color: var(--c-ink-3);
   font-size: var(--fs-0);
   line-height: 1.5;
@@ -68,12 +81,28 @@
   justify-items: start;
 }
 
-/* sections */
+/* ---------------------------------------------------------------- sections */
+
 .psec {
   display: grid;
   gap: var(--s-3);
-  padding-top: var(--s-5);
-  border-top: 1px solid var(--c-line);
+  margin-top: var(--s-2);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--glass-line);
+}
+
+/* controls and status marks keep their own width inside the section's grid */
+.psec > .btn,
+.psec > .chip,
+.psec > .tag {
+  justify-self: start;
+}
+
+/* a quiet button's label lines up with the text above it, not with its own padding */
+.psec > .btn-quiet,
+.dept-col > .btn-quiet,
+.results > .btn-quiet {
+  margin-inline-start: calc(var(--s-2) * -1);
 }
 
 .psec-head {
@@ -90,44 +119,51 @@
   gap: 4px;
   font-size: var(--fs-3);
   font-weight: var(--fw-semibold);
+  line-height: 1.3;
 }
 
-/* the region's key reading */
+/* ---------------------------------------------------------------- the region's key reading */
+
 .hero {
   display: grid;
-  gap: 6px;
+  gap: var(--s-2);
 }
 
 .hero-label {
   color: var(--c-ink-2);
   font-size: var(--fs-1);
+  font-weight: var(--fw-medium);
 }
 
 .hero-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: var(--s-1) var(--s-3);
 }
 
+/* the class colour as a key beside the figure: as tall as the figure's line, never a stripe along a block */
 .hero-chip {
-  width: 14px;
-  height: 36px;
+  width: 12px;
+  height: 30px;
   flex: none;
-  border-radius: 4px;
+  border-radius: 3px;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
 }
 
+/* one figure per view: proportional numerals read tighter than tabular ones at this size */
 .hero-value {
   font-size: var(--fs-8);
   font-weight: var(--fw-semibold);
+  font-variant-numeric: lining-nums proportional-nums;
   line-height: 1;
   letter-spacing: -0.02em;
 }
 
 .hero-class {
-  color: var(--c-ink-2);
+  color: var(--c-ink);
   font-size: var(--fs-2);
+  font-weight: var(--fw-medium);
   line-height: 1.3;
 }
 
@@ -136,7 +172,7 @@
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 2px var(--s-2);
 }
 
 .valclass-v {
@@ -161,67 +197,141 @@
   font-weight: var(--fw-semibold);
 }
 
-/* two columns side by side: departments of the corridor, or the two sources */
+/* ---------------------------------------------------------------- two readings side by side */
+
+/*
+ * Two departments of the corridor, or the two sources: columns on the panel's glass, split by one hairline.
+ * Each keeps its own heading and figures; nothing joins them. Below 320px of panel they stack.
+ */
+.view,
+.toolcard {
+  container-type: inline-size;
+}
+
 .dept-cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--s-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .dept-col {
   display: grid;
   align-content: start;
   gap: var(--s-2);
-  padding: var(--s-3);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--c-raised) 55%, transparent);
+  min-width: 0;
+  padding: 0 var(--s-4);
+}
+
+.dept-col:first-child {
+  padding-left: 0;
+}
+
+.dept-col:last-child {
+  padding-right: 0;
+}
+
+.dept-col + .dept-col {
+  border-left: 1px solid var(--glass-line);
+}
+
+/* Compare: both source columns share five rows (name, label, reading, figures, coarse note), so a product
+   name that wraps to two lines does not push one source's reading below the other's. */
+.dept-cols-rows > .dept-col {
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+}
+
+@container (max-width: 320px) {
+  .dept-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+  }
+
+  .dept-col {
+    padding: 0;
+  }
+
+  .dept-col + .dept-col {
+    padding-top: var(--s-4);
+    border-left: 0;
+    border-top: 1px solid var(--glass-line);
+  }
 }
 
 .dept-col-head {
   display: grid;
   justify-items: start;
-  gap: 4px;
+  gap: var(--s-1);
   font-size: var(--fs-3);
+  line-height: 1.25;
+}
+
+/* the reading: swatch and figure on one line, the class name under it, the same in both columns */
+.dept-col-value {
+  padding: var(--s-1) 0 var(--s-2);
+}
+
+.dept-col-value .valclass {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 2px var(--s-2);
+}
+
+.dept-col-value .valclass > :last-child {
+  grid-column: 1 / -1;
+  color: var(--c-ink);
+  font-size: var(--fs-1);
 }
 
 .dept-col-value .valclass-v {
   font-size: var(--fs-6);
-  letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums proportional-nums;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
 }
 
 .dept-col .kv > div {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
-  padding: 6px 0;
+  padding: var(--s-2) 0;
+}
+
+.dept-col .kv > div:first-child {
+  border-top: 1px solid var(--c-line);
 }
 
 .dept-col .kv dd {
   font-size: var(--fs-2);
   font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .dept-col-other {
   display: grid;
   gap: 2px;
   padding-top: var(--s-2);
-  border-top: 1px dashed var(--c-line-2);
+  border-top: 1px solid var(--c-line);
   color: var(--c-ink-2);
   font-size: var(--fs-0);
+  line-height: 1.45;
 }
 
-/* risk factors */
+.dept-col > .btn {
+  justify-self: start;
+}
+
+/* ---------------------------------------------------------------- risk factors */
+
 .factors {
   display: grid;
-  gap: 2px;
 }
 
 .factor {
   display: grid;
-  grid-template-columns: 22px 1fr auto;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--s-2);
-  padding: 7px 0;
+  padding: var(--s-2) 0;
   border-bottom: 1px solid var(--c-line);
 }
 
@@ -241,32 +351,35 @@
 
 .factor.is-ok .factor-mark {
   border-color: var(--c-accent-line);
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
 }
 
 .factor-body {
   display: grid;
-  gap: 1px;
+  gap: 2px;
 }
 
 .factor-name {
   font-size: var(--fs-1);
   font-weight: var(--fw-semibold);
+  line-height: 1.35;
 }
 
 .factor-note {
   color: var(--c-ink-3);
   font-size: var(--fs-0);
+  line-height: 1.45;
 }
 
 .factor-state {
+  padding-top: 2px;
   color: var(--c-ink-3);
   font-size: var(--fs-00);
   font-weight: var(--fw-semibold);
 }
 
 .factor.is-ok .factor-state {
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
 }
 
 .reading {
@@ -287,16 +400,14 @@
 .reading dd {
   color: var(--c-ink-2);
   font-size: var(--fs-1);
+  line-height: 1.45;
 }
 
 .reading-src {
   color: var(--c-ink-3);
 }
 
-/* outlook */
-.view-forecast .psec-title {
-  color: var(--c-ink);
-}
+/* ---------------------------------------------------------------- outlook */
 
 .controls-row {
   display: flex;
@@ -306,13 +417,14 @@
 
 .ol-heads {
   display: grid;
-  gap: var(--s-2);
+  gap: var(--s-3);
 }
 
 .ol-heads > li {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   font-size: var(--fs-2);
+  line-height: 1.4;
 }
 
 .ol-src {
@@ -351,19 +463,17 @@
   font-weight: var(--fw-semibold);
 }
 
-/* intelligence workspace */
+/* ---------------------------------------------------------------- intelligence workspace */
+
+/* the composer is a form on the glass: the text field is its only box */
 .composer {
   display: grid;
   gap: var(--s-2);
-  padding: var(--s-3);
-  border: 1px solid var(--c-line-2);
-  border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--c-raised) 55%, transparent);
 }
 
 .composer-box {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--s-2);
 }
@@ -385,7 +495,8 @@
 
 .composer-context {
   display: grid;
-  gap: 4px;
+  gap: var(--s-1);
+  padding-top: var(--s-1);
 }
 
 .context-chips {
@@ -401,12 +512,14 @@
 
 .suggestion {
   width: 100%;
-  padding: 9px 12px;
+  min-height: 40px;
+  padding: var(--s-2) var(--s-3);
   border: 1px solid var(--c-line-2);
   border-radius: var(--r-2);
   background: transparent;
   color: var(--c-ink);
   font-size: var(--fs-2);
+  line-height: 1.35;
   text-align: left;
   transition:
     border-color var(--dur-2) var(--ease-out),
@@ -439,13 +552,12 @@
   font-weight: var(--fw-semibold);
 }
 
+/* one verified-data result: a block under a hairline, not a card inside the panel */
 .toolcard {
   display: grid;
   gap: var(--s-3);
-  padding: var(--s-3);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--c-raised) 55%, transparent);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--glass-line);
 }
 
 .toolcard-head {
@@ -478,21 +590,19 @@
 
 .evidence-list {
   display: grid;
-  gap: var(--s-2);
 }
 
 .evid {
   display: grid;
   gap: 2px;
-  padding: var(--s-2);
-  border-radius: var(--r-2);
-  background: color-mix(in srgb, var(--c-void) 40%, transparent);
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--c-line);
   font-size: var(--fs-0);
 }
 
 .evid > div {
   display: grid;
-  grid-template-columns: 96px 1fr;
+  grid-template-columns: 96px minmax(0, 1fr);
   gap: var(--s-2);
 }
 
@@ -515,7 +625,8 @@
   gap: var(--s-2);
 }
 
-/* sources */
+/* ---------------------------------------------------------------- sources */
+
 .srccard {
   display: grid;
   gap: var(--s-2);
@@ -534,15 +645,18 @@
 .srccard-lead {
   color: var(--c-ink-2);
   font-size: var(--fs-1);
+  line-height: 1.5;
 }
 
+/* the citation is code-like text to copy: a hairline well, scrolled on its own when long */
 .citation {
   max-height: 220px;
   overflow: auto;
   margin: 0;
   padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--glass-line);
   border-radius: var(--r-2);
-  background: color-mix(in srgb, var(--c-void) 45%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 3%, transparent);
   font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
   font-size: var(--fs-00);
   line-height: 1.5;

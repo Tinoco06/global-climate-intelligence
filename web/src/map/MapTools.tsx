@@ -1,59 +1,64 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Icon } from '../components/Icon';
+import { useId, useRef, useState } from 'react';
+import type { CatalogRegion } from '../types';
+import { Icon, type IconName } from '../components/Icon';
+import { useDismiss } from '../hooks/useDismiss';
+import { COMPACT_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { useT } from '../i18n';
-import type { MapOptions } from './MapStage';
+import { LayerOptions } from './LayerOptions';
+import { MapSearch } from './MapSearch';
+import type { MapOptions } from './options';
+import type { Coordinates } from './search';
+import type { TerrainInfo } from './terrain';
+import { useToolPopover } from './useToolPopover';
 
 interface Props {
+  regions: readonly CatalogRegion[];
+  region: string;
   options: MapOptions;
   onOptions: (o: MapOptions) => void;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
+  terrain: TerrainInfo | null;
+  /** the device cannot keep up: the relief shading waits */
+  reliefPaused: boolean;
+  /** the 3D view needs terrain and a single map: not in the side-by-side comparison */
+  can3d: boolean;
+  onRegion: (id: string) => void;
+  onCoordinates: (at: Coordinates) => boolean;
+  onZoom: (delta: number) => void;
   onReset: () => void;
 }
 
-/** Zoom, reset to Honduras and the layer options (data opacity, names, graticule). */
-export function MapTools({ options, onOptions, onZoomIn, onZoomOut, onReset }: Props) {
+function ToolButton({ icon, label, onClick, pressed }: { icon: IconName; label: string; onClick: () => void; pressed?: boolean }) {
+  return (
+    <button type="button" className="icon-btn" aria-label={label} title={label} aria-pressed={pressed} onClick={onClick}>
+      <Icon name={icon} />
+    </button>
+  );
+}
+
+/** Find a place, move the camera, tilt into 3D, and choose how the layers look. */
+export function MapTools({ regions, region, options, onOptions, terrain, reliefPaused, can3d, onRegion, onCoordinates, onZoom, onReset }: Props) {
   const t = useT();
+  const compact = useMediaQuery(COMPACT_QUERY);
   const [open, setOpen] = useState(false);
   const uid = useId().replace(/:/g, '');
   const wrap = useRef<HTMLDivElement | null>(null);
-  const btn = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        btn.current?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const pop = useRef<HTMLDivElement | null>(null);
+  useDismiss(open, wrap, opener, () => setOpen(false));
+  useToolPopover(pop, wrap, open);
   return (
-    <div className="maptools" ref={wrap} data-avoid="right">
+    // on a phone the tools stand over the country's side of the map: the camera keeps the country clear of them
+    <div className="maptools" data-avoid="right" data-obstruct={compact ? 'right' : undefined}>
+      <MapSearch regions={regions} region={region} onRegion={onRegion} onCoordinates={onCoordinates} />
       <div className="maptools-group" role="group" aria-label={t.map.sectionAria}>
-        <button type="button" className="icon-btn" aria-label={t.map.zoomIn} title={t.map.zoomIn} onClick={onZoomIn}>
-          <Icon name="plus" />
-        </button>
-        <button type="button" className="icon-btn" aria-label={t.map.zoomOut} title={t.map.zoomOut} onClick={onZoomOut}>
-          <Icon name="minus" />
-        </button>
-        <button type="button" className="icon-btn" aria-label={t.map.reset} title={t.map.reset} onClick={onReset}>
-          <Icon name="reset" />
-        </button>
+        <ToolButton icon="plus" label={t.map.zoomIn} onClick={() => onZoom(1)} />
+        <ToolButton icon="minus" label={t.map.zoomOut} onClick={() => onZoom(-1)} />
+        <ToolButton icon="reset" label={t.map.reset} onClick={onReset} />
       </div>
-      <div className="maptools-group">
+      <div className="maptools-group" ref={wrap}>
+        {can3d && <ToolButton icon="terrain" label={t.map.view3d} pressed={options.view3d} onClick={() => onOptions({ ...options, view3d: !options.view3d })} />}
         <button
-          ref={btn}
+          ref={opener}
           type="button"
           className="icon-btn"
           aria-label={t.map.layers}
@@ -64,42 +69,15 @@ export function MapTools({ options, onOptions, onZoomIn, onZoomOut, onReset }: P
         >
           <Icon name="layers" />
         </button>
+        {open && (
+          <div ref={pop} popover="manual" className="mappop layerpop" id={`layers-${uid}`} role="group" aria-labelledby={`layers-${uid}-t`}>
+            <p className="layerpop-title" id={`layers-${uid}-t`}>
+              {t.map.layers}
+            </p>
+            <LayerOptions options={options} onOptions={onOptions} terrain={terrain} reliefPaused={reliefPaused} />
+          </div>
+        )}
       </div>
-      {open && (
-        <div className="layerpop" id={`layers-${uid}`} role="group" aria-labelledby={`layers-${uid}-t`}>
-          <p className="layerpop-title" id={`layers-${uid}-t`}>
-            {t.map.layers}
-          </p>
-          <label className="layerpop-range">
-            <span className="layerpop-row">
-              <span>{t.map.opacity}</span>
-              <span className="num faint">{Math.round(options.opacity * 100)} %</span>
-            </span>
-            <input
-              type="range"
-              min={35}
-              max={100}
-              step={5}
-              value={Math.round(options.opacity * 100)}
-              onChange={(e) => onOptions({ ...options, opacity: Number(e.target.value) / 100 })}
-            />
-          </label>
-          <label className="layerpop-check">
-            <input type="checkbox" checked={options.labels} onChange={(e) => onOptions({ ...options, labels: e.target.checked })} />
-            <span>{t.map.labels}</span>
-          </label>
-          <label className="layerpop-check">
-            <input
-              type="checkbox"
-              checked={options.graticule}
-              onChange={(e) => onOptions({ ...options, graticule: e.target.checked })}
-            />
-            <span>{t.map.graticule}</span>
-          </label>
-          <p className="layerpop-note">{t.map.contextNote}</p>
-          <p className="layerpop-note">{t.map.noTerrain}</p>
-        </div>
-      )}
     </div>
   );
 }

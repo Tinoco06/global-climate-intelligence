@@ -10,7 +10,7 @@ import { fmtKm2, fmtNum, fmtPct } from '../domain/format';
 import { productPlain, productText } from '../domain/products';
 import { spiDomain } from '../charts/scale';
 import { SeriesChart, type Series } from '../charts/SeriesChart';
-import { CoarseWarning, KV, Note, NotMeasured, ProductName, Section, Tag, ValueWithClass } from '../components/ui';
+import { CoarseWarning, KV, MeanNote, Note, NotMeasured, ProductName, Section, Tag, ValueWithClass } from '../components/ui';
 import { useI18n } from '../i18n';
 import type { ViewProps } from './common';
 
@@ -103,7 +103,7 @@ export function CorridorView({ pkg, sel, onDate, onRegion }: ViewProps) {
           <DeptColumn key={r.id} pkg={pkg} region={r} sel={sel} onRegion={onRegion} />
         ))}
       </div>
-      <p className="fineprint">{t.stats.meanNote}</p>
+      <MeanNote />
 
       <Section title={t.territory.seriesTitle} id="cor-series">
         <SeriesChart

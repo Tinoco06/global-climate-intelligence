@@ -45,7 +45,7 @@ export function CompareView({ pkg, sel, onDate }: ViewProps) {
 
       <Section title={t.compare.valuesTitle(formatDateLong(sel.date, locale))} id="cmp-values">
         {isCommon ? (
-          <div className="dept-cols">
+          <div className="dept-cols dept-cols-rows">
             {PRODUCT_IDS.map((p) => {
               const { record, region: sr } = recordAt(pkg.stats[p], sel.region, sel.date);
               return (

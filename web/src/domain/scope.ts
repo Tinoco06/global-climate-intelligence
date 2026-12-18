@@ -23,7 +23,7 @@ export type Bbox = [number, number, number, number];
 export const HONDURAS_BOUNDS: Bbox = [-89.4, 12.9, -83.1, 16.6];
 
 /** Map extent: the same as the engine's context window (CONTEXT_BBOX). */
-export const MAP_MAX_BOUNDS: Bbox = [-93, 10.5, -79.5, 19.5];
+export const MAP_MAX_BOUNDS: Bbox = [-97, 6.5, -75.5, 23];
 
 type Pos = [number, number];
 function* coords(g: unknown): Generator<Pos> {

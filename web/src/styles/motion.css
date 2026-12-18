@@ -1,0 +1,79 @@
+/*
+ * The opening, once per visit: Workspace sets .is-intro on the app for INTRO_MS and never again. The map lands first
+ * (MapEngine: camera, department lines, then the data); the instruments around it follow. Only opacity and the
+ * individual `translate` property move, so the opening never fights an element's own transform. It plays only with
+ * data-motion="full" (usePrefs): never under reduced motion.
+ *
+ * Each animation sits on the glass surface itself, never on a wrapper. Opacity below 1 on an ancestor makes it the
+ * backdrop root of the glass inside: the blur would find nothing to blur and the surface would snap from flat tint to
+ * glass when the opening ends. On the surface itself opacity simply fades the finished glass in.
+ * A surface with an entrance of its own (the phone sheet) keeps it: replacing it here would replay it when the
+ * opening ends.
+ */
+:root[data-motion='full'] .app.is-intro .topbar {
+  animation: intro-down 560ms var(--ease-out) 60ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .nav-vertical {
+  animation: intro-right 560ms var(--ease-out) 220ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .maptools-group {
+  animation: intro-fade 520ms var(--ease-out) 520ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .maptools-group + .maptools-group {
+  animation-delay: 600ms;
+}
+
+:root[data-motion='full'] .app.is-intro .mlabels {
+  animation: intro-fade 900ms var(--ease-out) 1100ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .readout-slot > .readout,
+:root[data-motion='full'] .app.is-intro .legend-slot > .legend,
+:root[data-motion='full'] .app.is-intro .mapbar .source-switch {
+  animation: intro-up 620ms var(--ease-out) 1050ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .dock > .timeline {
+  animation: intro-up 620ms var(--ease-out) 1200ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .panel {
+  animation: intro-left 680ms var(--ease-out) 1300ms backwards;
+}
+
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-down {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+@keyframes intro-up {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@keyframes intro-right {
+  from {
+    opacity: 0;
+    translate: -10px 0;
+  }
+}
+
+@keyframes intro-left {
+  from {
+    opacity: 0;
+    translate: 14px 0;
+  }
+}

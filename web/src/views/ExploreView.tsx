@@ -9,7 +9,7 @@ import { spiDomain } from '../charts/scale';
 import { SeriesChart } from '../charts/SeriesChart';
 import { DistributionBar } from '../charts/DistributionBar';
 import { RankBars } from '../charts/RankBars';
-import { CoarseWarning, KV, Labeled, Note, NotMeasured, Section, Tag } from '../components/ui';
+import { CoarseWarning, KV, Labeled, MeanNote, Note, NotMeasured, Section, Tag } from '../components/ui';
 import { useI18n } from '../i18n';
 import type { ViewProps } from './common';
 
@@ -48,26 +48,30 @@ export function ExploreView({ pkg, sel, onDate, onRegion, onView }: ViewProps) {
         )}
       </header>
 
-      <NotMeasured />
-
       {!record || !sr ? (
-        <Note>{t.common.noDataRecord}</Note>
+        <>
+          <NotMeasured />
+          <Note>{t.common.noDataRecord}</Note>
+        </>
       ) : (
         <>
+          {/* the region's reading first, then what the indicator does not measure, as its caption */}
           <section className="hero" aria-labelledby="ex-hero">
             <p id="ex-hero" className="hero-label">
               <Labeled text={glossary.regionMean.plain} tip="regionMean" />
             </p>
             <p className="hero-row">
               <span className="hero-chip" style={{ background: meanCls?.color ?? legend.no_data_color }} aria-hidden="true" />
-              <span className="hero-value num">{fmtNum(record.mean) ?? t.common.noData}</span>
+              <span className="hero-value">{fmtNum(record.mean) ?? t.common.noData}</span>
               <span className="hero-class">{meanCls ? classLabel(meanCls, classNames, locale) : t.common.noData}</span>
             </p>
-            <p className="fineprint">{t.stats.meanNote}</p>
+            <MeanNote />
           </section>
+          <NotMeasured />
 
           <Section title={t.dashboard.moreFigures} id="ex-figures">
             <KV
+              numeric
               rows={[
                 [t.stats.shareLe1, <span className="num">{fmtPct(record.share_le_minus1, 0) ?? t.common.noData}</span>, 'shareDry'],
                 [t.stats.shareLe2, <span className="num">{fmtPct(record.share_le_minus2, 0) ?? t.common.noData}</span>, 'shareExtreme'],

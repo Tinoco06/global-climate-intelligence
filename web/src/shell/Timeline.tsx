@@ -53,6 +53,144 @@ const FORECAST_SLOTS = 9;
 const GAP_SLOTS = 1;
 
 /**
+ * Strip geometry, px. `top` is the month-label lane; `below` holds the playhead caret and the peak marker. The desktop
+ * strip is 58 px tall in all, the content height of the 76 px dock (shell.css --dock-h); compact, 44 px of a 58 px dock.
+ */
+const STRIP = {
+  wide: { top: 14, single: 32, multi: 14, below: 12 },
+  compact: { top: 12, single: 26, multi: 11, below: 6 },
+} as const;
+
+/**
+ * How the forecast window names itself, by its width in px: the word and the season inside it, the word alone inside
+ * it, or (too narrow to hold the word) the word in the month lane above its right end.
+ */
+type ForecastLabel = 'two' | 'one' | 'above';
+const forecastLabelFor = (width: number, compact: boolean): ForecastLabel =>
+  !compact && width >= 80 ? 'two' : width >= 72 ? 'one' : 'above';
+
+/** Room a month name needs, px: its 3 px inset, the widest short name at 10.5 px, and a little air before the next. */
+const MONTH_NAME_PX = 27;
+const MONTH_STEPS = [1, 2, 3, 6] as const;
+
+/** Playback speed: a radio group, arrow keys move the choice and the focus together. */
+function SpeedSwitch({ speed, onSpeed }: { speed: PlaybackSpeed; onSpeed: (s: PlaybackSpeed) => void }) {
+  const { t } = useI18n();
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const i = PLAYBACK_SPEEDS.indexOf(speed);
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (step === 0) return;
+    e.preventDefault();
+    const n = (i + step + PLAYBACK_SPEEDS.length) % PLAYBACK_SPEEDS.length;
+    const v = PLAYBACK_SPEEDS[n];
+    if (v === undefined) return;
+    onSpeed(v);
+    refs.current[n]?.focus();
+  };
+  return (
+    <div className="timeline-speed" role="radiogroup" aria-label={t.timeline.speed}>
+      {PLAYBACK_SPEEDS.map((s, i) => (
+        <button
+          key={s}
+          ref={(el) => {
+            refs.current[i] = el;
+          }}
+          type="button"
+          role="radio"
+          aria-checked={speed === s}
+          tabIndex={speed === s ? 0 : -1}
+          className="timeline-speed-opt num"
+          onClick={() => onSpeed(s)}
+          onKeyDown={onKey}
+        >
+          {s}×
+        </button>
+      ))}
+    </div>
+  );
+}
+
+interface ControlsProps {
+  selected: string;
+  /** what the selected date is: the latest with data, an observed date, the common period, a forecast window */
+  note: string;
+  canPlay: boolean;
+  playing: boolean;
+  onPlaying: (p: boolean) => void;
+  speed: PlaybackSpeed;
+  onSpeed: (s: PlaybackSpeed) => void;
+  /** the outlook draws a forecast window that is never played: no speed to choose */
+  forecast: boolean;
+  compact: boolean;
+}
+
+/** Play or pause, the selected date and what it is, and the speed. */
+function TimelineControls(c: ControlsProps) {
+  const { t, locale } = useI18n();
+  const withSpeed = !c.compact && !c.forecast;
+  return (
+    <div className={`timeline-controls${withSpeed ? '' : ' no-speed'}`}>
+      <button
+        type="button"
+        className="timeline-play"
+        onClick={() => c.onPlaying(!c.playing)}
+        disabled={!c.canPlay}
+        aria-label={c.playing ? t.timeline.pause : t.timeline.play}
+        title={c.playing ? t.timeline.pause : t.timeline.play}
+      >
+        <Icon name={c.playing ? 'pause' : 'play'} />
+      </button>
+      <p className="timeline-date num" aria-live="polite">
+        {c.selected ? formatDateLong(c.selected, locale) : t.common.noData}
+      </p>
+      <p className="timeline-note">{c.note}</p>
+      {withSpeed && <SpeedSwitch speed={c.speed} onSpeed={c.onSpeed} />}
+    </div>
+  );
+}
+
+interface WindowProps {
+  x: number;
+  width: number;
+  top: number;
+  bottom: number;
+  compact: boolean;
+  fit: ForecastLabel;
+  word: string;
+  forecast: { label: string; short: string };
+}
+
+/** The outlook's validity window after the observed year: dashed, in the forecast colour, and named as a forecast. */
+function ForecastWindow({ x, width, top, bottom, compact, fit, word, forecast }: WindowProps) {
+  const mid = top + (bottom - top) / 2;
+  return (
+    <g className="timeline-forecast">
+      <title>{forecast.label}</title>
+      <rect x={x + 1} y={top - 1} width={Math.max(0, width - 2)} height={bottom - top + 2} rx={4} />
+      {fit === 'two' && (
+        <text x={x + 7} y={mid - 2} className="timeline-forecast-label">
+          <tspan>{word}</tspan>
+          <tspan x={x + 7} dy={13} className="timeline-forecast-season">
+            {forecast.short}
+          </tspan>
+        </text>
+      )}
+      {fit === 'one' && (
+        <text x={x + 5} y={mid + 4} className="timeline-forecast-label">
+          {word}
+        </text>
+      )}
+      {fit === 'above' && (
+        <text x={x + width} y={top - (compact ? 3 : 5)} textAnchor="end" className="timeline-forecast-label">
+          {word}
+        </text>
+      )}
+    </g>
+  );
+}
+
+/**
  * The timeline is data: every column is one 10-day observation, split into the share of the territory in each
  * drought class (dry on top, wet below, no data at the bottom). Dates a source lacks are hatched and cannot be
  * selected; playback and scrubbing visit only available dates and never interpolate between them.
@@ -71,12 +209,18 @@ export function Timeline(p: Props) {
   const plotW = Math.max(0, width - gutter);
   const slotW = total > 0 ? plotW / total : 0;
   const gap = slotW > 12 ? 2 : 1;
-  const top = p.compact ? 12 : 16;
-  const stripeH = p.compact ? (multi ? 13 : 26) : multi ? 21 : 42;
+  const strip = p.compact ? STRIP.compact : STRIP.wide;
+  const top = strip.top;
+  const stripeH = multi ? strip.multi : strip.single;
   const rowGap = multi ? 3 : 0;
   const stripesBottom = top + p.rows.length * stripeH + (p.rows.length - 1) * rowGap;
-  const height = stripesBottom + (p.compact ? 6 : 14);
+  const height = stripesBottom + strip.below;
   const xOf = (slot: number) => gutter + slot * slotW;
+  const fit = forecastLabelFor(FORECAST_SLOTS * slotW, p.compact);
+  // a month is three dekads; a narrow strip names every second, third or sixth month so no name runs into the next.
+  // The last two names give way to a forecast word set in the month lane.
+  const monthStep = MONTH_STEPS.find((k) => k >= (p.compact ? 2 : 1) && slotW * 3 * k >= MONTH_NAME_PX) ?? 12;
+  const namesMonth = (m: number) => m % monthStep === 0 && !(p.forecast && fit === 'above' && m >= 10);
   const available = new Set(p.dates);
   const selectedSlot = dekadSlot(p.selected);
   const idx = p.dates.indexOf(p.selected);
@@ -133,52 +277,17 @@ export function Timeline(p: Props) {
 
   return (
     <section className={`timeline${p.compact ? ' is-compact' : ''}`} aria-label={t.timeline.aria(p.year)} data-obstruct="bottom">
-      <div className="timeline-controls">
-        <button
-          type="button"
-          className="timeline-play"
-          onClick={() => p.onPlaying(!p.playing)}
-          disabled={p.dates.length < 2 || p.forecast !== null}
-          aria-label={p.playing ? t.timeline.pause : t.timeline.play}
-          title={p.playing ? t.timeline.pause : t.timeline.play}
-        >
-          <Icon name={p.playing ? 'pause' : 'play'} />
-        </button>
-        <div className="timeline-date">
-          <p className="timeline-date-main num" aria-live="polite">
-            {p.selected ? formatDateLong(p.selected, locale) : t.common.noData}
-          </p>
-          <p className="timeline-date-sub">
-            {p.note ?? (p.selected === last ? t.timeline.latest : t.timeline.observedSpan)}
-          </p>
-        </div>
-        {!p.compact && (
-          <div className="timeline-speed" role="radiogroup" aria-label={t.timeline.speed}>
-            {PLAYBACK_SPEEDS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={p.speed === s}
-                tabIndex={p.speed === s ? 0 : -1}
-                className="timeline-speed-opt num"
-                disabled={p.forecast !== null}
-                onClick={() => p.onSpeed(s)}
-                onKeyDown={(e) => {
-                  const i = PLAYBACK_SPEEDS.indexOf(p.speed);
-                  const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null;
-                  if (n === null) return;
-                  e.preventDefault();
-                  const v = PLAYBACK_SPEEDS[(n + PLAYBACK_SPEEDS.length) % PLAYBACK_SPEEDS.length];
-                  if (v !== undefined) p.onSpeed(v);
-                }}
-              >
-                {s}×
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <TimelineControls
+        selected={p.selected}
+        note={p.note ?? (p.selected === last ? t.timeline.latest : t.timeline.observedSpan)}
+        canPlay={p.dates.length >= 2 && p.forecast === null}
+        playing={p.playing}
+        onPlaying={p.onPlaying}
+        speed={p.speed}
+        onSpeed={p.onSpeed}
+        forecast={p.forecast !== null}
+        compact={p.compact}
+      />
 
       <div
         ref={wrapRef}
@@ -212,7 +321,7 @@ export function Timeline(p: Props) {
             {Array.from({ length: 12 }, (_, m) => (
               <g key={m}>
                 <line x1={xOf(m * 3)} x2={xOf(m * 3)} y1={top - (p.compact ? 3 : 5)} y2={stripesBottom} className="timeline-month-rule" />
-                {(!p.compact || m % 2 === 0) && (
+                {namesMonth(m) && (
                   <text x={xOf(m * 3) + 3} y={top - (p.compact ? 3 : 5)} className="timeline-month">
                     {monthShort(m, locale)}
                   </text>
@@ -282,28 +391,16 @@ export function Timeline(p: Props) {
               })}
 
             {p.forecast && (
-              <g className="timeline-forecast">
-                <title>{p.forecast.label}</title>
-                <rect
-                  x={xOf(slots.length + GAP_SLOTS) + 1}
-                  y={top - 1}
-                  width={FORECAST_SLOTS * slotW - 2}
-                  height={stripesBottom - top + 2}
-                  rx={4}
-                />
-                {p.compact ? (
-                  <text x={xOf(slots.length + GAP_SLOTS) + 5} y={top + (stripesBottom - top) / 2 + 4} className="timeline-forecast-label">
-                    {t.situation.forecast}
-                  </text>
-                ) : (
-                  <text x={xOf(slots.length + GAP_SLOTS) + 7} y={top + (stripesBottom - top) / 2 - 2} className="timeline-forecast-label">
-                    <tspan>{t.situation.forecast}</tspan>
-                    <tspan x={xOf(slots.length + GAP_SLOTS) + 7} dy={13} className="timeline-forecast-season">
-                      {p.forecast.short}
-                    </tspan>
-                  </text>
-                )}
-              </g>
+              <ForecastWindow
+                x={xOf(slots.length + GAP_SLOTS)}
+                width={FORECAST_SLOTS * slotW}
+                top={top}
+                bottom={stripesBottom}
+                compact={p.compact}
+                fit={fit}
+                word={t.situation.forecast}
+                forecast={p.forecast}
+              />
             )}
           </svg>
         )}

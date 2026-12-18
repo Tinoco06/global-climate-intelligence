@@ -25,12 +25,30 @@ export function CoarseWarning() {
   );
 }
 
-/** A plain label followed by its InfoTip. */
+/**
+ * A plain label followed by its InfoTip. The InfoTip stays on the line of the label's last word: a lone "?"
+ * wrapped onto a line of its own reads as a stray mark. `.labeled` is a flex container, so a string label is
+ * kept in one inner span: one flex item, inside which the text wraps normally and the last word holds the tip.
+ */
 export function Labeled({ text, tip, vars }: { text: ReactNode; tip: GlossaryId; vars?: Record<string, string> }) {
+  if (typeof text !== 'string') {
+    return (
+      <span className="labeled">
+        {text}
+        <InfoTip id={tip} vars={vars} />
+      </span>
+    );
+  }
+  const cut = text.trimEnd().lastIndexOf(' ') + 1;
   return (
     <span className="labeled">
-      {text}
-      <InfoTip id={tip} vars={vars} />
+      <span>
+        {text.slice(0, cut)}
+        <span className="nowrap">
+          {text.slice(cut).trimEnd()}
+          <InfoTip id={tip} vars={vars} />
+        </span>
+      </span>
     </span>
   );
 }
@@ -112,17 +130,29 @@ export function NotMeasured() {
   return <p className="notmeasured">{notMeasured}</p>;
 }
 
+/**
+ * What the regional average is and what it hides. A secondary explanation, so it waits behind a disclosure;
+ * the same caveat is in the InfoTip of the average's label.
+ */
+export function MeanNote() {
+  const t = useT();
+  return (
+    <details className="disclosure">
+      <summary>{t.common.meanSummary}</summary>
+      <p className="fineprint">{t.stats.meanNote}</p>
+    </details>
+  );
+}
+
 export type KVRow = readonly [label: string, value: ReactNode, tip?: GlossaryId];
 
-export function KV({ rows }: { rows: readonly KVRow[] }) {
+/** Label and value pairs. `numeric`: key figures, set in a right-aligned column of tabular numerals. */
+export function KV({ rows, numeric = false }: { rows: readonly KVRow[]; numeric?: boolean }) {
   return (
-    <dl className="kv">
+    <dl className={numeric ? 'kv kv-num' : 'kv'}>
       {rows.map(([k, v, tip]) => (
         <div key={k}>
-          <dt>
-            {k}
-            {tip && <InfoTip id={tip} />}
-          </dt>
+          <dt>{tip ? <Labeled text={k} tip={tip} /> : k}</dt>
           <dd>{v}</dd>
         </div>
       ))}

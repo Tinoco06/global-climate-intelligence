@@ -1,8 +1,10 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import type { ViewId } from '../state';
 import { VIEW_IDS } from '../state';
 import { Icon, type IconName } from '../components/Icon';
+import { useReducedMotion } from '../hooks/useMediaQuery';
 import { useT } from '../i18n';
+import { revealInline } from './reveal';
 
 const ICONS: Record<ViewId, IconName> = {
   explore: 'explore',
@@ -24,6 +26,17 @@ interface Props {
 export function Nav({ view, onView, orientation }: Props) {
   const t = useT();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const listRef = useRef<HTMLUListElement>(null);
+  const reduced = useReducedMotion();
+  const revealed = useRef(false);
+  // on a phone the sections scroll sideways: on first render and whenever the section changes, the current one is
+  // brought into view, sideways only; at once on first render and with reduced motion, otherwise with a short glide
+  useEffect(() => {
+    const list = listRef.current;
+    if (orientation !== 'horizontal' || !list) return;
+    revealInline(list, VIEW_IDS.indexOf(view), revealed.current && !reduced ? 'smooth' : 'auto');
+    revealed.current = true;
+  }, [view, orientation, reduced]);
   const onKey = (e: KeyboardEvent<HTMLUListElement>) => {
     const i = VIEW_IDS.indexOf(view);
     const prev = orientation === 'vertical' ? 'ArrowUp' : 'ArrowLeft';
@@ -47,7 +60,7 @@ export function Nav({ view, onView, orientation }: Props) {
       aria-label={t.tabs.aria}
       data-obstruct={orientation === 'vertical' ? 'left' : undefined}
     >
-      <ul className="nav-list" onKeyDown={onKey}>
+      <ul ref={listRef} className="nav-list" onKeyDown={onKey}>
         {VIEW_IDS.map((v, i) => (
           <li key={v} className={v === 'sources' ? 'nav-sep' : undefined}>
             <button

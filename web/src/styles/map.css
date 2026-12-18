@@ -1,4 +1,21 @@
-/* Map stage and everything drawn over it: department names, tooltip, pinned cell, tools, compare slider, legends. */
+/* Map stage and what is drawn straight on it: department names, the map tools and their popovers, the compare slider,
+   the glossary popovers. The legends live in map-legend.css; the tooltip and the pinned cell in map-tip.css. */
+
+/* colours of an area without data, as the map draws them (map/palette.ts) */
+:root,
+:root[data-theme='dark'] {
+  --nodata-ground: #1c2732;
+  --nodata-line: #5d6e7e;
+  --fallback-land: #1a2530;
+  --fallback-hatch: #5d6e7e;
+}
+
+:root[data-theme='light'] {
+  --nodata-ground: #e3e9ed;
+  --nodata-line: #94a3af;
+  --fallback-land: #e6ebee;
+  --fallback-hatch: #94a3af;
+}
 
 /* two classes: maplibre-gl.css loads later and sets .maplibregl-map { position: relative } */
 .mapstage,
@@ -16,9 +33,15 @@
   outline-offset: -2px;
 }
 
-/* ---------------------------------------------------------------- department names */
+/* ---------------------------------------------------------------- names over the map
+   Text set straight on the map, without pills: dark or light ink, chosen from the colour drawn under each name, over a
+   thin halo of the opposite tone. Names let the pointer through to the map; the keyboard still reaches the departments. */
 
-.dlabels {
+.mlabels {
+  --ink-dark: #0b141c;
+  --ink-light: #f3f7fa;
+  --halo-dark: rgba(6, 11, 17, 0.58);
+  --halo-light: rgba(255, 255, 255, 0.66);
   position: absolute;
   inset: 0;
   z-index: var(--z-labels);
@@ -26,218 +49,91 @@
   pointer-events: none;
 }
 
-.dlabel {
+.dlabel,
+.plabel {
   position: absolute;
   left: 0;
   top: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px 2px 6px;
-  border: 1px solid var(--c-line-2);
-  border-radius: var(--r-pill);
-  background: color-mix(in srgb, var(--c-surface) 80%, transparent);
-  color: var(--c-ink);
-  font-size: var(--fs-0);
-  font-weight: var(--fw-semibold);
-  line-height: 1.35;
-  white-space: nowrap;
-  pointer-events: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font);
+  text-align: center;
+  white-space: pre;
+  pointer-events: none;
   transition:
-    opacity var(--dur-2) var(--ease-out),
-    border-color var(--dur-2) var(--ease-out),
-    background var(--dur-2) var(--ease-out);
+    opacity var(--dur-3) var(--ease-out),
+    color var(--dur-3) var(--ease-out);
+  will-change: transform;
 }
 
-.dlabel[data-hidden] {
-  opacity: 0;
-  pointer-events: none;
+.dlabel {
+  color: var(--ink-light);
+  font-size: 10.5px;
+  font-weight: var(--fw-semibold);
+  line-height: 1.1;
+  letter-spacing: 0.012em;
+  text-shadow:
+    0 0 1px var(--halo-dark),
+    0 0 3px var(--halo-dark);
 }
 
-.dlabel:hover,
-.dlabel.is-hover {
-  border-color: var(--c-line-3);
-  background: var(--c-glass-solid);
+.dlabel[data-ink='dark'] {
+  color: var(--ink-dark);
+  text-shadow:
+    0 0 1px var(--halo-light),
+    0 0 3px var(--halo-light);
 }
 
+.mlabels[data-near] .dlabel {
+  font-size: 12px;
+}
+
+/* a department in focus: the other names step back, as the map veils their data */
+.mlabels[data-focus] .dlabel:not(.is-selected, .is-hover, [data-hidden]) {
+  opacity: 0.6;
+}
+
+.dlabel.is-hover,
 .dlabel.is-selected {
-  border-color: var(--c-accent);
-  background: var(--c-glass-solid);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-accent) 18%, transparent);
+  font-weight: var(--fw-bold);
 }
 
-.dlabel-dot {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.28);
+.dlabel:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 
-/* ---------------------------------------------------------------- pointer tooltip */
-
-.maptip {
-  position: absolute;
-  left: 0;
-  top: 0;
-  z-index: var(--z-popover);
-  display: grid;
-  gap: 6px;
-  width: 300px;
-  padding: 10px 12px;
-  border: 1px solid var(--c-line-2);
-  border-radius: var(--r-3);
-  background: var(--c-glass-solid);
-  pointer-events: none;
-}
-
-.maptip-place {
-  font-size: var(--fs-3);
-  font-weight: var(--fw-semibold);
+.plabel {
+  color: var(--c-ink-3);
+  font-size: 10px;
+  font-weight: var(--fw-medium);
   line-height: 1.2;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
 }
 
-.maptip-main,
-.maptip-cell {
-  display: grid;
-  gap: 2px;
+.plabel-sea {
+  color: color-mix(in srgb, var(--c-ink-3) 70%, #5f93bd);
+  font-style: italic;
+  font-weight: var(--fw-regular);
+  letter-spacing: 0.16em;
 }
 
-.maptip-cell {
-  padding-top: 6px;
-  border-top: 1px solid var(--c-line);
+.dlabel[data-hidden],
+.mlabels .plabel[data-hidden] {
+  opacity: 0;
 }
 
-.maptip-label {
-  color: var(--c-ink-3);
-  font-size: var(--fs-00);
-  font-weight: var(--fw-semibold);
+/* an area without data: hatched, like on the map, never a colour of the scale */
+.swatch.swatch-nodata {
+  background: repeating-linear-gradient(45deg, var(--nodata-ground) 0 2px, var(--nodata-line) 2px 3.5px);
 }
 
-.maptip-value {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.maptip-value .swatch {
-  align-self: center;
-}
-
-.maptip-num {
-  font-size: var(--fs-4);
-  font-weight: var(--fw-semibold);
-}
-
-.maptip-class,
-.maptip-line {
-  color: var(--c-ink-2);
-  font-size: var(--fs-1);
-  line-height: 1.35;
-}
-
-.maptip-meta {
-  color: var(--c-ink-3);
-  font-size: var(--fs-0);
-  line-height: 1.35;
-}
-
-.maptip-hint {
-  color: var(--c-accent);
-  font-size: var(--fs-00);
-  font-weight: var(--fw-semibold);
-}
-
-.maptip-chip {
-  justify-self: start;
-}
-
-/* ---------------------------------------------------------------- pinned cell */
-
-.pinned {
-  position: absolute;
-  left: var(--inset-l);
-  bottom: var(--inset-b);
-  z-index: var(--z-overlay);
-  display: grid;
-  gap: 6px;
-  width: 248px;
-  padding: 10px 12px;
-  border: 1px solid var(--c-accent-line);
-  border-radius: var(--r-3);
-  animation: rise-in var(--dur-3) var(--ease-out);
-}
-
-.pinned-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.pinned-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--c-accent);
-  font-size: var(--fs-0);
-  font-weight: var(--fw-semibold);
-}
-
-.pinned-close {
-  width: 26px;
-  height: 26px;
-}
-
-.pinned-value {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pinned-value .swatch {
-  align-self: center;
-}
-
-.pinned-num {
-  font-size: var(--fs-5);
-  font-weight: var(--fw-semibold);
-}
-
-.pinned-class {
-  color: var(--c-ink-2);
-  font-size: var(--fs-1);
-}
-
-.pinned-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.pinned-grid dt {
-  color: var(--c-ink-3);
-  font-size: var(--fs-00);
-}
-
-.pinned-grid dd {
-  font-size: var(--fs-1);
-}
-
-.pinned-meta {
-  color: var(--c-ink-3);
-  font-size: var(--fs-00);
-}
-
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-/* ---------------------------------------------------------------- map tools */
+/* ---------------------------------------------------------------- map tools
+   Three glass groups at the right edge: find a place, move the camera, choose how the map is drawn. */
 
 .maptools {
   position: absolute;
@@ -250,58 +146,198 @@
 }
 
 .maptools-group {
+  position: relative;
   display: grid;
+  gap: 2px;
   padding: 3px;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--glass-line, var(--c-line));
   border-radius: var(--r-3);
 }
 
-.layerpop {
+/* concentric with the group (10 px outside, 3 px of padding); a press sinks the button a little */
+.maptools-group > .icon-btn {
+  border-radius: 7px;
+  transition:
+    background var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out),
+    scale var(--dur-1) var(--ease-out);
+}
+
+.maptools-group > .icon-btn:active:not(:disabled) {
+  scale: 0.92;
+}
+
+.maptools-group > .icon-btn:focus-visible {
+  outline-offset: 0;
+  border-radius: 7px;
+}
+
+/* fingers get 40 px targets */
+@media (pointer: coarse) {
+  .maptools-group > .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+/* ---------------------------------------------------------------- popovers of the map tools
+   Shown in the top layer (popover API), so the legend, the readout and the panel never cover them, and placed by
+   script to the left of their group (useToolPopover). Without the API they open in place, to the left of the group. */
+
+.mappop {
   position: absolute;
-  right: calc(100% + 8px);
+  right: calc(100% + var(--s-2));
   top: 0;
   display: grid;
-  gap: var(--s-3);
-  width: 260px;
-  padding: var(--s-3) var(--s-4);
-  border: 1px solid var(--c-line-2);
+  max-height: calc(100dvh - var(--s-4));
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--glass-line, var(--c-line-2));
   border-radius: var(--r-3);
-  background: var(--c-glass-solid);
-  animation: fade-in var(--dur-2) var(--ease-out);
+  color: var(--c-ink);
+  transform-origin: 100% 0;
+  animation: mappop-in var(--dur-3) var(--ease-out);
+}
+
+.mappop:popover-open {
+  position: fixed;
+  inset: auto;
+}
+
+@keyframes mappop-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 4px 0;
+  }
+}
+
+.layerpop {
+  gap: var(--s-3);
+  width: 272px;
+  padding: var(--s-3) var(--s-4) var(--s-4);
 }
 
 .layerpop-title {
   font-size: var(--fs-2);
   font-weight: var(--fw-semibold);
+  line-height: 1.25;
 }
 
 .layerpop-range {
   display: grid;
-  gap: 4px;
+  gap: 6px;
   font-size: var(--fs-1);
 }
 
 .layerpop-row {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
+}
+
+/* a choice inside the popover fills its width in equal halves, like the rows above it */
+.layerpop .seg-opt {
+  flex: 1;
+  align-items: center;
+}
+
+/* whole rows answer the pointer: 30 px tall, the box and its words */
+.layerpop-checks {
+  display: grid;
+  gap: 2px;
+  margin: 0 -6px;
 }
 
 .layerpop-check {
   display: flex;
   align-items: center;
-  gap: var(--s-2);
+  gap: 10px;
+  min-height: 30px;
+  padding: 0 6px;
+  border-radius: var(--r-1);
+  color: var(--c-ink-2);
   font-size: var(--fs-1);
   cursor: pointer;
+  transition:
+    background var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out);
+}
+
+.layerpop-check:hover,
+.layerpop-check:has(input:checked) {
+  color: var(--c-ink);
+}
+
+.layerpop-check:hover {
+  background: var(--c-accent-soft);
 }
 
 .layerpop-check input {
+  flex: none;
   width: 16px;
   height: 16px;
   margin: 0;
   accent-color: var(--c-accent);
 }
 
+.layerpop-notes {
+  display: grid;
+  gap: 6px;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--glass-line, var(--c-line));
+}
+
 .layerpop-note {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.45;
+}
+
+.mapsearch {
+  gap: 6px;
+  width: 288px;
+  padding: var(--s-2);
+}
+
+.mapsearch-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--c-raised) 70%, transparent);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-2);
+}
+
+.mapsearch-input::placeholder {
+  color: var(--c-ink-3);
+  opacity: 1;
+}
+
+.mapsearch-input:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -1px;
+  border-radius: var(--r-2);
+}
+
+.mapsearch-list {
+  display: grid;
+  max-height: 248px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mapsearch-list:empty {
+  display: none;
+}
+
+.mapsearch-note {
+  padding: 0 4px 2px;
   color: var(--c-ink-3);
   font-size: var(--fs-00);
   line-height: 1.45;
@@ -316,20 +352,14 @@
   pointer-events: none;
 }
 
-.swipe-map {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
 .swipe-line {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 2px;
-  margin-left: -1px;
+  width: 1.5px;
+  margin-left: -0.75px;
   background: var(--c-ink);
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--c-void) 45%, transparent);
 }
 
 .swipe-tags {
@@ -342,9 +372,8 @@
   position: absolute;
   top: 0;
   padding: 3px 9px;
-  border: 1px solid var(--c-line-2);
+  border: 1px solid var(--glass-line, var(--c-line-2));
   border-radius: var(--r-pill);
-  background: var(--c-glass-solid);
   color: var(--c-ink);
   font-size: var(--fs-0);
   font-weight: var(--fw-semibold);
@@ -369,12 +398,14 @@
   margin: -20px 0 0 -20px;
   border: 2px solid var(--c-ink);
   border-radius: 50%;
-  background: var(--c-glass-solid);
   color: var(--c-ink);
   cursor: ew-resize;
   pointer-events: auto;
   touch-action: none;
   box-shadow: var(--shadow-1);
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out);
 }
 
 .swipe-handle:hover {
@@ -382,172 +413,10 @@
   color: var(--c-accent);
 }
 
-/* ---------------------------------------------------------------- legends */
-
-.legend {
-  display: grid;
-  gap: var(--s-2);
-  width: 272px;
-  padding: var(--s-3) var(--s-4);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-4);
-}
-
-.legend-head {
-  display: grid;
-  gap: 1px;
-}
-
-.legend-title {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--fs-1);
-  font-weight: var(--fw-semibold);
-}
-
-.legend-unit {
-  color: var(--c-ink-3);
-  font-size: var(--fs-00);
-}
-
-.legend-bar {
-  display: flex;
-  gap: 2px;
-  height: 12px;
-}
-
-.legend-seg {
-  flex: 1;
-  border-radius: 2px;
-  cursor: default;
-  transition: transform var(--dur-2) var(--ease-out);
-}
-
-.legend-seg:first-child {
-  border-radius: 4px 2px 2px 4px;
-}
-
-.legend-seg:last-child {
-  border-radius: 2px 4px 4px 2px;
-}
-
-.legend-seg.on {
-  transform: scaleY(1.45);
-  box-shadow: 0 0 0 1.5px var(--c-ink);
-}
-
-.legend-ticks {
-  position: relative;
-  height: 13px;
-}
-
-.legend-tick {
-  position: absolute;
-  top: 0;
-  transform: translateX(-50%);
-  color: var(--c-ink-3);
-  font-size: 10px;
-  line-height: 1.2;
-}
-
-.legend-groups {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: var(--s-2);
-  white-space: nowrap;
-  color: var(--c-ink-2);
-  font-size: var(--fs-00);
-  font-weight: var(--fw-semibold);
-}
-
-.legend-groups > span:nth-child(2) {
-  text-align: center;
-}
-
-.legend-groups > span:last-child {
-  text-align: right;
-}
-
-.legend-readout {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 18px;
-  font-size: var(--fs-0);
-}
-
-.legend-foot {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px var(--s-3);
-  font-size: var(--fs-0);
-  color: var(--c-ink-2);
-}
-
-.legend-nodata {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-}
-
-.legend-more {
-  display: grid;
-  gap: 6px;
-}
-
-.legend-more[open] {
-  flex-basis: 100%;
-}
-
-.legend-list {
-  display: grid;
-  gap: 4px;
-}
-
-.legend-list > li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.legend-fine {
-  color: var(--c-ink-3);
-  font-size: var(--fs-00);
-  line-height: 1.4;
-}
-
-.legend-ol {
-  border-color: var(--c-forecast-line);
-}
-
-.legend-grid {
-  border-collapse: separate;
-  border-spacing: 3px 3px;
-  font-size: var(--fs-00);
-}
-
-.legend-grid th {
-  color: var(--c-ink-2);
-  font-weight: var(--fw-semibold);
-  text-align: left;
-  padding-right: 6px;
-}
-
-.legend-grid thead th {
-  color: var(--c-ink-3);
-  text-align: center;
-}
-
-.legend-chip {
-  display: block;
-  width: 34px;
-  height: 14px;
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.15);
+/* the ring keeps the handle round */
+.swipe-handle:focus-visible {
+  outline-offset: 3px;
+  border-radius: 50%;
 }
 
 /* ---------------------------------------------------------------- glossary popovers */
@@ -560,6 +429,7 @@
 }
 
 .infotip-btn {
+  position: relative;
   display: inline-grid;
   place-items: center;
   width: 17px;
@@ -570,13 +440,14 @@
   border-radius: 50%;
   background: transparent;
   color: var(--c-ink-3);
-  font-size: 10.5px;
+  font-size: var(--fs-00);
   font-weight: var(--fw-bold);
   line-height: 1;
   vertical-align: 1px;
   transition:
     color var(--dur-2) var(--ease-out),
-    border-color var(--dur-2) var(--ease-out);
+    border-color var(--dur-2) var(--ease-out),
+    background var(--dur-2) var(--ease-out);
 }
 
 .labeled > .infotip-btn {
@@ -586,19 +457,20 @@
 .infotip-btn:hover,
 .infotip-btn.on {
   border-color: var(--c-accent);
-  color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-ink);
 }
 
+.infotip-btn:focus-visible {
+  border-radius: 50%;
+}
+
+/* a 33 px hit area around the small mark */
 .infotip-btn::after {
-  /* a 32px hit area around the small mark */
   content: '';
   position: absolute;
-  width: 32px;
-  height: 32px;
-}
-
-.infotip-btn {
-  position: relative;
+  inset: -8px;
+  border-radius: 50%;
 }
 
 .infotip-pop {
@@ -608,15 +480,15 @@
   gap: var(--s-2);
   max-height: min(70vh, 520px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--s-3) var(--s-4) var(--s-4);
-  border: 1px solid var(--c-line-2);
+  border: 1px solid var(--glass-line, var(--c-line-2));
   border-radius: var(--r-3);
-  background: var(--c-glass-solid);
   color: var(--c-ink);
   font-size: var(--fs-1);
+  font-weight: var(--fw-regular);
   line-height: 1.45;
   text-align: left;
-  font-weight: var(--fw-regular);
   animation: fade-in var(--dur-2) var(--ease-out);
 }
 
@@ -625,26 +497,31 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--s-2);
+  margin-right: -6px;
 }
 
 .infotip-title {
   padding-top: 4px;
   font-size: var(--fs-2);
   font-weight: var(--fw-semibold);
+  line-height: 1.3;
+  text-wrap: balance;
 }
 
 .infotip-close {
+  flex: none;
   width: 28px;
   height: 28px;
 }
 
 .infotip-part {
   display: grid;
-  gap: 1px;
+  gap: 2px;
+  text-wrap: pretty;
 }
 
 .infotip-h {
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   font-size: var(--fs-00);
   font-weight: var(--fw-semibold);
 }
@@ -654,43 +531,63 @@
   font-size: var(--fs-0);
 }
 
+/* ---------------------------------------------------------------- without WebGL: departments in SVG */
+
+.mapfallback {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--s-3);
+  padding: calc(var(--inset-t) + var(--s-2)) var(--inset-r) var(--inset-b) var(--inset-l);
+  background: var(--c-void);
+}
+
+.mapfallback-note {
+  max-width: 62ch;
+  padding: 8px 12px;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-3);
+  background: var(--c-glass-solid);
+  color: var(--c-ink-2);
+  font-size: var(--fs-1);
+  line-height: 1.45;
+}
+
+.mapfallback-source {
+  color: var(--c-ink-3);
+}
+
+.mapfallback-map {
+  width: min(100%, 760px);
+  max-height: 72%;
+}
+
+.mapfallback-dept {
+  stroke: var(--c-void);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  cursor: pointer;
+  transition: opacity var(--dur-2) var(--ease-out);
+}
+
+.mapfallback-dept:hover {
+  opacity: 0.82;
+}
+
+.mapfallback-dept[data-selected] {
+  stroke: var(--c-ink);
+  stroke-width: 2;
+}
+
+.mapfallback-dept:focus-visible {
+  outline: none;
+  stroke: var(--c-accent);
+  stroke-width: 2.5;
+}
+
 /* ---------------------------------------------------------------- compact */
 
 @media (max-width: 1023px) {
-  .legend {
-    width: 220px;
-    padding: 8px 10px;
-    gap: 4px;
-  }
-
-  .legend:not(.legend-ol) .legend-head,
-  .legend:not(.legend-ol) .legend-foot,
-  .legend-readout {
-    display: none;
-  }
-
-  .legend-ol .legend-unit,
-  .legend-ol .legend-foot {
-    display: none;
-  }
-
-  .legend-chip {
-    width: 26px;
-    height: 10px;
-  }
-
-  .maptools {
-    top: calc(var(--inset-t) + 64px);
-  }
-
-  .maptip {
-    width: 240px;
-  }
-
-  .pinned {
-    left: var(--edge);
-  }
-
   .swipe-tag {
     font-size: var(--fs-00);
   }
