@@ -170,6 +170,23 @@
   stroke-width: 3.5;
 }
 
+/* the pointer over the brand fans the isohyets out a little; they spring back when it leaves (ADR-0022 §4) */
+.gci-mark--bar .gci-arc {
+  transition: transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.brand:hover .gci-mark--bar .gci-arc--outer {
+  transform: rotate(24deg);
+}
+
+.brand:hover .gci-mark--bar .gci-arc--mid {
+  transform: rotate(-18deg);
+}
+
+.brand:hover .gci-mark--bar .gci-arc--inner {
+  transform: rotate(12deg);
+}
+
 /* alive for the first seconds only (ADR-0022 §3); two dot beats end close to rest, so the stop does not jump */
 .gci-mark--bar[data-state='alive'] .gci-flow {
   animation: gci-flow 2.8s linear infinite;
