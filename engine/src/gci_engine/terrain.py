@@ -1,14 +1,16 @@
 """Offline terrain for the web map: elevation tiles around Honduras. Geographic context, never climate data.
 
-    python -m gci_engine.terrain plan | fetch | build | publish | verify
+    python -m gci_engine.terrain plan | fetch | build | publish | verify | contours
 
 plan     HEAD of every tile -> data/original/terrain/plan.json
 fetch    files unchanged -> data/original/terrain/terrarium/, provenance in fetch_log.jsonl
 build    flat sea, light smoothing, whole metres -> data/processed/terrain/<terrain_id>/
 publish  latest build -> web/public/terrain/
-verify   SHA-256 of every published tile against index.json
+verify   SHA-256 of every published tile, and of the contour lines if any, against index.json
+contours lines every 250 m from the published tiles -> web/public/terrain/contours.json; run again after publish
 
-The source, its allow-list and the download are in terrain_source.py; the PNG codec is in terrain_png.py.
+The source, its allow-list and the download are in terrain_source.py; the PNG codec is in terrain_png.py; the
+contour lines are in terrain_contours.py and contours.py.
 """
 from __future__ import annotations
 
@@ -37,6 +39,7 @@ ORIGINAL_DIR = config.ORIGINAL_DIR / "terrain"
 PROCESSED_DIR = config.PROCESSED_DIR / "terrain"
 WEB_TERRAIN_DIR = config.REPO_ROOT / "web" / "public" / "terrain"
 TEMPORARY = re.compile(r"terrain-(staging|previous)-[0-9a-f]{8}\.tmp")  # folders that publish makes beside it
+CONTOURS_FILE = re.compile(r"[a-z0-9][a-z0-9_-]*\.json")  # contour lines: a plain JSON file beside index.json
 
 SCHEMA_VERSION = "1.0.0"
 TILE_SIZE = 256
@@ -257,8 +260,23 @@ def _files(root: Path) -> set[str]:
     return {p.relative_to(root).as_posix() for p in _tree(root)[1]}
 
 
+def _contours_entry(index: dict) -> dict | None:
+    """The optional entry of the contour lines (terrain_contours.py). It must name a plain JSON file beside
+    index.json and give its size and SHA-256."""
+    if "contours" not in index:
+        return None
+    entry = index["contours"]
+    name = entry.get("file") if isinstance(entry, dict) else None
+    if (not isinstance(name, str) or not CONTOURS_FILE.fullmatch(name) or name == "index.json"
+            or type(entry.get("bytes")) is not int or entry["bytes"] < 0
+            or not isinstance(entry.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])):
+        raise GuardError(f"the contours entry of index.json does not name a plain JSON file with its size and "
+                         f"SHA-256: {name!r}")
+    return entry
+
+
 def verify(root: Path) -> dict:
-    """Recompute the SHA-256 of every tile against index.json.
+    """Recompute the SHA-256 of every tile, and of the contour lines if the index lists them, against index.json.
 
     Missing and unlisted files, links, an identifier that does not match the tiles and a source outside the
     allow-list are rejected too.
@@ -267,14 +285,17 @@ def verify(root: Path) -> dict:
     if "index.json" not in present:
         raise GuardError(f"missing index.json in {root}")
     index = read_json(root / "index.json")
-    listed = {f"{key}.png" for key in index["tiles"]}
-    if present - {"index.json"} != listed:
-        missing, extra = sorted(listed - present)[:5], sorted(present - {"index.json"} - listed)[:5]
+    listed = {f"{key}.png": meta for key, meta in index["tiles"].items()}
+    contours = _contours_entry(index)
+    if contours is not None:
+        listed[contours["file"]] = contours
+    if present - {"index.json"} != listed.keys():
+        missing, extra = sorted(listed.keys() - present)[:5], sorted(present - {"index.json"} - listed.keys())[:5]
         raise GuardError(f"files missing: {missing}; not listed: {extra}")
-    for key, meta in index["tiles"].items():
-        body = (root / f"{key}.png").read_bytes()
+    for name, meta in listed.items():
+        body = (root / name).read_bytes()
         if len(body) != meta["bytes"] or sha256_hex(body) != meta["sha256"]:
-            raise GuardError(f"checksum mismatch: {key}")
+            raise GuardError(f"checksum mismatch: {name.removesuffix('.png')}")
     if index["terrain_id"] != terrain_id(index["tiles"]):
         raise GuardError("terrain_id does not correspond to the tiles of the index")
     named = [s["id"] for s in index["sources"]]
@@ -443,6 +464,7 @@ def cmd_verify(a: argparse.Namespace) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from . import terrain_contours  # imported here, not at the top: that module builds on this one
     ap = argparse.ArgumentParser(prog="python -m gci_engine.terrain", description="Terrain tiles for the web map")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for fn in (cmd_plan, cmd_fetch, cmd_build, cmd_publish, cmd_verify):
@@ -450,6 +472,7 @@ def main(argv: list[str] | None = None) -> int:
         s.set_defaults(fn=fn)
         if fn is cmd_build:
             s.add_argument("--sea", choices=SEA_MODES, default=SEA_MODE)
+    terrain_contours.add_command(sub)
     a = ap.parse_args(argv)
     try:
         a.fn(a)
