@@ -4,7 +4,7 @@
 **Project:** Global Climate Intelligence (GCI)  
 **Last updated:** 2026-12-17
 
-GCI has two parts that communicate only through files: the **Climate Data Engine** (offline Python batch processing) and the **web application** (static React/TypeScript/MapLibre). Decisions: ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0012 to ADR-0016.
+GCI has two parts that communicate only through files: the **Climate Data Engine** (offline Python batch processing) and the **web application** (static React/TypeScript/MapLibre). Decisions: ADR-0003, ADR-0004, ADR-0005, ADR-0006, ADR-0012 to ADR-0016, ADR-0019 and ADR-0020.
 
 ```text
 Provider's public files (Copernicus GDO, HTTPS + Range)        Natural Earth (public domain)
@@ -67,7 +67,7 @@ data/        NOT in Git: original/, processed/, cache/
 | Area | Responsibility |
 |---|---|
 | `data/` | Load the manifest and verify SHA-256 of each file it reads (Web Crypto); typed access |
-| `map/` | MapLibre with a local style (background, cells, country, departments); no external sources, no glyphs |
+| `map/` | MapLibre with a local style and a WebGL 2 climate layer clipped to Honduras, smooth or native grid (ADR-0019); optional relief from local terrain tiles, each checked by SHA-256 (ADR-0020); no external sources, no glyphs |
 | `features/explorer` | Product selection, dekad selection, legend, cell layer, region statistics, class distribution, time series |
 | `features/territory` | Department view with Choluteca and Valle as the demonstration case; full-cell equivalents and coarse-resolution warnings |
 | `features/compare` | SPI-3 CHIRPS and SPI-3 ERA5 side by side on the common period; never combined |

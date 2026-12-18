@@ -8,7 +8,7 @@ Decisions approved by the project owner are recorded here, as required by `AGENT
 | [0002](ADR-0002-initial-products-and-comparison-policy.md) | Initial products, side-by-side comparison without combining, exclusions | Accepted; §3 superseded in part by 0011 | 2026-12-17 |
 | [0003](ADR-0003-offline-batch-engine-and-static-web-app.md) | Offline batch Python engine and static web app; no API server or database | Accepted | 2026-12-17 |
 | [0004](ADR-0004-frontend-technology.md) | Frontend: React, TypeScript, MapLibre GL JS | Accepted | 2026-12-17 |
-| [0005](ADR-0005-no-external-basemap.md) | No external basemap; local geometry and layers | Accepted | 2026-12-17 |
+| [0005](ADR-0005-no-external-basemap.md) | No external basemap; local geometry and layers | Accepted; amended by 0020 (local terrain) | 2026-12-17 |
 | [0006](ADR-0006-verbatim-extractions-and-data-separation.md) | Verbatim partial extractions; no complete NetCDF files; original/processed separation | Accepted | 2026-12-17 |
 | [0007](ADR-0007-natural-earth-boundary-for-honduras.md) | Natural Earth as the Honduras boundary (not an official national boundary) | Accepted | 2026-12-17 |
 | [0008](ADR-0008-soil-moisture-exclusion.md) | Exclusion of the soil-moisture anomaly product from the public product | Accepted | 2026-12-17 |
@@ -25,3 +25,6 @@ Changing or reversing a decision requires a new ADR that supersedes the old one;
 
 - [ADR-0017](ADR-0017-seasonal-outlook-sources.md): Seasonal outlook sources (IRI calibrated, NMME raw), shown separately.
 - [ADR-0018](ADR-0018-observatory-workspace-redesign.md): Observatory workspace redesign (map first, two themes, English beta) and neighbouring-country map context (schema 1.2).
+- [ADR-0019](ADR-0019-map-rendering-gpu-layer-and-palette.md): Map rendering: GPU climate layer, smooth and native views, palette G, motion; amends the map extent of ADR-0018 §11.
+- [ADR-0020](ADR-0020-terrain-from-public-domain-elevation.md): Terrain relief from public-domain elevation (SRTM, GMTED2010, ETOPO1), downloaded once and served locally; amends ADR-0005.
+- [ADR-0021](ADR-0021-glass-material-and-motion-choice.md): Glass material for the floating instruments, animations always on (owner decision, no switch), the map opening and a quieter map; amends the visual system of ADR-0018.

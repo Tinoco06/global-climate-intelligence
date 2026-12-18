@@ -1,6 +1,6 @@
 # ADR-0005 — No external basemap; MapLibre uses local geometry and layers
 
-**Status:** Accepted (owner decision, 2026-12-17)  
+**Status:** Accepted (owner decision, 2026-12-17). **Amended by ADR-0020** (local, verified public-domain elevation allowed as map context; no runtime third-party requests remain the rule).  
 **Date:** 2026-12-17  
 **Related:** ADR-0004, ADR-0007; `11_HONDURAS_EXPLORER_PLAN.md` §5.1
 

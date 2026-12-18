@@ -4,7 +4,7 @@
 **Project:** Global Climate Intelligence (GCI)  
 **Last updated:** 2026-12-16 (all "current status" statements are as of this date); status note added 2026-12-17
 
-> **Status note of 2026-12-17.** The first MVP uses **only the two GDO products SPI-3 CHIRPS and SPI-3 ERA5** (`decisions/ADR-0002`). All other products catalogued here are **not used by the first MVP** and remain research records. The GDO **soil-moisture anomaly (`smang`) is excluded from the public product** until its licence conflict is resolved (`decisions/ADR-0008`); its entries in this catalog are an **internal record** and are marked below. Natural Earth was chosen as the boundary for Honduras (`decisions/ADR-0007`, §10). Nothing else in this catalog has been approved.
+> **Status note of 2026-12-17.** The first MVP uses **only the two GDO products SPI-3 CHIRPS and SPI-3 ERA5** (`decisions/ADR-0002`). All other products catalogued here are **not used by the first MVP** and remain research records. The GDO **soil-moisture anomaly (`smang`) is excluded from the public product** until its licence conflict is resolved (`decisions/ADR-0008`); its entries in this catalog are an **internal record** and are marked below. Natural Earth was chosen as the boundary for Honduras (`decisions/ADR-0007`, §10). Public-domain elevation was approved for map relief only (`decisions/ADR-0020`, §10.2). Nothing else in this catalog has been approved.
 
 This document catalogs the candidate data products named by the project owner. It follows the checklist in `01_PROJECT_CONTEXT.md` §10. **No product listed here is approved for integration.** Selection is an owner decision (DEC-02, DEC-03; `04_MVP_SCOPE.md` §10).
 
@@ -205,6 +205,17 @@ Not in the owner's candidate list. Included because country selection and aggreg
 | Terms | Public domain (same terms as admin-0, §10) [V] |
 | Use | Department statistics (ADR-0012). Not an official boundary |
 
+### 10.2 Elevation for map relief — added 2026-12-17
+
+| Item | Finding |
+|---|---|
+| Service | "Terrain Tiles" (Tilezen Joerd) on the AWS Registry of Open Data, `https://registry.opendata.aws/terrain-tiles/`: terrarium PNG, 256 × 256 pixels, Web Mercator XYZ [T] |
+| Sources | Each tile names its sources in the `x-amz-meta-x-imagery-sources` header. Only SRTM, GMTED2010 and ETOPO1 are accepted; any other source stops the download. Tiles naming each source: SRTM 258, GMTED2010 214, ETOPO1 167; one tile can name several [T] |
+| Terms | Public domain for SRTM and GMTED2010 (USGS) and ETOPO1 (NOAA), with courtesy credit lines, as stated on the service's attribution page `https://github.com/tilezen/joerd/blob/master/docs/attribution.md` (read 2026-12-17) [V] |
+| Download | Once, offline: 28.86 MB of originals; the code caps it at 32 MB [T] |
+| Use | Relief shading and an optional 3D view under the climate layer (ADR-0020). Geographic context only: not climate data, not for navigation or measurement |
+| Limits | 0.14–0.37 % of sea pixels decode above 0 m, up to 186 m [T]. The sea is drawn flat |
+
 ## 11. Latency and freshness (as documented)
 
 | Product | Documented update / latency | Note |
@@ -230,6 +241,7 @@ Not in the owner's candidate list. Included because country selection and aggreg
 | MODIS | "No restrictions" per GEE | DOI citation | Official LP DAAC text unread |
 | SMAP | Citation required (NSIDC); "public domain" (GEE) | DOI citation | Official NASA policy unread |
 | Boundaries | Public domain / CC BY 4.0 or ODbL / CC BY 4.0 | By dataset | Disputed-border policy |
+| Elevation (SRTM, GMTED2010, ETOPO1) | Public domain [V] | Courtesy credit lines, shown in the map's layer options | Re-copy the raw attribution text before a public release |
 
 Whether GCI may **redistribute** derived, processed data (for example, country-level series published through the application or the repository) is **not yet established for any product** and requires owner and legal review (DEC-16).
 

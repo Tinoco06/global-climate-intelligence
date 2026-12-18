@@ -119,6 +119,65 @@ Registro de asignación de modelos (regla D10 del propietario):
   - encuadre en teléfonos.
 - **Asignación de modelos:** `claude-opus-5-5`.
 
+### Render del mapa y relieve (2026-12-17, sexta entrega)
+
+- **Render (ADR-0019):**
+  - Una capa WebGL 2 propia dentro de MapLibre dibuja los campos, recortada al polígono de Honduras.
+  - Dos vistas de los mismos valores publicados:
+    - «Suavizado» (predeterminada): interpola valores entre celdas vecinas y los colorea con una rampa continua.
+    - «Celdas originales»: cada celda en la clase publicada, sin suavizar.
+  - Los campos que solo traen clases nunca se interpolan. Tooltips, lectura y estadísticas leen siempre el valor publicado de la celda.
+  - Paleta G de las siete clases SPI-3, con los mismos umbrales. Hace falta reconstruir el paquete para llevarla.
+  - CHIRPS y ERA5 nunca están juntos en pantalla: uno sale por completo antes de que entre el otro.
+  - Etiquetas de los 18 departamentos con control de colisiones, búsqueda en el mapa y calidad adaptativa.
+  - Sin WebGL 2, un mapa estático de departamentos con la clase de su media publicada, marcado como resumen.
+  - La ventana del contexto pasa a (−97, 6.5, −75.5, 23). Hace falta reconstruir `context.geojson`.
+- **Relieve (ADR-0020, decisión del propietario):**
+  - Elevación de dominio público (SRTM, GMTED2010 y ETOPO1) de los Terrain Tiles de AWS, descargada una sola vez.
+  - Se sirve desde `web/public/terrain/`. El navegador verifica el SHA-256 de cada tesela.
+  - Primera versión `hnd-dem-7854f43f1f`: 295 teselas, 12.10 MB publicados; 28.86 MB descargados.
+  - Comandos: `python -m gci_engine.terrain plan | fetch | build | publish | verify`.
+- **Rendimiento** (build de producción, navegador sin pantalla, CPU 6× más lenta, densidad 2; mediana de 3 corridas, antes → después; tiempo de cuadro p50 / p95 en ms):
+  - Desplazar: 16.6 / 38.9 → 13.9 / 44.5.
+  - Zoom: 16.7 / 44.5 → 36.1 / 64. Es el caso más débil, por el relieve.
+  - Pasar el puntero: 30.6 / 66.7 → 24.9 / 64.
+  - Reproducción: 2.8 / 11 → 2.8 / 19.5.
+  - La variación entre corridas es grande. «Antes» no tenía relieve. Hay que medir en hardware real.
+- **Pruebas:**
+  - Motor: 129 pytest (96 del relieve).
+  - Web: 224 Vitest y `tsc` sin errores.
+- **Pendiente:** secciones «Open» de ADR-0019 y ADR-0020:
+  - aprobar earcut como dependencia directa;
+  - confirmar el suavizado y el relieve como predeterminados;
+  - confirmar la convención en los bordes de clase;
+  - máscara de tierra para el relieve en el mar;
+  - 60 FPS en hardware real.
+- **Asignación de modelos:** `claude-opus-5-5`.
+
+### Diseño de interfaz, vidrio y movimiento (2026-12-17, séptima entrega)
+
+- **Vidrio (ADR-0021):**
+  - Dos densidades, según cuánto texto lleva la superficie.
+  - Texto AA en el peor caso, en los dos temas.
+  - Se vuelve sólido con calidad baja, sin `backdrop-filter`, con transparencia o contraste reducidos, y en la hoja del teléfono a pantalla completa.
+- **Movimiento:**
+  - Animaciones siempre activas, sin botón y sin seguir `prefers-reduced-motion`. Es decisión del propietario: «eliminame ese boton, esas animaciones siempre tienen que estar».
+  - Riesgo aceptado: quien sea sensible al movimiento no puede apagarlas. La entrada dura unos 2,6 s.
+  - Entrada: la cámara llega inclinada y se asienta sobre Honduras, y los datos aparecen desde el centro del país.
+  - Una sombra suave levanta a Honduras del mapa. La cuadrícula está apagada por defecto.
+- **Interfaz (4 agentes en paralelo):**
+  - Leyenda más compacta, con marcas que no chocan. El cambio «Suavizado / Celdas originales» pasó al menú de capas, a pedido del propietario.
+  - Tooltip más corto, que ya no queda debajo de la leyenda ni de las herramientas.
+  - Tarjeta de lectura y línea de tiempo más bajas.
+  - Riel y barra superior más limpios.
+  - Panel sin tarjetas anidadas ni bordes de color. Gráficas con trazos finos.
+- **En la máquina del propietario,** Windows tiene apagados los efectos de transparencia y de animación. Las animaciones se ven igual. El vidrio se ve sólido hasta activar los efectos de transparencia de Windows.
+- **Pruebas:** 250 Vitest, `tsc` sin errores y build de producción (1,564 kB; sigue el aviso de tamaño). En el navegador, la entrada se reproduce con el sistema en «reducir movimiento».
+- **Pendiente:**
+  - medir el costo del vidrio por cuadro;
+  - decidir si el vidrio también debe ignorar la transparencia reducida del sistema;
+  - auditoría manual de accesibilidad.
+
 ## 1. Dónde se detuvo
 
 La sesión anterior ejecutaba el brief "GCI — Reorientación del producto e inicio de implementación" (fases 1 a 6). Se detuvo por el límite de uso de la API del workspace. Según el mensaje de error, el acceso vuelve el 2027-01-01 00:00 UTC.

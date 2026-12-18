@@ -1,6 +1,6 @@
 # ADR-0018: Observatory workspace redesign and neighbouring-country map context (schema 1.2)
 
-**Status:** Accepted (implementation decisions delegated by the owner's redesign brief of 2026-12-17; reversible). The items under "Open" are not decided.
+**Status:** Accepted (implementation decisions delegated by the owner's redesign brief of 2026-12-17; reversible). The items under "Open" are not decided. **§11 map extent amended by ADR-0019; the open item on 3D terrain is closed by ADR-0020; §8 and §10 amended by ADR-0021 (glass material, animations always on).**
 **Date:** 2026-12-17
 **Related:** ADR-0002 (sources never combined), ADR-0004, ADR-0005 (no external basemap), ADR-0007 (Natural Earth boundaries), ADR-0010 (Spanish first), ADR-0011, ADR-0012 (departments), ADR-0014 (no chart, UI-kit or i18n libraries), ADR-0015 (package format), ADR-0016 (grounded assistant), ADR-0017 (outlook sources)
 
