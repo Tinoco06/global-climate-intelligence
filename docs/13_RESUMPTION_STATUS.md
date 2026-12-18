@@ -245,7 +245,7 @@ Registro de asignación de modelos (regla D10 del propietario):
 - **Revisión (typescript-reviewer):**
   - Aprobada, sin hallazgos críticos ni altos.
   - Se corrigieron cuatro puntos: el giro de carga paraba de golpe; el observador del mapa releía la página en cada cambio; el pulso dejaba un punto suelto; y el pulso saltaba en cada paso de la reproducción.
-- **Integración con el rediseño cinematográfico (2026-12-18):** la marca entra en la barra nueva, se quitaron de `shell.css` las reglas de la marca anterior y la caída de entrada afecta solo al texto de la marca, para no mover la marca durante su vuelo.
+- **Integración con el rediseño cinematográfico (2026-12-18):** la marca entra en la barra nueva, se quitaron de `shell.css` las reglas de la marca anterior y la caída de entrada afecta solo al texto de la marca, para no mover la marca durante su vuelo. Después de integrar: 377 Vitest, `tsc` y build sin errores, y en el navegador la marca nueva en la barra, sus estados en orden y la consola sin errores.
 - **Pendiente:** sigue abierto dónde se usa la marca fuera de la app: README, imagen para redes, informes impresos (ADR-0022).
 
 ## 1. Dónde se detuvo
