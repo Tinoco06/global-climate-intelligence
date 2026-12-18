@@ -20,7 +20,10 @@ export interface MapOptions {
   interp: Interp;
   /** terrain shading, drawn only when the terrain package is available */
   relief: boolean;
-  /** tilted 3D terrain view, available only with the terrain package */
+  /**
+   * the 3D terrain view (tilted, relief raised) rather than the flat 2D scientific view; drawn only with the terrain
+   * package, over one map, on a device that keeps up. Both views show the same data.
+   */
   view3d: boolean;
 }
 
@@ -33,12 +36,12 @@ export const DEFAULT_MAP_OPTIONS: MapOptions = {
   render: 'smooth',
   interp: 'bilinear',
   relief: true,
-  view3d: false,
+  view3d: true,
 };
 
 export const MAP_OPTIONS_KEY = 'gci.map.v1';
 
-/** Options kept between visits. The 3D view is not remembered: the map always opens flat, north up. */
+/** Options kept between visits, the view included: the map opens in 3D unless the reader chose the flat view. */
 export function parseMapOptions(raw: string | null): MapOptions {
   if (!raw) return DEFAULT_MAP_OPTIONS;
   let data: unknown;
@@ -58,7 +61,7 @@ export function parseMapOptions(raw: string | null): MapOptions {
     render: o.render === 'smooth' || o.render === 'native' ? o.render : d.render,
     interp: o.interp === 'bilinear' || o.interp === 'bicubic' ? o.interp : d.interp,
     relief: flag(o.relief, d.relief),
-    view3d: false,
+    view3d: flag(o.view3d, d.view3d),
   };
 }
 
@@ -75,8 +78,7 @@ export function readMapOptions(store: Store | null | undefined): MapOptions {
 
 export function writeMapOptions(store: Store | null | undefined, options: MapOptions): void {
   try {
-    const { view3d: _notKept, ...kept } = options;
-    store?.setItem(MAP_OPTIONS_KEY, JSON.stringify(kept));
+    store?.setItem(MAP_OPTIONS_KEY, JSON.stringify(options));
   } catch {
     // Not remembered: the options still apply to this visit.
   }

@@ -17,6 +17,18 @@ export const CLIMATE_LAYER = 'climate';
 /** First layer drawn over the data: terrain shading goes right under it. */
 export const FIRST_LINE_LAYER = 'dept-line';
 export const RELIEF_LAYER = 'relief';
+/** Shading of the ground around Honduras: under Honduras' land, so it is only seen beyond the country. */
+export const RELIEF_CONTEXT_LAYER = 'relief-context';
+/** The 3D view's scale model: its own shading under a low sun, and its sides. */
+export const BLOCK_RELIEF_LAYER = 'relief-block';
+export const BLOCK_WALLS_LAYER = 'block-walls';
+/** Elevation contour lines of the 3D view, over the data and under the department lines. */
+export const CONTOUR_LAYERS = ['contour-minor', 'contour-major'] as const;
+
+/** Layer the surrounding ground's shading goes under: the neighbours' borders, or the graticule without them. */
+export function contextReliefAnchor(map: maplibregl.Map): string {
+  return map.getLayer('context-line') ? 'context-line' : 'graticule';
+}
 
 const COUNTRY: Expr = ['==', ['get', 'level'], 'country'];
 const DEPARTMENT: Expr = ['==', ['get', 'level'], 'department'];

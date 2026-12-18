@@ -9,7 +9,7 @@ interface Props {
   locale: Locale;
   onTheme: (t: Theme) => void;
   onLocale: (l: Locale) => void;
-  /** scope switch and source selector, placed in the middle */
+  /** scope switch and source selector, set on the floating toolbar in the middle */
   children: ReactNode;
   compact: boolean;
 }
@@ -39,62 +39,56 @@ function Mark() {
   );
 }
 
-/** Identity, the analysis scope and source, and the reader's preferences. */
-export function TopBar({ theme, locale, onTheme, onLocale, children, compact }: Props) {
+/** Language, theme and full screen: round glass buttons at the right end of the bar; full screen glows warm while on. */
+function Prefs({ theme, locale, onTheme, onLocale, compact }: Omit<Props, 'children'>) {
   const t = useT();
   const [full, toggleFull] = useFullscreen();
   const canFull = typeof document !== 'undefined' && document.fullscreenEnabled;
   const nextLocale: Locale = locale === 'es' ? 'en' : 'es';
+  const themeLabel = theme === 'dark' ? t.prefs.toLight : t.prefs.toDark;
+  const fullLabel = full ? t.prefs.exitFullscreen : t.prefs.fullscreen;
+  return (
+    <div className="topbar-prefs">
+      <button
+        type="button"
+        className="icon-btn topbar-btn"
+        onClick={() => onLocale(nextLocale)}
+        aria-label={`${t.prefs.language}: ${t.prefs.langNames[locale]}. ${t.prefs.langNames[nextLocale]}`}
+        title={`${t.prefs.language}: ${t.prefs.langNames[nextLocale]}`}
+      >
+        <span className="lang-code" aria-hidden="true">
+          {t.prefs.langShort[locale]}
+        </span>
+      </button>
+      <button type="button" className="icon-btn topbar-btn" onClick={() => onTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={themeLabel} title={themeLabel}>
+        <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+      </button>
+      {canFull && !compact && (
+        <button type="button" className="icon-btn icon-btn-warm topbar-btn" onClick={toggleFull} aria-pressed={full} aria-label={fullLabel} title={fullLabel}>
+          <Icon name={full ? 'exitFullscreen' : 'fullscreen'} />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The top of the window: the identity at the left, the analysis scope and source on a floating glass toolbar in the
+ * middle, the reader's preferences at the right. No band across the window: the map runs up to the frame.
+ */
+export function TopBar({ children, ...prefs }: Props) {
+  const t = useT();
   return (
     <header className="topbar" data-obstruct="top">
       <div className="brand">
         <Mark />
         <span className="brand-text">
-          <span className="brand-name">{compact ? t.app.short : t.app.title}</span>
-          {!compact && <span className="brand-sub">{t.app.subtitle}</span>}
+          <span className="brand-name">{prefs.compact ? t.app.short : t.app.title}</span>
+          {!prefs.compact && <span className="brand-sub">{t.app.subtitle}</span>}
         </span>
       </div>
-      <div className="topbar-center">{children}</div>
-      <div className="topbar-prefs">
-        {locale === 'en' && (
-          <span className="beta" title={t.prefs.enBeta}>
-            beta
-            <span className="sr-only">{t.prefs.enBeta}</span>
-          </span>
-        )}
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => onLocale(nextLocale)}
-          aria-label={`${t.prefs.language}: ${t.prefs.langNames[locale]}. ${t.prefs.langNames[nextLocale]}`}
-          title={`${t.prefs.language}: ${t.prefs.langNames[nextLocale]}`}
-        >
-          <span className="lang-code" aria-hidden="true">
-            {t.prefs.langShort[locale]}
-          </span>
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          onClick={() => onTheme(theme === 'dark' ? 'light' : 'dark')}
-          aria-label={theme === 'dark' ? t.prefs.toLight : t.prefs.toDark}
-          title={theme === 'dark' ? t.prefs.toLight : t.prefs.toDark}
-        >
-          <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-        </button>
-        {canFull && !compact && (
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={toggleFull}
-            aria-pressed={full}
-            aria-label={full ? t.prefs.exitFullscreen : t.prefs.fullscreen}
-            title={full ? t.prefs.exitFullscreen : t.prefs.fullscreen}
-          >
-            <Icon name={full ? 'exitFullscreen' : 'fullscreen'} />
-          </button>
-        )}
-      </div>
+      <div className="toolbar">{children}</div>
+      <Prefs {...prefs} />
     </header>
   );
 }

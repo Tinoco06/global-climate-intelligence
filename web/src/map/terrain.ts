@@ -1,6 +1,7 @@
 import { addProtocol } from 'maplibre-gl';
 import { sha256Hex } from '../data/integrity';
 import type { Bbox } from '../domain/scope';
+import { parseContourEntry, type ContourEntry } from './contours';
 
 /**
  * Elevation around Honduras, served from GCI's own files: geographic context for the map, never climate data. It is an
@@ -9,13 +10,15 @@ import type { Bbox } from '../domain/scope';
 
 export const DEM_SCHEME = 'gci-dem';
 /** Vertical exaggeration of the 3D view, stated in the interface. */
-export const EXAGGERATION = 1.5;
+export const EXAGGERATION = 5;
 const BASE = '/terrain/';
 
 export interface TerrainInfo {
   /** credit lines of the elevation sources */
   credit: string;
   exaggeration: number;
+  /** metres between contour lines and between highlighted ones; null when the package has none */
+  contours: { interval: number; major: number } | null;
 }
 
 interface TileRecord {
@@ -29,6 +32,8 @@ export interface TerrainIndex {
   maxZoom: number;
   bounds: Bbox;
   tiles: ReadonlyMap<string, TileRecord>;
+  /** contour lines drawn from the same elevation, when the package has them */
+  contours: ContourEntry | null;
   info: TerrainInfo;
 }
 
@@ -57,13 +62,16 @@ export function parseTerrainIndex(data: unknown): TerrainIndex {
   if (!Array.isArray(bounds) || bounds.length !== 4 || !bounds.every((v) => Number.isFinite(v))) throw new Error('Terrain index: invalid bounds');
   const credits = Array.isArray(sources) ? sources.flatMap((s) => (isObject(s) && typeof s.credit === 'string' ? [s.credit] : [])) : [];
   if (!credits.length) throw new Error('Terrain index without credits'); // never shown without saying whose data it is
+  // optional: an entry this interface does not understand only means no contour lines
+  const contours = parseContourEntry(data.contours);
   return {
     tileSize: tile_size,
     minZoom: min_zoom,
     maxZoom: max_zoom,
     bounds: bounds as Bbox,
     tiles: parseTiles(data.tiles),
-    info: { credit: credits.join('; '), exaggeration: EXAGGERATION },
+    contours,
+    info: { credit: credits.join('; '), exaggeration: EXAGGERATION, contours: contours && { interval: contours.interval, major: contours.major } },
   };
 }
 

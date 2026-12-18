@@ -195,7 +195,7 @@ export function MapStage(props: Props) {
         onOptions={props.onOptions}
         terrain={terrain?.info ?? null}
         reliefPaused={quality === 'low'}
-        can3d={terrain !== null && mode !== 'compare'}
+        can3d={terrain !== null && mode !== 'compare' && quality !== 'low'}
         onRegion={props.onSelectRegion}
         onCoordinates={(at) => {
           const hit = engine?.locate(at.lon, at.lat);

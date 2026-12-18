@@ -1,5 +1,6 @@
-/* Map stage and what is drawn straight on it: department names, the map tools and their popovers, the compare slider,
-   the glossary popovers. The legends live in map-legend.css; the tooltip and the pinned cell in map-tip.css. */
+/* Map stage and what is drawn straight on it: department names, the map tools and the switch between the two views,
+   the compare slider, the glossary popovers. The legends live in map-legend.css; the cards that open over the map
+   (the tooltip, the pinned cell, the popovers of the tools) in map-tip.css. */
 
 /* colours of an area without data, as the map draws them (map/palette.ts) */
 :root,
@@ -133,7 +134,22 @@
 }
 
 /* ---------------------------------------------------------------- map tools
-   Three glass groups at the right edge: find a place, move the camera, choose how the map is drawn. */
+   Discrete orbs at the right edge of the map: find a place; zoom in and out (a pair); frame Honduras; the layers.
+   Each orb is two layers that move as one: a disc of thin glass (glass.css), which blurs the map, and the shared orb
+   button on it (controls.css), which brings the hairline lit from above, the teal light rising from the lower edge,
+   the arc on hover and the held light of an open menu. The disc has no border of its own, so one hairline shows. */
+
+.mapstage {
+  /* outer size of an orb: 44 px targets on touch screens */
+  --orb: 42px;
+  --orb-gap: 10px;
+}
+
+@media (pointer: coarse), (max-width: 1023px) {
+  .mapstage {
+    --orb: 46px;
+  }
+}
 
 .maptools {
   position: absolute;
@@ -141,206 +157,184 @@
   top: var(--inset-t);
   z-index: var(--z-chrome);
   display: grid;
-  gap: var(--s-2);
+  gap: var(--orb-gap);
   justify-items: end;
 }
 
-.maptools-group {
+/* two orbs that belong together: closer to each other than to the rest */
+.maptools-pair {
+  display: grid;
+  gap: 6px;
+}
+
+/*
+ * The disc carries the press and the lean towards the mouse (data-magnetic="on"); the button on it stays put
+ * (data-magnetic="off", and no inherited lean), so glass and orb never slide apart.
+ */
+.maptools .maptools-group {
+  /* the containing block of a popover that opens in place, where the popover API is missing */
   position: relative;
   display: grid;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--glass-line, var(--c-line));
-  border-radius: var(--r-3);
-}
-
-/* concentric with the group (10 px outside, 3 px of padding); a press sinks the button a little */
-.maptools-group > .icon-btn {
-  border-radius: 7px;
+  width: var(--orb);
+  height: var(--orb);
+  border: 0;
+  border-radius: 50%;
   transition:
-    background var(--dur-2) var(--ease-out),
-    color var(--dur-2) var(--ease-out),
-    border-color var(--dur-2) var(--ease-out),
-    scale var(--dur-1) var(--ease-out);
+    scale var(--dur-spring) var(--ease-spring-bounce),
+    translate var(--dur-spring-soft) var(--ease-spring-soft);
 }
 
-.maptools-group > .icon-btn:active:not(:disabled) {
-  scale: 0.92;
+/* a press sinks the whole orb, glass and all, quickly; the release springs it back past its size and settles */
+.maptools .maptools-group:has(> .maptool:active:not(:disabled)) {
+  scale: 0.9;
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
 }
 
-.maptools-group > .icon-btn:focus-visible {
-  outline-offset: 0;
-  border-radius: 7px;
+/* an orb whose menu is open stays where its menu was placed */
+.maptools .maptools-group:has(> .maptool[aria-expanded='true']) {
+  translate: none;
 }
 
-/* fingers get 40 px targets */
-@media (pointer: coarse) {
-  .maptools-group > .icon-btn {
-    width: 40px;
-    height: 40px;
+.maptools .maptool.icon-btn {
+  width: 100%;
+  height: 100%;
+  translate: none;
+}
+
+.maptools .maptool.icon-btn:active:not(:disabled) {
+  scale: none;
+}
+
+/* ---------------------------------------------------------------- the two views: "3D Terreno | 2D Científico"
+   A pill of thin glass left of the search orb, at the height of the tools. Below it, in 3D, the exaggeration of the
+   relief, or why the map stays flat. On a phone it stands under the source switch, at the left. */
+
+.mapmode {
+  position: absolute;
+  top: var(--inset-t);
+  right: calc(var(--inset-r) + var(--orb) + var(--orb-gap));
+  z-index: var(--z-chrome);
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  max-width: calc(100% - var(--inset-l) - var(--inset-r) - var(--orb) - var(--orb-gap));
+}
+
+.mapmode-group {
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-pill);
+}
+
+/* the glass is the track: the shared segmented control keeps its chosen pill and loses its own frame */
+.mapmode-seg.seg {
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  box-shadow: none;
+}
+
+.mapmode-seg .seg-opt {
+  flex-direction: row;
+  align-items: center;
+  min-height: calc(var(--orb) - 8px);
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+}
+
+.mapmode-seg .seg-main {
+  font-weight: var(--fw-regular);
+  letter-spacing: var(--tracking-label);
+}
+
+/* "3D" and "2D" lead; the word after them is quieter, and on a crowded top edge it is left to screen readers */
+.mapmode-code {
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: lining-nums;
+}
+
+.mapmode-group:disabled .seg-opt[aria-checked='false'] {
+  opacity: 0.42;
+}
+
+@media (min-width: 1024px) and (max-width: 1299px) {
+  .app:not(.is-panel-closed) .mapmode-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
-/* ---------------------------------------------------------------- popovers of the map tools
-   Shown in the top layer (popover API), so the legend, the readout and the panel never cover them, and placed by
-   script to the left of their group (useToolPopover). Without the API they open in place, to the left of the group. */
-
-.mappop {
-  position: absolute;
-  right: calc(100% + var(--s-2));
-  top: 0;
-  display: grid;
-  max-height: calc(100dvh - var(--s-4));
+/* the exaggeration of the relief, or why the map stays flat: a chip of the same glass */
+.mapmode-note {
+  max-width: 280px;
   margin: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 1px solid var(--glass-line, var(--c-line-2));
+  padding: 5px 12px;
+  border: 1px solid var(--glass-line);
   border-radius: var(--r-3);
-  color: var(--c-ink);
-  transform-origin: 100% 0;
-  animation: mappop-in var(--dur-3) var(--ease-out);
+  color: var(--c-ink-2);
+  font-size: var(--fs-00);
+  line-height: 1.4;
+  letter-spacing: var(--tracking-label);
 }
 
-.mappop:popover-open {
-  position: fixed;
-  inset: auto;
+/* a chip that arrives later than the opening glides in; during the opening it comes with the tools (motion.css) */
+.app:not(.is-intro) .mapmode-note {
+  transition:
+    opacity var(--dur-pop) var(--ease-out),
+    translate var(--dur-spring-soft) var(--ease-spring-soft);
 }
 
-@keyframes mappop-in {
+@starting-style {
+  .app:not(.is-intro) .mapmode-note {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+/* something unfolding inside a popover: the interpolation in the layer options (.layerpop-enter, map-tip.css) */
+@keyframes mapmode-open {
   from {
     opacity: 0;
-    scale: 0.96;
-    translate: 4px 0;
+    translate: 0 -3px;
   }
 }
 
-.layerpop {
-  gap: var(--s-3);
-  width: 272px;
-  padding: var(--s-3) var(--s-4) var(--s-4);
-}
-
-.layerpop-title {
-  font-size: var(--fs-2);
-  font-weight: var(--fw-semibold);
-  line-height: 1.25;
-}
-
-.layerpop-range {
-  display: grid;
-  gap: 6px;
-  font-size: var(--fs-1);
-}
-
-.layerpop-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-/* a choice inside the popover fills its width in equal halves, like the rows above it */
-.layerpop .seg-opt {
-  flex: 1;
-  align-items: center;
-}
-
-/* whole rows answer the pointer: 30 px tall, the box and its words */
-.layerpop-checks {
-  display: grid;
-  gap: 2px;
-  margin: 0 -6px;
-}
-
-.layerpop-check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 30px;
-  padding: 0 6px;
-  border-radius: var(--r-1);
-  color: var(--c-ink-2);
-  font-size: var(--fs-1);
-  cursor: pointer;
+/* on a phone: under the source switch, at the left, with touch-sized options; away while the sheet is raised */
+.app.is-compact .mapmode {
+  top: calc(var(--inset-t) + var(--mapbar-h, 64px) + var(--s-2));
+  right: auto;
+  left: var(--inset-l);
+  justify-items: start;
+  max-width: calc(100% - var(--inset-l) - var(--inset-r) - var(--orb) - var(--orb-gap));
   transition:
-    background var(--dur-2) var(--ease-out),
-    color var(--dur-2) var(--ease-out);
+    opacity var(--dur-2) var(--ease-out) var(--dur-2),
+    visibility 0s linear var(--dur-2);
 }
 
-.layerpop-check:hover,
-.layerpop-check:has(input:checked) {
-  color: var(--c-ink);
+/* touch screens, as for the orbs: the options are sized for a finger */
+@media (pointer: coarse), (max-width: 1023px) {
+  .mapmode-seg .seg-opt {
+    min-height: 44px;
+    padding: 0 16px;
+  }
 }
 
-.layerpop-check:hover {
-  background: var(--c-accent-soft);
-}
-
-.layerpop-check input {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  accent-color: var(--c-accent);
-}
-
-.layerpop-notes {
-  display: grid;
-  gap: 6px;
-  padding-top: var(--s-3);
-  border-top: 1px solid var(--glass-line, var(--c-line));
-}
-
-.layerpop-note {
-  color: var(--c-ink-3);
-  font-size: var(--fs-00);
-  line-height: 1.45;
-}
-
-.mapsearch {
-  gap: 6px;
-  width: 288px;
-  padding: var(--s-2);
-}
-
-.mapsearch-input {
-  width: 100%;
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--c-line-2);
-  border-radius: var(--r-2);
-  background: color-mix(in srgb, var(--c-raised) 70%, transparent);
-  color: var(--c-ink);
-  font: inherit;
-  font-size: var(--fs-2);
-}
-
-.mapsearch-input::placeholder {
-  color: var(--c-ink-3);
-  opacity: 1;
-}
-
-.mapsearch-input:focus-visible {
-  outline: 2px solid var(--c-accent);
-  outline-offset: -1px;
-  border-radius: var(--r-2);
-}
-
-.mapsearch-list {
-  display: grid;
-  max-height: 248px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.mapsearch-list:empty {
-  display: none;
-}
-
-.mapsearch-note {
-  padding: 0 4px 2px;
-  color: var(--c-ink-3);
-  font-size: var(--fs-00);
-  line-height: 1.45;
+.app.is-compact:has(.sheet.is-half, .sheet.is-full) .mapmode {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--dur-2) var(--ease-out),
+    visibility 0s linear var(--dur-2);
 }
 
 /* ---------------------------------------------------------------- compare slider (CHIRPS left, ERA5 right) */
@@ -371,31 +365,33 @@
 .swipe-tag {
   position: absolute;
   top: 0;
-  padding: 3px 9px;
-  border: 1px solid var(--glass-line, var(--c-line-2));
+  padding: 4px 11px;
+  border: 1px solid var(--glass-line);
   border-radius: var(--r-pill);
   color: var(--c-ink);
   font-size: var(--fs-0);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-label);
   white-space: nowrap;
 }
 
 .swipe-tag-left {
-  right: 10px;
+  right: 12px;
 }
 
 .swipe-tag-right {
-  left: 10px;
+  left: 12px;
 }
 
+/* a 44 px orb ringed in ink; a press sinks it, the release springs it back */
 .swipe-handle {
   position: absolute;
   top: 50%;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  margin: -20px 0 0 -20px;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
   border: 2px solid var(--c-ink);
   border-radius: 50%;
   color: var(--c-ink);
@@ -405,12 +401,19 @@
   box-shadow: var(--shadow-1);
   transition:
     border-color var(--dur-2) var(--ease-out),
-    color var(--dur-2) var(--ease-out);
+    color var(--dur-2) var(--ease-out),
+    scale var(--dur-spring) var(--ease-spring-bounce);
 }
 
 .swipe-handle:hover {
   border-color: var(--c-accent);
   color: var(--c-accent);
+}
+
+.swipe-handle:active {
+  scale: 0.92;
+  transition-duration: var(--dur-2), var(--dur-2), var(--dur-press);
+  transition-timing-function: var(--ease-out);
 }
 
 /* the ring keeps the handle round */
@@ -483,13 +486,13 @@
   overscroll-behavior: contain;
   padding: var(--s-3) var(--s-4) var(--s-4);
   border: 1px solid var(--glass-line, var(--c-line-2));
-  border-radius: var(--r-3);
+  border-radius: var(--r-4);
   color: var(--c-ink);
   font-size: var(--fs-1);
   font-weight: var(--fw-regular);
   line-height: 1.45;
   text-align: left;
-  animation: fade-in var(--dur-2) var(--ease-out);
+  animation: var(--enter-pop);
 }
 
 .infotip-head {

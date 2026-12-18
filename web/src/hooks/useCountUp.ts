@@ -2,9 +2,34 @@ import { useEffect, useRef, useState } from 'react';
 import { countUpAt, MOTION } from '../motion';
 import { useReducedMotion } from './useMediaQuery';
 
+const drawable = (v: number | null): v is number => v !== null && Number.isFinite(v);
+
 /**
- * Animate a displayed number toward `target`. The animation is decoration only: the final value is always the
- * exact target, and reduced motion shows it immediately. null passes through untouched (no data is never 0).
+ * Where a count-up starts: the number on screen, when there is one and the new value differs from it. null means the
+ * new value is shown at once: nothing on screen yet, no data (never counted to or from), or a number that cannot be drawn.
+ */
+export function countUpStart(shown: number | null, target: number | null): number | null {
+  if (!drawable(shown) || !drawable(target) || shown === target) return null;
+  return shown;
+}
+
+export interface CountUpLabels {
+  /** what the eye sees: the counting number */
+  shown: string;
+  /** what assistive technology reads: always the final value, never an intermediate one */
+  final: string;
+}
+
+/** The two texts of a counting figure, both made with the caller's formatter so they round like every other figure. */
+export function countUpLabels(shown: number | null, target: number | null, format: (v: number) => string, noData: string): CountUpLabels {
+  if (!drawable(target)) return { shown: noData, final: noData };
+  const final = format(target);
+  return { shown: drawable(shown) ? format(shown) : final, final };
+}
+
+/**
+ * Animate a displayed number toward `target` when it changes. The animation is decoration only: the final value is
+ * always the exact target, and reduced motion shows it immediately. null passes through untouched (no data is never 0).
  */
 export function useCountUp(target: number | null, duration: number = MOTION.count): number | null {
   const reduced = useReducedMotion();
@@ -12,20 +37,20 @@ export function useCountUp(target: number | null, duration: number = MOTION.coun
   const from = useRef<number | null>(target);
 
   useEffect(() => {
-    if (target === null || reduced || from.current === null) {
+    const start = reduced ? null : countUpStart(from.current, target);
+    if (start === null || target === null) {
       from.current = target;
       setShown(target);
       return;
     }
-    const start = from.current;
-    if (start === target) return;
+    const end: number = target;
     const t0 = performance.now();
     let frame = 0;
     const tick = (now: number) => {
-      const v = countUpAt(start, target, now - t0, duration);
+      const v = countUpAt(start, end, now - t0, duration);
       from.current = v;
       setShown(v);
-      if (v !== target) frame = requestAnimationFrame(tick);
+      if (v !== end) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);

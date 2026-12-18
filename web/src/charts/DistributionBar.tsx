@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactElement } from 'react';
 import type { Legend } from '../types';
 import { classLabel } from '../domain/classes';
 import { fmtPct } from '../domain/format';
@@ -22,11 +22,12 @@ interface Segment {
 const VISIBLE = 0.0005;
 
 /**
- * How the region's whole territory splits across the seven classes: one tall segmented bar with its legend
- * list. Shares are of the TOTAL area (class share × valid fraction), so the part without data shows as its own
- * segment instead of being spread over the classes.
+ * How the region's whole territory splits across the seven classes: one segmented bar with its legend list.
+ * Shares are of the TOTAL area (class share × valid fraction), so the part without data shows as its own segment
+ * instead of being spread over the classes. The bar unrolls from the left when it appears; when the date changes,
+ * each class glides to its new share (styles/charts.css).
  */
-export function DistributionBar({ shares, validFraction, legend, caption }: Props) {
+export function DistributionBar({ shares, validFraction, legend, caption }: Props): ReactElement {
   const { t, classNames, locale } = useI18n();
   const [active, setActive] = useState<string | null>(null);
   if (!shares) return <p className="muted">{t.common.noDataRecord}</p>;

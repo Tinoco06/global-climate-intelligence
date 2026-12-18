@@ -6,10 +6,10 @@ import type { Theme } from '../prefs';
 import { rampLUT, rampStops, SPI_DOMAIN } from '../domain/spiRamp';
 import { HONDURAS_BOUNDS, MAP_MAX_BOUNDS } from '../domain/scope';
 import { easeInOutCubic, MOTION } from '../motion';
-import { targetBounds, toLngLatBounds } from './camera';
+import { targetBounds, targetPoints, toLngLatBounds } from './camera';
 import { fieldStore, type FieldData } from './fields';
 import { ClimateLayer, type ClimateColors } from './gl/ClimateLayer';
-import type { RectLike } from './geometry';
+import { exteriorRings, type RectLike } from './geometry';
 import { cellAt, cellOutline } from './gl/grid';
 import { triangulate } from './gl/mesh';
 import { openingCenter, openingRadius } from './opening';
@@ -22,8 +22,11 @@ import { fieldOn, panesFor } from './panes';
 import { FrameMeter, lowerQuality, type Quality, type QualityLevel } from './quality';
 import { regionFinder, type RegionFinder } from './regions';
 import { SelectionOutline } from './SelectionOutline';
+import { loadContours } from './contours';
+import { serveBlock } from './blockDem';
 import { serveTerrain, type TerrainIndex } from './terrain';
 import { TerrainView, type Tilt } from './TerrainView';
+import { fitTilted, lngLat } from './tiltedFit';
 import type { MapView, Side } from './types';
 
 // Bundle the worker with the app so it is served from our own origin (dev and build).
@@ -31,8 +34,14 @@ maplibregl.setWorkerUrl(workerUrl);
 
 /** Where the opening flight starts: Central America around Honduras. */
 const OPENING_BOUNDS = [-91.6, 11.2, -80.9, 18.6] as const;
-/** The opening camera leans over the region, then settles flat on Honduras. */
+/** The opening camera leans over the region, then lands on Honduras at the view's own angles (3D lean, or flat). */
 const OPENING_TILT = { pitch: 58, bearing: -18 } as const;
+/**
+ * How far the camera may go: the drawn region plus a margin. MapLibre keeps the whole screen inside this box as if the
+ * camera looked straight down; a camera leaning in over Honduras stands well south of the country, and a tall phone
+ * screen covers many degrees of latitude, so the box must reach past the drawn region or MapLibre pushes the view off.
+ */
+const CAMERA_BOUNDS: [number, number, number, number] = [MAP_MAX_BOUNDS[0] - 4, MAP_MAX_BOUNDS[1] - 6, MAP_MAX_BOUNDS[2] + 4, MAP_MAX_BOUNDS[3] + 4];
 /** Closest the camera goes when it frames a department, and by hand. */
 const FRAME_MAX_ZOOM = 8.6;
 const MAX_ZOOM = 11;
@@ -98,12 +107,14 @@ export class MapEngine {
   private framed: string | null = 'HN';
   /** the opening is playing: its flight, the department lines, the data and the bloom */
   private opening = false;
+  private openingStart = 0;
   private opened = false;
   private dateFade: number = MOTION.layerFade;
   private hovered: string | null = null;
   private pointer: maplibregl.MapMouseEvent | null = null;
   private pointerFrame = 0;
   private readonly timers: number[] = [];
+  private disposed = false;
 
   constructor(private readonly o: EngineOptions) {
     const { pkg, container, quality, reduced } = o;
@@ -136,7 +147,7 @@ export class MapEngine {
       pitchWithRotate: false,
       touchPitch: false,
       renderWorldCopies: false,
-      maxBounds: MAP_MAX_BOUNDS,
+      maxBounds: CAMERA_BOUNDS,
       maxZoom: MAX_ZOOM,
       pixelRatio: this.pixelRatio(),
       canvasContextAttributes: { antialias: quality.antialias, powerPreference: 'high-performance' },
@@ -156,6 +167,7 @@ export class MapEngine {
   }
 
   dispose(): void {
+    this.disposed = true;
     cancelAnimationFrame(this.pointerFrame);
     for (const t of this.timers) window.clearTimeout(t);
     this.outline?.dispose();
@@ -230,14 +242,37 @@ export class MapEngine {
     const index = this.terrainIndex;
     if (!index || this.terrain || !this.outline) return;
     serveTerrain(index);
-    this.terrain = new TerrainView(this.map, index, this.palette);
-    this.terrain.setRelief(this.reliefShown());
+    // the 3D view raises Honduras as a scale model of the country
+    const block = this.o.pkg.boundaries.features.filter((f) => f.properties.level === 'country').flatMap((f) => exteriorRings(f.geometry));
+    if (block.length) serveBlock(index, block);
+    const terrain = new TerrainView(this.map, index, this.palette, { fineMesh: this.quality.level === 'high', block: block.length ? block : null });
+    this.terrain = terrain;
+    terrain.setRelief(this.reliefShown());
     this.apply3d();
+    if (index.contours) {
+      void loadContours(index.contours).then((data) => {
+        if (data && !this.disposed) terrain.setContours(data);
+      });
+    }
   }
 
-  /** 3D only over one map: the side-by-side comparison stays flat, so that both sides are read at the same scale. */
+  /**
+   * The 3D view needs the terrain, one map (the side-by-side comparison stays flat, so that both sides are read at the
+   * same scale) and a device that keeps up. Switching it moves the camera to the new angles; during the opening the
+   * flight simply lands with them.
+   */
   private apply3d(): void {
-    this.terrain?.set3d(this.options.view3d && this.view.mode !== 'compare', this.ms(MOTION.tilt));
+    const on = this.options.view3d && this.view.mode !== 'compare' && this.quality.level !== 'low';
+    if (!this.terrain?.set3d(on)) return;
+    if (this.opening) {
+      // the flight keeps its landing time, and never turns into a jump when little of it is left
+      if (this.framed === 'HN') this.frame('HN', Math.max(MOTION.zoom, MOTION.intro - (performance.now() - this.openingStart)), this.restingTilt());
+      return;
+    }
+    const duration = this.ms(MOTION.tilt);
+    // a framed place is framed again at the new angles: seen leaning in, it would otherwise shrink
+    if (this.framed !== null) this.frame(this.framed, duration, this.terrain.tilt(this.framed !== 'HN'), 'ease');
+    else this.map.easeTo({ ...this.terrain.tilt(), duration, easing: easeInOutCubic, essential: true });
   }
 
   /** Mark a pinned cell of the drought indicator with its exact footprint. */
@@ -250,8 +285,10 @@ export class MapEngine {
 
   // ---- camera
 
+  /** Fly to a target. In 3D the camera leans further over a department and keeps the reader's turn of the map. */
   fly(target: string): void {
-    this.frame(target, this.ms(MOTION.fly));
+    const tilt = this.terrain?.is3d ? { pitch: this.terrain.tilt(target !== 'HN').pitch, bearing: this.map.getBearing() } : undefined;
+    this.frame(target, this.ms(MOTION.fly), tilt);
   }
 
   /** The whole country again, north up (or the opening angle of the 3D view). */
@@ -281,25 +318,36 @@ export class MapEngine {
     this.map.easeTo({ zoom: this.map.getZoom() + delta, duration: this.ms(MOTION.zoom), essential: true });
   }
 
-  /** Frame a target; the camera keeps its angles unless `tilt` gives new ones. */
-  private frame(target: string, duration: number, tilt?: Tilt): void {
-    this.map.fitBounds(toLngLatBounds(targetBounds(this.o.pkg.boundaries, target, this.corridor)), {
-      padding: this.o.padding(),
-      bearing: tilt?.bearing ?? this.map.getBearing(),
-      pitch: tilt?.pitch ?? this.map.getPitch(),
-      duration,
-      easing: easeInOutCubic,
-      maxZoom: FRAME_MAX_ZOOM,
-      // the reader's motion choice is applied here (this.ms gives 0 when motion is reduced); "essential" stops MapLibre
-      // from overruling it with the system setting, which the reader may have chosen to override
-      essential: true,
-    });
+  /**
+   * Frame a target; the camera keeps its angles unless `tilt` gives new ones. It flies (out, across and in) or, for a
+   * change of angle over the same place, eases straight there.
+   */
+  private frame(target: string, duration: number, tilt?: Tilt, path: 'fly' | 'ease' = 'fly'): void {
+    const angles = tilt ?? { pitch: this.map.getPitch(), bearing: this.map.getBearing() };
+    // "essential": the app's motion applies (this.ms gives 0 where it must be still), not the system setting
+    const motion = { duration, easing: easeInOutCubic, essential: true };
+    const tilted = angles.pitch > 1 ? this.tiltedCamera(target, angles) : null;
+    if (tilted && path === 'ease') this.map.easeTo({ ...tilted, ...motion });
+    else if (tilted) this.map.flyTo({ ...tilted, ...motion });
+    else {
+      const bounds = toLngLatBounds(targetBounds(this.o.pkg.boundaries, target, this.corridor));
+      this.map.fitBounds(bounds, { padding: this.o.padding(), ...angles, maxZoom: FRAME_MAX_ZOOM, linear: path === 'ease', ...motion });
+    }
     this.framed = target;
   }
 
-  /** The camera's angles at rest: the 3D view's lean, or straight down. */
+  /** The camera that frames a target as the leaning camera sees it: MapLibre's fitBounds frames it as seen from above. */
+  private tiltedCamera(target: string, tilt: Tilt): maplibregl.CameraOptions | null {
+    const { clientWidth: width, clientHeight: height } = this.map.getContainer();
+    const { top = 0, bottom = 0, left = 0, right = 0 } = this.o.padding();
+    const view = { width, height, padding: { top, bottom, left, right }, fov: this.map.getVerticalFieldOfView() };
+    const cam = fitTilted(targetPoints(this.o.pkg.boundaries, target, this.corridor), tilt, view, FRAME_MAX_ZOOM);
+    return cam && { center: lngLat(cam.center), zoom: cam.zoom, pitch: cam.pitch, bearing: cam.bearing };
+  }
+
+  /** The camera's angles at rest over the whole country: the 3D view's lean, or straight down. */
   private restingTilt(): Tilt {
-    return this.terrain?.tilt ?? { pitch: 0, bearing: 0 };
+    return this.terrain?.tilt() ?? { pitch: 0, bearing: 0 };
   }
 
   /** The opening starts over Central America, leaning; with motion reduced the map opens on Honduras, flat. */
@@ -330,6 +378,7 @@ export class MapEngine {
     }
     // Once per visit: the ground, then the departments, then the data, while the camera lands on Honduras.
     this.opening = true;
+    this.openingStart = performance.now();
     this.map.setPaintProperty('dept-line', 'line-opacity-transition', { duration: 0 });
     this.map.setPaintProperty('dept-line', 'line-opacity', 0);
     this.frame('HN', MOTION.intro, this.restingTilt());
@@ -337,8 +386,8 @@ export class MapEngine {
     this.after(MOTION.introData, () => {
       this.opened = true;
       this.showData({ ...this.timing(), in: MOTION.reveal });
-      // with the 3D view on, each frame of the bloom would redraw every terrain tile: the data then simply fades in
-      if (!this.map.getTerrain()) this.climate.bloom(openingCenter(), openingRadius(), MOTION.bloom);
+      // with the 3D view on, each frame of the bloom redraws every terrain tile: only a capable device spreads it
+      if (!this.map.getTerrain() || this.quality.level === 'high') this.climate.bloom(openingCenter(), openingRadius(), MOTION.bloom);
     });
     this.after(Math.max(MOTION.intro, MOTION.introData + MOTION.bloom), () => {
       this.opening = false;
@@ -478,6 +527,7 @@ export class MapEngine {
         this.quality = lowerQuality(this.quality);
         this.map.setPixelRatio(this.pixelRatio());
         this.terrain?.setRelief(this.reliefShown());
+        this.apply3d();
         this.o.onQuality(this.quality.level);
       }
     };
