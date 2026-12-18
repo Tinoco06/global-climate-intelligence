@@ -218,6 +218,36 @@ Registro de asignación de modelos (regla D10 del propietario):
   - en inglés, las etiquetas de la tarjeta de lectura saltan a dos filas;
   - volver a ejecutar `python -m gci_engine.terrain contours` después de cada publicación del relieve.
 
+### Logo GCI de isohietas (2026-12-17, ADR-0022)
+
+- **Marca:** tres isohietas abiertas forman una «G» alrededor de una barra y del punto de hoy. Es un SVG en línea con los colores del tema, así que funciona en los dos temas. El propietario la eligió entre tres conceptos («este es»).
+- **Pantalla de carga:**
+  - La marca se dibuja en unos 1,4 s: los arcos, la barra, el punto y una onda. La palabra GCI entra al lado.
+  - Si el paquete llega antes, el espacio de trabajo espera el dibujo, como mucho 1,5 s desde que aparece la pantalla.
+- **Vuelo:** con el paquete listo, la marca vuela a la barra superior en 600 ms con la API View Transitions. Un navegador sin esa API muestra el espacio de trabajo sin el vuelo.
+- **Barra superior:**
+  - Los primeros 5 s la marca está viva: un flujo recorre el arco exterior y el punto late. Después queda quieta.
+  - Mientras el mapa se prepara, los arcos giran. Cuando está listo, cada arco termina su vuelta y frena en 1,2 s como mucho, sin saltos.
+  - Al cambiar la fuente o la fecha, la marca da un pulso de 1,2 s. La reproducción de la línea de tiempo no pulsa en cada paso.
+  - Con el puntero encima, los arcos se abren un poco y vuelven con un rebote.
+- **Pestaña:** favicon SVG que sigue el tema claro u oscuro del sistema.
+- **Movimiento:**
+  - Como en ADR-0021, siempre activo, sin rama de movimiento reducido.
+  - El movimiento automático de la barra, vuelo incluido, dura como mucho 5 s (WCAG 2.2.2).
+  - El giro de carga dura lo que tarde el mapa en prepararse, más el frenado.
+- **En la máquina del propietario,** a su pedido, se activaron los efectos de animación y de transparencia de Windows, que estaban apagados (ver la entrega anterior).
+- **Pruebas:**
+  - 283 Vitest, `tsc` sin errores y build de producción.
+  - En el navegador (Playwright), con carga rápida, la transición empieza a los 1475 ms (tope de 1,5 s) y el vuelo dura 600 ms.
+  - Los estados de la barra van en orden: gira, viva, y quieta a los 5 s. La flecha de la línea de tiempo dispara el pulso.
+  - El frenado no salta: el ángulo sigue la curva prevista, con 1,5° de error como máximo.
+  - Se comprobaron el tema claro y la pantalla de 390 px sin desbordes. La consola no muestra errores.
+- **Revisión (typescript-reviewer):**
+  - Aprobada, sin hallazgos críticos ni altos.
+  - Se corrigieron cuatro puntos: el giro de carga paraba de golpe; el observador del mapa releía la página en cada cambio; el pulso dejaba un punto suelto; y el pulso saltaba en cada paso de la reproducción.
+- **Integración con el rediseño cinematográfico (2026-12-18):** la marca entra en la barra nueva, se quitaron de `shell.css` las reglas de la marca anterior y la caída de entrada afecta solo al texto de la marca, para no mover la marca durante su vuelo. Después de integrar: 377 Vitest, `tsc` y build sin errores, y en el navegador la marca nueva en la barra, sus estados en orden y la consola sin errores.
+- **Pendiente:** sigue abierto dónde se usa la marca fuera de la app: README, imagen para redes, informes impresos (ADR-0022).
+
 ## 1. Dónde se detuvo
 
 La sesión anterior ejecutaba el brief "GCI — Reorientación del producto e inicio de implementación" (fases 1 a 6). Se detuvo por el límite de uso de la API del workspace. Según el mensaje de error, el acceso vuelve el 2027-01-01 00:00 UTC.

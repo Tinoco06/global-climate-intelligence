@@ -13,6 +13,7 @@ import './styles/map-tip.css';
 import './styles/panel.css';
 import './styles/charts.css';
 import './styles/motion.css';
+import './styles/brand.css';
 import { App } from './App';
 import { applyPrefs } from './hooks/usePrefs';
 import { browserStore, readPrefs } from './prefs';

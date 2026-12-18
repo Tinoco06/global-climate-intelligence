@@ -332,7 +332,7 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
         />
       </main>
       <div className="chrome" ref={chromeRef}>
-        <TopBar theme={prefs.theme} locale={prefs.locale} onTheme={onTheme} onLocale={onLocale} compact={compact}>
+        <TopBar theme={prefs.theme} locale={prefs.locale} onTheme={onTheme} onLocale={onLocale} compact={compact} pulseKey={playing ? undefined : `${sel.product}|${sel.date}`}>
           {scope}
           {!compact && (
             <>
