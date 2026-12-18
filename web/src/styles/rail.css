@@ -1,0 +1,316 @@
+/*
+ * Navigation (ADR-0018, ADR-0021): the sections as round buttons, in a capsule rail on a wide screen and in one
+ * scrolling row in the phone's sheet, and Monitoring's three views as tabs at the head of its panel. Imported by
+ * shell.css, so it takes that file's place in the cascade.
+ */
+
+/* ---------------------------------------------------------------- navigation rail */
+
+/*
+ * A capsule of thin glass that holds the sections as round buttons, each named by a caption. It is as tall as its
+ * buttons, so the map runs on below it; Sources and method sits at its foot, past a hairline.
+ */
+.nav-vertical {
+  position: absolute;
+  left: var(--edge);
+  top: var(--inset-t);
+  width: var(--rail-w);
+  padding: 10px 0 8px;
+  border: 1px solid var(--glass-line);
+  border-radius: calc(var(--rail-w) / 2);
+}
+
+.nav-vertical .nav-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.nav-vertical .nav-sep {
+  position: relative;
+  margin-top: 4px;
+  padding-top: 9px;
+}
+
+.nav-vertical .nav-sep::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 36px;
+  height: 1px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, var(--c-line-3), transparent);
+}
+
+.nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 3px 2px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--c-ink-2);
+}
+
+.nav-item:focus-visible {
+  outline: none;
+}
+
+/* the round button: a dark disc of the glass, lit from above, with teal rising from its lower edge */
+.nav-disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ctl-sheen, none), var(--c-ctl, var(--c-raised));
+  box-shadow:
+    var(--ctl-shadow, var(--inner-light)),
+    inset 0 0 0 1px var(--ctl-line, var(--c-line)),
+    inset 0 -12px 14px -12px var(--c-accent-glow, transparent);
+  color: var(--c-ink-2);
+  transition:
+    background var(--dur-3) var(--ease-out),
+    box-shadow var(--dur-3) var(--ease-out),
+    color var(--dur-2) var(--ease-out),
+    transform var(--dur-3) var(--ease-spring-soft, var(--ease-out));
+}
+
+.nav-disc .icon {
+  width: 20px;
+  height: 20px;
+}
+
+.nav-item:hover .nav-disc {
+  color: var(--c-ink);
+  box-shadow:
+    var(--ctl-shadow, var(--inner-light)),
+    inset 0 0 0 1px var(--c-accent-line),
+    inset 0 -14px 16px -12px var(--c-accent-glow, transparent),
+    0 0 16px -6px var(--c-accent-glow, transparent);
+}
+
+.nav-item:active .nav-disc {
+  transform: scale(0.93);
+  transition-duration: var(--dur-press, 90ms);
+}
+
+.nav-item:focus-visible .nav-disc {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 3px;
+}
+
+/* the current section: the warm accent, the palette's mark for a chosen utility, with its own soft light */
+.nav-item[aria-current='page'] .nav-disc {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 58%),
+    linear-gradient(180deg, var(--c-warm-strong, var(--c-accent)), var(--c-warm-deep, var(--c-accent)));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 0 0 1px var(--c-warm-line, var(--c-accent-line)),
+    0 0 22px -4px var(--c-warm-glow, var(--c-accent-glow)),
+    0 4px 10px -4px rgba(0, 0, 0, 0.45);
+  color: var(--c-on-warm, var(--c-on-accent));
+}
+
+.nav-label {
+  max-width: 100%;
+  font-size: var(--fs-00);
+  font-weight: var(--fw-medium);
+  line-height: 1.18;
+  letter-spacing: var(--tracking-label, 0.01em);
+  text-align: center;
+  /* labels break between words only; the rail is sized for the longest word (“Perspectivas”) */
+  overflow-wrap: normal;
+  transition: color var(--dur-2) var(--ease-out);
+}
+
+.nav-item:hover .nav-label {
+  color: var(--c-ink);
+}
+
+.nav-item[aria-current='page'] .nav-label {
+  color: var(--c-ink);
+  font-weight: var(--fw-semibold);
+}
+
+/* Sources and method is reference, not a view of the data: a smaller button at the foot */
+.nav-sep .nav-disc {
+  width: 36px;
+  height: 36px;
+}
+
+.nav-sep .nav-disc .icon {
+  width: 17px;
+  height: 17px;
+}
+
+/* ---------------------------------------------------------------- Monitoring's tabs */
+
+/* the three views of Monitoring, as pills in a recess at the head of the panel */
+.mtabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: var(--s-5);
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--c-well, color-mix(in srgb, var(--c-ink) 5%, transparent));
+  box-shadow: var(--well-shadow, inset 0 0 0 1px var(--c-line));
+}
+
+.mtab {
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--c-ink-2);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-semibold);
+  line-height: 1.15;
+  text-align: center;
+  text-wrap: balance;
+  transition:
+    background var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-3) var(--ease-out);
+}
+
+.mtab:hover {
+  background: color-mix(in srgb, var(--c-ink) 7%, transparent);
+  color: var(--c-ink);
+}
+
+.mtab[aria-selected='true'] {
+  background: var(--pill-bg, var(--c-raised-2));
+  color: var(--c-ink);
+  box-shadow:
+    var(--pill-shadow, var(--inner-light)),
+    inset 0 0 0 1px var(--pill-line, var(--c-line-2));
+}
+
+.mtab:focus-visible {
+  outline-offset: 1px;
+  border-radius: var(--r-pill);
+}
+
+.mtabs-panel:focus-visible {
+  outline-offset: 4px;
+}
+
+/* ---------------------------------------------------------------- phone */
+
+/*
+ * The sections in the phone's sheet: the same round buttons, each with its caption beside it, as one scrolling row.
+ * The row runs to the sheet's edges and fades at the right edge while more sections wait off-screen; the list keeps
+ * its gutter so the first and last items line up with the text. Every item is a 44 px target.
+ */
+.nav-horizontal {
+  margin: 0 calc(var(--s-4) * -1);
+}
+
+.nav-horizontal .nav-list {
+  display: flex;
+  gap: var(--s-1);
+  padding: 2px var(--s-6) 2px var(--s-4);
+  overflow-x: auto;
+  scroll-padding-inline: var(--s-4) var(--s-6);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--s-6)), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - var(--s-6)), transparent);
+}
+
+.nav-horizontal .nav-list::-webkit-scrollbar {
+  display: none;
+}
+
+.nav-horizontal .nav-list > li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+/* Sources and method, past a hairline: reference, not a view of the data */
+.nav-horizontal .nav-sep {
+  margin-left: var(--s-1);
+  padding-left: var(--s-2);
+  border-left: 1px solid var(--glass-line);
+}
+
+.nav-horizontal .nav-item {
+  flex-direction: row;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px 0 4px;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+}
+
+.nav-horizontal .nav-disc {
+  width: 34px;
+  height: 34px;
+}
+
+.nav-horizontal .nav-disc .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.nav-horizontal .nav-label {
+  font-size: var(--fs-0);
+  overflow-wrap: normal;
+}
+
+.app.is-compact .mtab {
+  min-height: 44px;
+}
+
+@media (forced-colors: active) {
+  .nav-item[aria-current='page'] .nav-disc {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  .mtab[aria-selected='true'] {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* ---------------------------------------------------------------- opening */
+
+/* the rail's buttons follow their capsule (motion.css) one after another */
+:root[data-motion='full'] .app.is-intro .nav-vertical .nav-item {
+  animation: shell-rail 520ms var(--ease-glide, var(--ease-out)) 380ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .nav-vertical li:nth-child(2) .nav-item {
+  animation-delay: 440ms;
+}
+
+:root[data-motion='full'] .app.is-intro .nav-vertical li:nth-child(3) .nav-item {
+  animation-delay: 500ms;
+}
+
+:root[data-motion='full'] .app.is-intro .nav-vertical li:nth-child(4) .nav-item {
+  animation-delay: 560ms;
+}
+
+:root[data-motion='full'] .app.is-intro .nav-vertical li:nth-child(5) .nav-item {
+  animation-delay: 640ms;
+}
+
+@keyframes shell-rail {
+  from {
+    opacity: 0;
+    translate: -8px 0;
+    scale: 0.86;
+  }
+}

@@ -46,6 +46,56 @@ export function linePath(points: readonly { x: number; y: number | null }[]): st
   return d;
 }
 
+type MaybePoint = { x: number; y: number | null };
+type Point = { x: number; y: number };
+
+/** Runs of consecutive drawable points: a null value ends a run, and the next value starts a new one. */
+function runsOf(points: readonly MaybePoint[]): Point[][] {
+  const runs: Point[][] = [];
+  let run: Point[] = [];
+  for (const p of points) {
+    if (p.y === null) {
+      if (run.length) runs.push(run);
+      run = [];
+      continue;
+    }
+    run = [...run, { x: p.x, y: p.y }];
+  }
+  if (run.length) runs.push(run);
+  return runs;
+}
+
+/**
+ * The area between a series and a horizontal baseline (the zero line of the indicator), one closed shape per run of
+ * values. A missing value is never bridged, and a lone value has no area, exactly as the line draws nothing for it.
+ */
+export function areaPath(points: readonly MaybePoint[], baseY: number): string {
+  const f = (v: number) => v.toFixed(1);
+  return runsOf(points)
+    .filter((run) => run.length > 1)
+    .map((run) => {
+      const first = run[0] as Point;
+      const last = run[run.length - 1] as Point;
+      const top = run.map((p) => `L${f(p.x)},${f(p.y)}`).join('');
+      return `M${f(first.x)},${f(baseY)}${top}L${f(last.x)},${f(baseY)}Z`;
+    })
+    .join('');
+}
+
+/**
+ * Where zero sits in a vertical gradient drawn from the top of the domain (offset 0) to its bottom (offset 1), clamped
+ * to the gradient. The fill under a series fades out at this stop, so it grows with the distance from usual rain.
+ */
+export function zeroStop([lo, hi]: Domain): number {
+  if (hi === lo) return 0.5;
+  return Math.min(1, Math.max(0, hi / (hi - lo)));
+}
+
+/** A key that changes whenever any value of a series changes; a missing value is never mistaken for zero. */
+export function valuesKey(values: readonly (number | null)[]): string {
+  return values.map((v) => (v === null ? '_' : String(v))).join('|');
+}
+
 /** Index of the point nearest to x (by horizontal distance), or -1 without points. */
 export function nearestIndex(xs: readonly number[], x: number): number {
   let best = -1;

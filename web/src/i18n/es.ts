@@ -80,7 +80,9 @@ export const es = {
   tabs: {
     aria: 'Secciones del observatorio',
     panelAria: 'Panel de análisis',
-    explore: 'Explorar',
+    explore: 'Panorama',
+    monitor: 'Monitoreo',
+    monitorAria: 'Vistas de Monitoreo',
     risks: 'Riesgos climáticos',
     territory: 'Corredor Seco',
     compare: 'Comparar fuentes',
@@ -154,9 +156,19 @@ export const es = {
     noTerrain: 'Sin relieve ni vista 3D: esta copia de GCI se publicó sin el paquete de elevación.',
     reliefPaused: 'El relieve está en pausa en este equipo para que el mapa se mueva con fluidez.',
     relief: 'Relieve del terreno',
-    view3d: 'Vista 3D del terreno',
-    terrainNote: (credit: string, exaggeration: number) =>
-      `El relieve es solo contexto geográfico, no un dato climático. Elevación: ${credit}. En 3D la altura se exagera ×${exaggeration}.`,
+    // the two drawings of the same published values: tilted over the relief, or straight down
+    mode: 'Vista del mapa',
+    mode3d: '3D Terreno',
+    mode2d: '2D Científico',
+    mode3dTitle: 'Vista oblicua sobre el relieve. Los mismos datos que en 2D.',
+    mode2dTitle: 'Vista cenital, para el análisis preciso. Los mismos datos que en 3D.',
+    relief3d: (exaggeration: number) => `Relieve ×${exaggeration} (exagerado)`,
+    flat: {
+      noTerrain: 'Solo 2D: sin paquete de elevación',
+      compare: 'La comparación se dibuja en 2D',
+      paused: '3D en pausa en este equipo',
+    },
+    terrainCredit: (credit: string) => `Elevación: ${credit}.`,
     interp: 'Interpolación',
     bilinear: 'Bilineal',
     bicubic: 'Bicúbica',

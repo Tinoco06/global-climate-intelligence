@@ -6,7 +6,7 @@ export interface Selection {
   region: string;
 }
 
-/** Primary navigation (owner's brief) plus the sources & method view, reachable from the top bar. */
+/** Every view id (stable: they may be stored or linked); the navigation groups them into four sections plus Sources and method (shell/sections.ts). */
 export type ViewId = 'explore' | 'risks' | 'territory' | 'compare' | 'outlook' | 'intelligence' | 'sources';
 export const PRIMARY_VIEWS: readonly ViewId[] = ['explore', 'risks', 'territory', 'compare', 'outlook', 'intelligence'] as const;
 export const VIEW_IDS: readonly ViewId[] = [...PRIMARY_VIEWS, 'sources'] as const;

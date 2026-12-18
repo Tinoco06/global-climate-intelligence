@@ -1,9 +1,6 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
-import type { Catalog, Legend, ProductId } from '../types';
-import { classOf } from '../domain/legend';
-import { classLabel } from '../domain/classes';
+import { useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import type { Catalog, ProductId } from '../types';
 import { productGlossaryId, productPlain, productTermTagged } from '../domain/products';
-import { fmtNum } from '../domain/format';
 import type { GlossaryId } from '../i18n/glossary';
 import { useI18n, useT } from '../i18n';
 import { InfoTip } from './InfoTip';
@@ -71,28 +68,6 @@ export function ProductName({ catalog, id, tip = false }: { catalog: Catalog; id
 
 export function Swatch({ color, label }: { color: string; label?: string }) {
   return <span className="swatch" style={{ background: color }} role={label ? 'img' : undefined} aria-label={label} />;
-}
-
-/** A value of the SPI with its legend class swatch and plain class name (interval kept visible). */
-export function ValueWithClass({ value, legend }: { value: number | null; legend: Legend }) {
-  const { t, classNames, locale } = useI18n();
-  const text = fmtNum(value);
-  if (text === null) {
-    return (
-      <span className="valclass">
-        <Swatch color={legend.no_data_color} />
-        <span className="muted">{t.common.noData}</span>
-      </span>
-    );
-  }
-  const cls = classOf(value, legend);
-  return (
-    <span className="valclass">
-      <Swatch color={cls?.color ?? legend.no_data_color} />
-      <span className="num valclass-v">{text}</span>
-      <span className="muted small">{cls ? classLabel(cls, classNames, locale) : ''}</span>
-    </span>
-  );
 }
 
 export function Tag({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'demo' | 'warn' }) {
@@ -167,32 +142,85 @@ export interface SegOption<T extends string> {
   title?: string;
 }
 
-/**
- * Single-choice control (ARIA radio group): one tab stop, arrow keys move and select, the checked option is
- * the only one in tab order.
- */
-export function Segmented<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-  className,
-}: {
+export interface SegmentedProps<T extends string> {
   label: string;
   options: readonly SegOption<T>[];
   value: T;
   onChange: (v: T) => void;
   className?: string;
-}) {
+}
+
+/** The option a key moves to in a radio group of `n` options, from option `i`; null for any other key. */
+function nextIndex(key: string, i: number, n: number): number | null {
+  switch (key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+      return (i + 1) % n;
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      return (i - 1 + n) % n;
+    case 'Home':
+      return 0;
+    case 'End':
+      return n - 1;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Keeps the sliding pill (.seg-ind) under the checked option: writes that option's box to custom properties on the
+ * track, and again whenever the track or an option changes size (fonts, language, layout). The first placement comes
+ * before the pill is shown (data-ind="on" a frame later), so it never slides in from the corner. With no checked
+ * option the pill hides, and each option shows its own state again.
+ */
+function useSegIndicator(track: RefObject<HTMLDivElement | null>, index: number, optionsKey: string): void {
+  useLayoutEffect(() => {
+    const el = track.current;
+    if (!el) return undefined;
+    let frame = 0;
+    const place = (): void => {
+      const opt = index < 0 ? undefined : el.querySelectorAll<HTMLElement>(':scope > .seg-opt')[index];
+      if (!opt) {
+        delete el.dataset.ind;
+        return;
+      }
+      if (opt.offsetWidth === 0) return;
+      el.style.setProperty('--seg-x', `${opt.offsetLeft}px`);
+      el.style.setProperty('--seg-y', `${opt.offsetTop}px`);
+      el.style.setProperty('--seg-w', `${opt.offsetWidth}px`);
+      el.style.setProperty('--seg-h', `${opt.offsetHeight}px`);
+      if (el.dataset.ind !== 'on' && frame === 0) {
+        frame = requestAnimationFrame(() => {
+          el.dataset.ind = 'on';
+        });
+      }
+    };
+    place();
+    if (typeof ResizeObserver === 'undefined') return () => cancelAnimationFrame(frame);
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    el.querySelectorAll(':scope > .seg-opt').forEach((o) => ro.observe(o));
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [track, index, optionsKey]); // a new set of options is new elements to watch; new labels resize the watched ones
+}
+
+/**
+ * Single-choice control (ARIA radio group): one tab stop, arrow keys move and select, the checked option is
+ * the only one in tab order. A pill of light slides to the checked option; it is decoration only (aria-hidden),
+ * and each option still carries its own checked state.
+ */
+export function Segmented<T extends string>({ label, options, value, onChange, className }: SegmentedProps<T>) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const track = useRef<HTMLDivElement | null>(null);
+  const checked = options.findIndex((o) => o.value === value);
+  useSegIndicator(track, checked, options.map((o) => o.value).join('\u0000'));
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = options.findIndex((o) => o.value === value);
-    let n = i;
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (i + 1) % options.length;
-    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i - 1 + options.length) % options.length;
-    else if (e.key === 'Home') n = 0;
-    else if (e.key === 'End') n = options.length - 1;
-    else return;
+    const n = nextIndex(e.key, checked, options.length);
+    if (n === null) return;
     e.preventDefault();
     const next = options[n];
     if (next) {
@@ -201,7 +229,13 @@ export function Segmented<T extends string>({
     }
   };
   return (
-    <div className={className ? `seg ${className}` : 'seg'} role="radiogroup" aria-label={label} onKeyDown={onKey}>
+    <div
+      ref={track}
+      className={className ? `seg ${className}` : 'seg'}
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={onKey}
+    >
       {options.map((o, i) => (
         <button
           key={o.value}
@@ -220,6 +254,7 @@ export function Segmented<T extends string>({
           {o.sub && <span className="seg-sub">{o.sub}</span>}
         </button>
       ))}
+      <span className="seg-ind" aria-hidden="true" />
     </div>
   );
 }

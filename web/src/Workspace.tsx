@@ -13,6 +13,7 @@ import { peakDeficit, playbackStepMs, stripesFor, type PlaybackSpeed } from './d
 import { fmtPct } from './domain/format';
 import { productPlain, productTerm, productText } from './domain/products';
 import { COMPACT_QUERY, useMediaQuery } from './hooks/useMediaQuery';
+import { useMagneticField } from './hooks/useMagnetic';
 import { usePlayback } from './hooks/usePlayback';
 import { useI18n } from './i18n';
 import { MapStage, type CameraRequest, type MapOptions } from './map/MapStage';
@@ -23,8 +24,10 @@ import type { MapView } from './map/types';
 import { dateFadeMs } from './motion';
 import { TopBar } from './shell/TopBar';
 import { ScopeSwitch } from './shell/ScopeSwitch';
-import { Nav } from './shell/Nav';
+import { MonitorTabs, Nav } from './shell/Nav';
+import { isMonitorView, rememberTab, sectionOf, viewOnEnter, type MonitorView, type SectionId } from './shell/sections';
 import { BottomSheet, SidePanel, type SheetState } from './shell/Panel';
+import { ReadoutSlot } from './shell/ReadoutSlot';
 import { Timeline, type TimelineMarker, type TimelineRow } from './shell/Timeline';
 import { Segmented } from './components/ui';
 import { Readout } from './views/Readout';
@@ -85,9 +88,13 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
   const compact = useMediaQuery(COMPACT_QUERY);
   const chromeRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
+  // the round controls lean a few pixels towards a mouse over them: one listener for the whole page
+  useMagneticField();
 
   const [sel, setSel] = useState<Selection>(() => initialSelection(catalog));
   const [view, setView] = useState<ViewId>('explore');
+  // the Monitoring tab shown last: Monitoring reopens on it (sections.ts)
+  const [tab, setTab] = useState<MonitorView>('risks');
   const [olChoice, setOlChoice] = useState<OutlookChoice>({ source: 'iri', variable: 'precip' });
   const [cellId, setCellId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -113,15 +120,18 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
     return () => window.clearTimeout(id);
   }, []);
 
-  // The compare divider starts in the middle of the map the chrome leaves clear. The dock spans exactly that
-  // span and its sides are not animated, so it is measured once the new layout is committed.
+  // The compare divider starts in the middle of the map the chrome leaves clear: from the rail (the dock may run
+  // under it) to the dock's right end, which stops at the panel. Neither side is animated, so both are measured once
+  // the new layout is committed.
   const centerDivider = useCallback(() => {
     window.requestAnimationFrame(() => {
       const dock = chromeRef.current?.querySelector<HTMLElement>('.dock');
+      const rail = chromeRef.current?.querySelector<HTMLElement>('.nav-vertical');
       const stage = stageRef.current;
       if (!dock || !stage) return;
       const d = dock.getBoundingClientRect();
-      setDivider(clearCenterFraction(stage.getBoundingClientRect(), { left: d.left, right: d.right }));
+      const left = Math.max(d.left, rail?.getBoundingClientRect().right ?? d.left);
+      setDivider(clearCenterFraction(stage.getBoundingClientRect(), { left, right: d.right }));
     });
   }, []);
   const corridorIds = useMemo(() => corridorRegions(catalog).map((r) => r.id), [catalog]);
@@ -162,12 +172,15 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
       if (v === 'outlook') setPlaying(false);
       setSel((s) => selectionForView(catalog, v, s));
       setView(v);
+      setTab((last) => rememberTab(last, v));
       if (v === 'compare') centerDivider();
       if (v === 'territory' || view === 'territory') fly(cameraTarget(v, sel.region));
       if (compact && sheet === 'peek') setSheet('half');
     },
     [catalog, view, sel.region, fly, centerDivider, compact, sheet],
   );
+  const section = sectionOf(view);
+  const goSection = useCallback((s: SectionId) => goView(viewOnEnter(view, s, tab)), [goView, view, tab]);
 
   // ---- timeline: rows, markers and playback over the available dates only
   const dates = useMemo(() => timelineDates(catalog, view, sel.product), [catalog, view, sel.product]);
@@ -223,7 +236,14 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
 
   // ---- views
   const viewProps: ViewProps = { pkg, sel, onDate: setDate, onRegion: selectRegion, onProduct: setProduct, onView: goView };
-  const content = renderView(view, viewProps, olChoice, setOlChoice);
+  const body = renderView(view, viewProps, olChoice, setOlChoice);
+  const content = isMonitorView(view) ? (
+    <MonitorTabs view={view} onView={goView}>
+      {body}
+    </MonitorTabs>
+  ) : (
+    body
+  );
   const readout = (
     <Readout pkg={pkg} sel={sel} view={view} outlook={olChoice} notice={notice} onDismissNotice={() => setNotice(null)} />
   );
@@ -314,19 +334,24 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
       <div className="chrome" ref={chromeRef}>
         <TopBar theme={prefs.theme} locale={prefs.locale} onTheme={onTheme} onLocale={onLocale} compact={compact} pulseKey={playing ? undefined : `${sel.product}|${sel.date}`}>
           {scope}
-          {!compact && source}
+          {!compact && (
+            <>
+              <span className="toolbar-sep" aria-hidden="true" />
+              {source}
+            </>
+          )}
         </TopBar>
         {compact ? (
           <CompactChrome source={source} legend={legend} timeline={timeline}>
             <BottomSheet
               state={sheet}
               onState={setSheet}
-              title={t.tabs[view]}
+              title={t.tabs[section]}
               viewKey={view}
               peek={
                 <>
                   {readout}
-                  <Nav view={view} onView={goView} orientation="horizontal" />
+                  <Nav section={section} onSection={goSection} orientation="horizontal" />
                 </>
               }
               footer={footer}
@@ -336,14 +361,12 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
           </CompactChrome>
         ) : (
           <>
-            <Nav view={view} onView={goView} orientation="vertical" />
-            <div className="readout-slot" data-obstruct="top">
-              {readout}
-            </div>
+            <Nav section={section} onSection={goSection} orientation="vertical" />
+            <ReadoutSlot layoutKey={`${view}:${panelOpen ? 'open' : 'closed'}`}>{readout}</ReadoutSlot>
             <div className="legend-slot">{legend}</div>
             <div className="dock">{timeline}</div>
             <SidePanel
-              title={t.tabs[view]}
+              title={t.tabs[section]}
               open={panelOpen}
               wide={WIDE_VIEWS.includes(view)}
               onToggle={togglePanel}

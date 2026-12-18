@@ -13,14 +13,19 @@ describe('map options', () => {
     expect(parseMapOptions('{"opacity":null}').opacity).toBe(DEFAULT_MAP_OPTIONS.opacity);
   });
 
-  it('always opens flat: the 3D view is not remembered', () => {
+  it('opens in the 3D terrain view unless the reader chose the flat scientific view', () => {
+    expect(DEFAULT_MAP_OPTIONS.view3d).toBe(true);
+    // kept before the 3D view became the default: those choices stay, the view takes the default
+    expect(parseMapOptions('{"render":"native"}')).toEqual({ ...DEFAULT_MAP_OPTIONS, render: 'native' });
+    expect(parseMapOptions('{"view3d":"no"}').view3d).toBe(true);
+  });
+
+  it('remembers the chosen view with the other choices', () => {
     const setItem = vi.fn();
-    writeMapOptions({ getItem: () => null, setItem }, { ...DEFAULT_MAP_OPTIONS, view3d: true, render: 'native' });
+    writeMapOptions({ getItem: () => null, setItem }, { ...DEFAULT_MAP_OPTIONS, view3d: false, render: 'native' });
     const [key, raw] = setItem.mock.calls[0] as [string, string];
     expect(key).toBe(MAP_OPTIONS_KEY);
-    expect(raw).not.toContain('view3d');
-    expect(parseMapOptions(raw)).toEqual({ ...DEFAULT_MAP_OPTIONS, render: 'native' });
-    expect(parseMapOptions('{"view3d":true}').view3d).toBe(false);
+    expect(parseMapOptions(raw)).toEqual({ ...DEFAULT_MAP_OPTIONS, view3d: false, render: 'native' });
   });
 
   it('works without storage', () => {

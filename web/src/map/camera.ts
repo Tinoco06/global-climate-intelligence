@@ -1,7 +1,8 @@
 import type * as maplibregl from 'maplibre-gl';
 import type { BoundaryProps, FeatureCollection } from '../types';
 import { regionBounds, unionBounds, type Bbox } from '../domain/scope';
-import { paddingFor, type RectLike, type Side } from './geometry';
+import { exteriorRings, paddingFor, type RectLike, type Side } from './geometry';
+import { mercator, type Mercator } from './tiltedFit';
 
 const SIDES: readonly Side[] = ['top', 'bottom', 'left', 'right'];
 /** Space between the subject and the chrome around it, px. */
@@ -43,3 +44,16 @@ export const toLngLatBounds = (b: Bbox): [[number, number], [number, number]] =>
   [b[0], b[1]],
   [b[2], b[3]],
 ];
+
+/** Most outline points the tilted framing reads: closer than a pixel apart at any framing of Honduras. */
+const MAX_POINTS = 2000;
+
+/** Outline of what the camera frames, in Web Mercator: the country, a department, or the corridor's departments. */
+export function targetPoints(boundaries: FeatureCollection<BoundaryProps>, target: string, corridorIds: readonly string[] | null): Mercator[] {
+  const ids = target === 'corridor' && corridorIds?.length ? corridorIds : [target];
+  const pick = boundaries.features.filter((f) => ids.includes(f.properties.id));
+  const shapes = pick.length ? pick : boundaries.features.filter((f) => f.properties.level === 'country');
+  const vertices = shapes.flatMap((f) => exteriorRings(f.geometry).flat());
+  const stride = Math.ceil(vertices.length / MAX_POINTS);
+  return vertices.filter((_, i) => i % stride === 0).map(([lon, lat]) => mercator(lon, lat));
+}

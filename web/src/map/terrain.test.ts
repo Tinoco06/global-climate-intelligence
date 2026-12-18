@@ -32,6 +32,16 @@ describe('terrain index', () => {
     }
   });
 
+  it('reads the contour lines entry when there is one, and goes on without it when it is unreadable', () => {
+    expect(parseTerrainIndex(INDEX).contours).toBeNull();
+    expect(parseTerrainIndex(INDEX).info.contours).toBeNull();
+    const contours = { file: 'contours.json', sha256: 'a'.repeat(64), bytes: 10, interval_m: 250, major_interval_m: 1000 };
+    const index = parseTerrainIndex({ ...INDEX, contours });
+    expect(index.contours?.file).toBe('contours.json');
+    expect(index.info.contours).toEqual({ interval: 250, major: 1000 });
+    expect(parseTerrainIndex({ ...INDEX, contours: { ...contours, file: '../x.json' } }).contours).toBeNull();
+  });
+
   it('is optional: a missing or unreadable package means no relief', async () => {
     expect(await loadTerrainIndex(answer(null, { status: 404 }))).toBeNull();
     expect(await loadTerrainIndex(answer('<!doctype html>'))).toBeNull();

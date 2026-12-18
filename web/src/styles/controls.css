@@ -1,0 +1,680 @@
+/*
+ * Controls: the interactive pieces every view shares (ADR-0021). Each is a small, denser piece of the glass it sits
+ * on: a raised fill, a sheen, the top-lit hairline. Imported at the top of base.css.
+ *  - .btn, .btn-primary, .btn-quiet: pill buttons.
+ *  - .icon-btn: the orb, a round glass button lit from its lower edge. Sizes .icon-btn-sm and .icon-btn-lg;
+ *    .icon-btn-quiet stays bare until hovered; .icon-btn-warm turns amber when selected (a utility control).
+ *  - .seg / .seg-opt: the segmented control. Segmented (ui.tsx) adds .seg-ind, the chosen pill that slides.
+ *  - .pill: a selector that opens a list, such as "Región: Honduras ▾" (.pill-key, .pill-val, .pill-caret).
+ *  - fields: select, .input, textarea; checkboxes, radios and ranges take the accent.
+ *  - .chip and .tag: status and label marks.
+ * Motion: a press sinks quickly and the release springs back (--ease-spring-bounce); hover lights the lower edge;
+ * an orb leans a few pixels towards a mouse over it (hooks/useMagnetic.ts writes --mag-x and --mag-y).
+ * Tokens live in tokens.css: --c-ctl*, --ctl-*, --c-well, --orb-*, --pill-*, --c-primary-*, --c-warm*.
+ */
+
+/* the animatable parts of a control: registered so the fill and the glow ease instead of jumping */
+@property --ctl-fill {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
+@property --ctl-glow {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --ctl-arc {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* the lean towards the mouse belongs to the element it is written on: a button on a leaning disc must not lean twice */
+@property --mag-x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --mag-y {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* the light under a control: a soft disc of the accent below its lower edge, as strong as --ctl-glow */
+:is(.btn, .icon-btn, .pill) {
+  --ctl-light: radial-gradient(
+    82% 62% at 50% 112%,
+    color-mix(in srgb, var(--orb-glow-c) calc(var(--ctl-glow) * 100%), transparent),
+    transparent 74%
+  );
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.icon-sm {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.btn {
+  --ctl-fill: var(--c-ctl);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: 34px;
+  padding: 0 var(--s-4);
+  border: 1px solid;
+  border-color: var(--ctl-line-top) var(--ctl-line) var(--ctl-line-bottom);
+  border-radius: var(--r-pill);
+  background: var(--ctl-light), var(--ctl-sheen), var(--ctl-fill);
+  color: var(--c-ink);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-label);
+  line-height: 1.2;
+  box-shadow: var(--ctl-shadow);
+  transition:
+    --ctl-fill var(--dur-2) var(--ease-out),
+    --ctl-glow var(--dur-3) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-3) var(--ease-out),
+    scale var(--dur-spring) var(--ease-spring-bounce);
+}
+
+.btn:hover:not(:disabled) {
+  --ctl-fill: var(--c-ctl-hover);
+  --ctl-glow: 0.32;
+  border-color: var(--ctl-line-hover) var(--ctl-line-hover) var(--c-accent-line);
+}
+
+.btn:active:not(:disabled) {
+  scale: 0.97;
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+}
+
+.btn-primary {
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--c-primary-top), var(--c-primary-bottom));
+  color: var(--c-on-accent);
+  font-weight: var(--fw-semibold);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -8px 12px -8px rgba(0, 36, 36, 0.32),
+    0 8px 20px -10px var(--c-accent-glow),
+    0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.btn-primary:hover:not(:disabled) {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--c-primary-veil), var(--c-primary-veil)),
+    linear-gradient(180deg, var(--c-primary-top), var(--c-primary-bottom));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -8px 12px -8px rgba(0, 36, 36, 0.32),
+    0 10px 26px -10px var(--c-accent-glow),
+    0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+.btn-quiet {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  color: var(--c-accent-ink);
+  padding: 0 var(--s-3);
+}
+
+.btn-quiet:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--c-accent-soft);
+}
+
+/* ---------------------------------------------------------------- icon buttons: the orb */
+
+.icon-btn {
+  --ctl-fill: var(--c-ctl);
+  --ctl-glow: 0.2;
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid;
+  border-color: var(--ctl-line-top) var(--ctl-line) var(--ctl-line-bottom);
+  border-radius: var(--r-pill);
+  background: var(--ctl-light), var(--ctl-sheen), var(--ctl-fill);
+  color: var(--c-ink-2);
+  box-shadow: var(--ctl-shadow);
+  translate: var(--mag-x, 0px) var(--mag-y, 0px);
+  transition:
+    --ctl-fill var(--dur-2) var(--ease-out),
+    --ctl-glow var(--dur-3) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-3) var(--ease-out),
+    scale var(--dur-spring) var(--ease-spring-bounce),
+    translate var(--dur-spring-soft) var(--ease-spring-soft);
+}
+
+/* the edge lights up from below: an arc that rises around both sides while the pointer is over the orb */
+.icon-btn::before {
+  --ctl-arc: 0deg;
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from 180deg,
+    var(--orb-ring) 0deg,
+    transparent var(--ctl-arc),
+    transparent calc(360deg - var(--ctl-arc)),
+    var(--orb-ring) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-3) var(--ease-out),
+    --ctl-arc var(--dur-5) var(--ease-glide);
+}
+
+.icon-btn:hover:not(:disabled) {
+  --ctl-fill: var(--c-ctl-hover);
+  --ctl-glow: 0.46;
+  border-color: var(--ctl-line-hover) var(--ctl-line-hover) var(--c-accent-line);
+  color: var(--c-ink);
+  box-shadow:
+    var(--ctl-shadow),
+    0 6px 16px -8px var(--c-accent-glow);
+}
+
+.icon-btn:hover:not(:disabled)::before {
+  --ctl-arc: 118deg;
+  opacity: 1;
+}
+
+.icon-btn:active:not(:disabled) {
+  scale: 0.9;
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
+}
+
+/* selected (a toggle that is on, a popover that is open): teal light held in the orb */
+.icon-btn[aria-pressed='true'],
+.icon-btn[aria-expanded='true'] {
+  --ctl-fill: var(--c-ctl-on);
+  --ctl-glow: 0.62;
+  border-color: var(--c-accent-line);
+  color: var(--c-accent);
+  box-shadow:
+    var(--ctl-shadow),
+    0 6px 18px -8px var(--c-accent-glow);
+}
+
+.icon-btn[aria-pressed='true']::before,
+.icon-btn[aria-expanded='true']::before {
+  --ctl-arc: 150deg;
+  opacity: 0.85;
+}
+
+.icon-btn:disabled {
+  opacity: 0.4;
+}
+
+.icon-btn:focus-visible {
+  outline-offset: 3px;
+}
+
+.icon-btn-sm {
+  width: 24px;
+  height: 24px;
+}
+
+.icon-btn-lg {
+  width: 44px;
+  height: 44px;
+}
+
+/* bare until the pointer comes: a close button inside a card, where a lit orb would compete with the text */
+.icon-btn-quiet {
+  --ctl-fill: transparent;
+  --ctl-glow: 0;
+  border-color: transparent;
+  background: var(--ctl-light), var(--ctl-fill);
+  box-shadow: none;
+}
+
+.icon-btn-quiet:hover:not(:disabled) {
+  --ctl-fill: var(--c-ctl);
+  --ctl-glow: 0.3;
+  box-shadow: none;
+}
+
+/*
+ * A utility control that is selected (a mode switched on, such as the 3D view) turns amber: the one warm light in the
+ * interface, so it reads at a glance. The amber is never used for data.
+ */
+.icon-btn-warm:is(
+    [aria-pressed='true'],
+    [aria-expanded='true'],
+    [aria-current]:not([aria-current='false']),
+    .is-selected
+  ) {
+  border-color: var(--c-warm-line);
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(255, 255, 255, 0.34), transparent 62%),
+    linear-gradient(180deg, var(--c-warm-strong), var(--c-warm) 55%, var(--c-warm-deep));
+  color: var(--c-on-warm);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -6px 10px -6px rgba(140, 60, 0, 0.42),
+    0 8px 22px -8px var(--c-warm-glow),
+    0 1px 2px rgba(0, 0, 0, 0.32);
+}
+
+.icon-btn-warm:is(
+    [aria-pressed='true'],
+    [aria-expanded='true'],
+    [aria-current]:not([aria-current='false']),
+    .is-selected
+  )::before {
+  opacity: 0;
+}
+
+/* any element can lean towards the mouse: data-magnetic="on" (or "off" to keep an orb still) */
+[data-magnetic='on'] {
+  translate: var(--mag-x, 0px) var(--mag-y, 0px);
+  transition: translate var(--dur-spring-soft) var(--ease-spring-soft);
+}
+
+/* ---------------------------------------------------------------- segmented control */
+
+/* the track is a recess in the glass; the chosen option is a pill of teal light that slides along it */
+.seg {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-pill);
+  background: var(--c-well);
+  box-shadow: var(--well-shadow);
+}
+
+.seg-opt {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--c-ink-2);
+  text-align: left;
+  line-height: 1.15;
+  transition:
+    background var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out),
+    scale var(--dur-spring) var(--ease-spring-bounce);
+}
+
+.seg-opt:hover {
+  color: var(--c-ink);
+}
+
+.seg-opt:active:not(:disabled) {
+  scale: 0.96;
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
+}
+
+.seg-opt:focus-visible {
+  outline-offset: 1px;
+}
+
+.seg-opt[aria-checked='true'],
+.seg-opt[aria-pressed='true'] {
+  background: var(--pill-bg);
+  color: var(--c-ink);
+  box-shadow:
+    0 0 0 1px var(--pill-line),
+    var(--pill-shadow);
+}
+
+/* the sliding pill: placed by Segmented under the checked option; it takes over that option's own fill */
+.seg-ind {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  width: var(--seg-w, 0px);
+  height: var(--seg-h, 0px);
+  translate: var(--seg-x, 0px) var(--seg-y, 0px);
+  border-radius: var(--r-pill);
+  background: var(--pill-bg);
+  box-shadow:
+    0 0 0 1px var(--pill-line),
+    var(--pill-shadow);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.seg[data-ind='on'] > .seg-ind {
+  opacity: 1;
+  transition:
+    translate var(--dur-spring-soft) var(--ease-spring-soft),
+    width var(--dur-spring-soft) var(--ease-spring-soft),
+    height var(--dur-spring-soft) var(--ease-spring-soft);
+}
+
+.seg[data-ind='on'] > .seg-opt[aria-checked='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+
+.seg-main {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-label);
+}
+
+.seg-sub {
+  font-size: var(--fs-00);
+  color: var(--c-ink-3);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-label);
+}
+
+.seg-opt[aria-checked='true'] .seg-sub,
+.seg-opt[aria-pressed='true'] .seg-sub {
+  color: var(--pill-ink-2);
+}
+
+/* ---------------------------------------------------------------- pill selector */
+
+.pill {
+  --ctl-fill: var(--c-ctl);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 36px;
+  padding: 0 12px 0 16px;
+  border: 1px solid;
+  border-color: var(--ctl-line-top) var(--ctl-line) var(--ctl-line-bottom);
+  border-radius: var(--r-pill);
+  background: var(--ctl-light), var(--ctl-sheen), var(--ctl-fill);
+  color: var(--c-ink);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-label);
+  white-space: nowrap;
+  box-shadow: var(--ctl-shadow);
+  transition:
+    --ctl-fill var(--dur-2) var(--ease-out),
+    --ctl-glow var(--dur-3) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-3) var(--ease-out),
+    scale var(--dur-spring) var(--ease-spring-bounce);
+}
+
+.pill-key {
+  color: var(--c-ink-2);
+  font-weight: var(--fw-semibold);
+}
+
+.pill-val {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pill-caret {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--c-ink-2);
+  transition: rotate var(--dur-spring-soft) var(--ease-spring-soft);
+}
+
+.pill:hover:not(:disabled) {
+  --ctl-fill: var(--c-ctl-hover);
+  --ctl-glow: 0.3;
+  border-color: var(--ctl-line-hover) var(--ctl-line-hover) var(--c-accent-line);
+}
+
+.pill:active:not(:disabled) {
+  scale: 0.97;
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
+}
+
+.pill[aria-expanded='true'],
+.pill[aria-pressed='true'] {
+  --ctl-fill: var(--c-ctl-on);
+  --ctl-glow: 0.5;
+  border-color: var(--c-accent-line);
+  box-shadow:
+    var(--ctl-shadow),
+    0 6px 18px -8px var(--c-accent-glow);
+}
+
+.pill[aria-expanded='true'] .pill-caret {
+  rotate: 180deg;
+}
+
+/* ---------------------------------------------------------------- form fields */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.field > label,
+.field-label {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-label);
+  color: var(--c-ink-2);
+}
+
+/* fields are recesses in the glass; the focus ring is the shared outline, the edge turns teal with it */
+select,
+.input,
+textarea {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 var(--s-3);
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-2);
+  background-color: var(--c-well);
+  color: var(--c-ink);
+  box-shadow: var(--well-shadow);
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+
+select {
+  appearance: none;
+  padding-right: 34px;
+  background-image: var(--caret);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px 14px;
+  cursor: pointer;
+}
+
+/* the list a select opens is drawn by the system: give it an opaque ground in the theme */
+select option {
+  background-color: var(--c-surface);
+  color: var(--c-ink);
+}
+
+textarea {
+  padding: var(--s-2) var(--s-3);
+  resize: vertical;
+  line-height: var(--lh-body);
+}
+
+::placeholder {
+  color: var(--c-ink-3);
+  opacity: 1;
+}
+
+select:hover:not(:disabled),
+.input:hover:not(:disabled),
+textarea:hover:not(:disabled) {
+  border-color: var(--c-line-3);
+}
+
+select:focus-visible,
+.input:focus-visible,
+textarea:focus-visible {
+  border-color: var(--c-accent-line);
+  outline-offset: 1px;
+  box-shadow:
+    var(--well-shadow),
+    var(--focus-glow);
+}
+
+select:disabled,
+.input:disabled,
+textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+input[type='range'],
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--c-accent);
+}
+
+input[type='range'] {
+  width: 100%;
+}
+
+/* ---------------------------------------------------------------- chips and tags */
+
+/* chips carry ink-2 or a signal ink, never ink-3: their faint fill takes ink-3 under AA on the thinnest glass */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--c-ink) 4%, transparent);
+  color: var(--c-ink-2);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-label);
+  line-height: 1.25;
+  box-shadow: var(--inner-light);
+}
+
+.chip-observed {
+  border-color: var(--c-line-3);
+  color: var(--c-ink);
+}
+
+.chip-forecast {
+  border-style: dashed;
+  border-color: var(--c-forecast-line);
+  background: var(--c-forecast-soft);
+  color: var(--c-forecast);
+}
+
+.chip-offline {
+  border-color: var(--c-warn-line);
+  background: var(--c-warn-soft);
+  color: var(--c-warn);
+}
+
+/* a plain dot: no halo and no pulse, which would read as a live signal */
+.chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--r-1);
+  font-size: var(--fs-00);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-label);
+  line-height: 1.5;
+  border: 1px solid var(--c-line-2);
+  color: var(--c-ink-2);
+  white-space: nowrap;
+}
+
+.tag-demo {
+  border-color: var(--c-accent-line);
+  color: var(--c-accent-ink);
+}
+
+.tag-warn {
+  border-color: var(--c-warn-line);
+  color: var(--c-warn);
+}
+
+/* ---------------------------------------------------------------- forced colours: system colours, no decoration */
+
+@media (forced-colors: active) {
+  .icon-btn::before,
+  .seg-ind {
+    display: none;
+  }
+
+  .seg-opt[aria-checked='true'],
+  .seg[data-ind='on'] > .seg-opt[aria-checked='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .icon-btn[aria-pressed='true'],
+  .icon-btn[aria-expanded='true'] {
+    outline: 2px solid Highlight;
+  }
+}

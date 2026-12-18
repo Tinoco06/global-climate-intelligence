@@ -7,7 +7,9 @@ import { productText } from '../domain/products';
 import { spiDomain } from '../charts/scale';
 import { SeriesChart } from '../charts/SeriesChart';
 import { ChartTable } from '../charts/ChartTable';
-import { CoarseWarning, KV, Labeled, Note, ProductName, Section, ValueWithClass } from '../components/ui';
+import { CoarseWarning, KV, Labeled, Note, ProductName, Section } from '../components/ui';
+import { ClassReading } from '../components/ClassReading';
+import { Share } from '../components/Share';
 import { useI18n } from '../i18n';
 import { nameOf, type ViewProps } from './common';
 
@@ -59,11 +61,11 @@ export function CompareView({ pkg, sel, onDate }: ViewProps) {
                     <Labeled text={glossary.regionMean.plain} tip="regionMean" />
                   </p>
                   <p className="dept-col-value">
-                    <ValueWithClass value={record?.mean ?? null} legend={catalog.legend} />
+                    <ClassReading value={record?.mean ?? null} legend={catalog.legend} />
                   </p>
                   <KV
                     rows={[
-                      [t.stats.shareLe1, <span className="num">{fmtPct(record?.share_le_minus1, 0) ?? t.common.noData}</span>, 'shareDry'],
+                      [t.stats.shareLe1, <Share value={record?.share_le_minus1 ?? null} />, 'shareDry'],
                       [t.stats.validArea, <span className="num">{fmtPct(record?.valid_area_fraction, 0) ?? t.common.noData}</span>, 'validArea'],
                       [t.stats.cellEquivalents, <span className="num">{sr ? sr.full_cell_equivalents.toFixed(1) : t.common.noData}</span>, 'cells'],
                     ]}

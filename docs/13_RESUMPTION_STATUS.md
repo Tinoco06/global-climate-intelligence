@@ -178,6 +178,46 @@ Registro de asignación de modelos (regla D10 del propietario):
   - decidir si el vidrio también debe ignorar la transparencia reducida del sistema;
   - auditoría manual de accesibilidad.
 
+### 3D como maqueta de Honduras (2026-12-18, novena entrega)
+
+- **Mapa (ADR-0023, decisión 13):**
+  - En 3D, Honduras es una maqueta: el relieve se exagera ×5 sobre una base de 2000 m, con un tablero plano alrededor. Los vecinos quedan en el tablero con su relieve impreso. El 2D no cambia.
+  - El navegador genera el suelo 3D (`gci-block://`) a partir de los mosaicos publicados y verificados.
+  - Paredes lisas en WebGL a lo largo del contorno exacto (`BlockWalls.ts`) tapan el escalonado de la malla de MapLibre. Llevan capas cada 500 m y, encima, el perfil del terreno en la frontera.
+  - Las curvas de nivel se desvanecen entre el zoom 9.6 y el 10.4.
+  - El chip «Relieve ×5 (exagerado)» ya no se despliega. El menú de capas conserva solo la línea de créditos de elevación (pedido del propietario).
+- **Revisión:** la salida a 2D funciona aunque la cámara no se mueva; la apertura ya no salta. También se corrigieron el imán sobre las ventanas del mapa y el indicador del control segmentado.
+- **Pruebas:** 344 Vitest y `tsc` sin errores. Capturas en tema oscuro y claro, de país y de departamento, sin errores de consola ni peticiones externas.
+- **Pendiente:**
+  - en el Golfo de Fonseca, el canal entre la Isla Zacate Grande y tierra firme muestra una franja rayada en la vista de Choluteca (ADR-0023, «Open»);
+  - decidir si el crédito de elevación se queda en el menú de capas;
+  - commit y push, con la aprobación del propietario.
+
+### Rediseño cinematográfico: 3D, vidrio y cuatro secciones (2026-12-17, octava entrega)
+
+- **Mapa (ADR-0023):**
+  - Abre en «3D Terreno» y recuerda la elección. «2D Científico» muestra los mismos datos, plano y con el norte arriba.
+  - Cámara inclinada a 55° sobre el país y a 60° sobre un departamento o el Corredor Seco. Encuadre propio (`tiltedFit.ts`), porque `fitBounds` de MapLibre ignora la inclinación.
+  - Luz: sombra neutra sobre Honduras, para no alterar el color del dato. Alrededor, tres luces que marcan las crestas. Cielo y bruma por tema.
+  - Curvas de nivel cada 250 m, con 1000 y 2000 m resaltadas. Las genera el motor desde los mosaicos publicados y se verifican con SHA-256. Solo se ven en 3D.
+  - Se queda en 2D sin paquete de relieve, al comparar fuentes y en calidad baja, y dice por qué.
+- **Interfaz (5 agentes en paralelo):**
+  - Paleta obsidiana del brief. El texto secundario sube a `#ADBCC6`: el `#8D9DA8` del brief no llega a AA sobre vidrio.
+  - Vidrio siempre, también con la transparencia del sistema reducida (decisión del propietario).
+  - Botones redondos de vidrio con brillo turquesa, control segmentado con píldora deslizante y un leve imán hacia el ratón.
+  - Cuatro secciones: Panorama, Monitoreo (Riesgos climáticos, Corredor Seco, Comparar fuentes), Perspectivas, Inteligencia. Fuentes y método queda al pie del riel.
+  - Sin la etiqueta «beta» en la barra superior. El menú de idioma sigue diciendo «English (beta)».
+  - Cifras que cuentan hasta su valor (el lector de pantalla oye solo el valor final), líneas que se dibujan y barras que crecen.
+- **Pruebas:**
+  - 328 Vitest y 195 pytest del motor.
+  - `tsc` sin errores y build de producción (1,587 kB; sigue el aviso de tamaño).
+  - Capturas en escritorio (tema oscuro y claro) y en teléfono, sin errores de consola ni peticiones externas.
+- **Pendiente:**
+  - sincronizar la entrada de la interfaz con el mapa listo;
+  - «Departamento» no cabe en teléfonos de 375 px;
+  - en inglés, las etiquetas de la tarjeta de lectura saltan a dos filas;
+  - volver a ejecutar `python -m gci_engine.terrain contours` después de cada publicación del relieve.
+
 ### Logo GCI de isohietas (2026-12-17, ADR-0022)
 
 - **Marca:** tres isohietas abiertas forman una «G» alrededor de una barra y del punto de hoy. Es un SVG en línea con los colores del tema, así que funciona en los dos temas. El propietario la eligió entre tres conceptos («este es»).
@@ -205,10 +245,8 @@ Registro de asignación de modelos (regla D10 del propietario):
 - **Revisión (typescript-reviewer):**
   - Aprobada, sin hallazgos críticos ni altos.
   - Se corrigieron cuatro puntos: el giro de carga paraba de golpe; el observador del mapa releía la página en cada cambio; el pulso dejaba un punto suelto; y el pulso saltaba en cada paso de la reproducción.
-- **Pendiente:**
-  - Al rebasar sobre el rediseño de la sesión del mapa, quitar las reglas muertas `.brand-mark-ring/-lat/-iso` de `shell.css`.
-  - En el mismo rebase, aplicar la caída de entrada solo al texto de la marca (`.topbar > .brand > .brand-text`). La sesión del mapa no se opone a estos dos cambios.
-  - Sigue abierto dónde se usa la marca fuera de la app: README, imagen para redes, informes impresos (ADR-0022).
+- **Integración con el rediseño cinematográfico (2026-12-18):** la marca entra en la barra nueva, se quitaron de `shell.css` las reglas de la marca anterior y la caída de entrada afecta solo al texto de la marca, para no mover la marca durante su vuelo.
+- **Pendiente:** sigue abierto dónde se usa la marca fuera de la app: README, imagen para redes, informes impresos (ADR-0022).
 
 ## 1. Dónde se detuvo
 

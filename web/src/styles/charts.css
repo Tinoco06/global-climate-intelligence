@@ -1,8 +1,17 @@
 /*
  * Hand-written SVG and HTML charts (ADR-0014). Data marks carry the catalog colours; every text uses the text inks.
- * Mark specs: 2px lines with round ends, markers r ≥ 4 with a 2px surface ring, hairline solid grid and axes,
- * one dashed 1.5px reference line (the 1991–2020 baseline, or the 33 % climatology), bars with a square baseline
- * and a 4px rounded data end, 2px gaps between touching fills.
+ * Mark specs: 1.75px lines with round ends, each over a soft fill that grows with the distance from zero (clear at
+ * 0); markers r ≥ 4 with a 2px surface ring; a faint solid grid and hairline axes; one dashed 1.5px reference line
+ * (the 1991–2020 baseline, or the 33 % climatology), the only dashed line of a chart; bars with a square baseline and
+ * a 4px rounded data end, 2px gaps between touching fills.
+ *
+ * Light: in the dark theme the lines and the selected date carry a faint glow of their own colour. It marks the
+ * measured values, never a class or a threshold; the light theme has no glow.
+ *
+ * Motion (always on, ADR-0021) shows only the real figures arriving: new data traces its line along the time axis with
+ * the fill fading in behind it, bars grow from their baseline one after another, and on a new date the selected marker,
+ * every bar and every share glide to their new value. Nothing moves on its own or loops, and every figure written
+ * beside a mark is exact from the first frame.
  */
 
 .chart {
@@ -11,11 +20,26 @@
   gap: var(--s-2);
 }
 
+/* the title, and the unit of the values in small type: on one line, the unit under the title when space runs out */
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--s-3);
+}
+
 .chart-title {
   color: var(--c-ink-2);
   font-size: var(--fs-1);
   font-weight: var(--fw-semibold);
   line-height: 1.35;
+}
+
+.chart-unit {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.5;
 }
 
 .chart-plot {
@@ -61,14 +85,11 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-.chart-selected {
-  stroke: var(--c-accent);
-  stroke-width: 1.5;
-}
+/* ---------------------------------------------------------------- series: lines and their fill */
 
 .chart-line {
   fill: none;
-  stroke-width: 2;
+  stroke-width: 1.75;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -79,6 +100,105 @@
 
 .chart-line-accent {
   stroke: var(--c-accent);
+}
+
+:root[data-theme='dark'] .chart-line-ink {
+  filter: drop-shadow(0 0 4px rgba(240, 245, 247, 0.3));
+}
+
+:root[data-theme='dark'] .chart-line-accent {
+  filter: drop-shadow(0 0 5px var(--c-accent-glow));
+}
+
+/* the fill's gradient (SeriesChart AreaGradients): the line's colour at the ends of the scale, nothing at zero */
+.chart-stop-ink {
+  stop-color: var(--chart-ink);
+  stop-opacity: 0.2;
+}
+
+.chart-stop-accent {
+  stop-color: var(--c-accent);
+  stop-opacity: 0.24;
+}
+
+:root[data-theme='light'] .chart-stop-ink {
+  stop-opacity: 0.1;
+}
+
+:root[data-theme='light'] .chart-stop-accent {
+  stop-opacity: 0.14;
+}
+
+.chart-stop.is-zero {
+  stop-opacity: 0;
+}
+
+.chart-area {
+  stroke: none;
+}
+
+/* two sources over each other: both fills lighter, so neither hides the other */
+.chart-marks.is-multi .chart-area {
+  opacity: 0.6;
+}
+
+/*
+ * New data draws itself in from the start of the year: the marks are uncovered along the time axis, the fill fades in
+ * a moment later. The clip exists only while the entrance plays (fill mode backwards), so nothing stays clipped.
+ */
+.chart-marks {
+  animation: chart-reveal calc(var(--dur-5) * 1.6) var(--ease-glide) backwards;
+}
+
+.chart-area {
+  animation: chart-fade var(--dur-5) var(--ease-out) 220ms backwards;
+}
+
+.chart-endlabel {
+  animation: chart-fade var(--dur-4) var(--ease-out) 560ms backwards;
+}
+
+@keyframes chart-reveal {
+  from {
+    clip-path: inset(-10px 100% -10px -10px);
+  }
+
+  to {
+    clip-path: inset(-10px -10px -10px -10px);
+  }
+}
+
+@keyframes chart-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* end labels sit on the glass over the class bands: a halo in the surface colour keeps them legible */
+.chart-endlabel {
+  fill: var(--c-ink-2);
+  font-size: var(--fs-00);
+  font-weight: var(--fw-semibold);
+  paint-order: stroke;
+  stroke: var(--c-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* ---------------------------------------------------------------- the selected date and the crosshair */
+
+/* the selected date's rule and dots glide to a new date (positions are CSS transforms set by SeriesChart) */
+.chart-sel > * {
+  transition: transform var(--dur-4) var(--ease-glide);
+}
+
+.chart-selected {
+  stroke: var(--c-accent);
+  stroke-width: 1.5;
+}
+
+:root[data-theme='dark'] .chart-selected {
+  filter: drop-shadow(0 0 4px var(--c-accent-glow));
 }
 
 .chart-dot {
@@ -94,15 +214,13 @@
   fill: var(--c-accent);
 }
 
-/* end labels sit on the glass over the class bands: a halo in the surface colour keeps them legible */
-.chart-endlabel {
-  fill: var(--c-ink-2);
-  font-size: var(--fs-00);
-  font-weight: var(--fw-semibold);
-  paint-order: stroke;
-  stroke: var(--c-surface);
-  stroke-width: 3px;
-  stroke-linejoin: round;
+:root[data-theme='dark'] .chart-sel .chart-dot {
+  filter: drop-shadow(0 0 5px var(--c-accent-glow));
+}
+
+/* the crosshair follows the pointer from date to date, a short glide rather than a jump */
+.chart-cross > * {
+  transition: transform var(--dur-1) var(--ease-out);
 }
 
 .chart-cross line {
@@ -113,6 +231,8 @@
 .chart-hit.is-clickable {
   cursor: pointer;
 }
+
+/* ---------------------------------------------------------------- keys, tooltip and notes */
 
 .chart-legend {
   display: flex;
@@ -153,17 +273,29 @@
   border-top: 1.5px dashed var(--chart-ref);
 }
 
+/*
+ * The hovered values. The panel is the backdrop root of everything inside it, so the tooltip is solid glass. It is
+ * placed with a transform (--tip-x from the chart, clamped to the plot) and slides from date to date.
+ */
 .chart-tip {
   position: absolute;
   top: 4px;
+  left: 0;
   z-index: var(--z-popover);
-  min-width: 140px;
+  display: grid;
+  gap: 3px;
+  min-width: 148px;
   padding: var(--s-2) var(--s-3);
-  transform: translateX(-50%);
   border: 1px solid var(--glass-line);
+  border-top-color: var(--glass-line-top);
   border-radius: var(--r-2);
   background: var(--c-glass-solid);
-  box-shadow: var(--shadow-1);
+  box-shadow: var(--glass-edge), var(--shadow-2);
+  transform: translateX(calc(var(--tip-x, 0px) - 50%));
+  transition:
+    transform var(--dur-1) var(--ease-out),
+    top var(--dur-1) var(--ease-out);
+  animation: var(--enter-tip);
   pointer-events: none;
 }
 
@@ -176,18 +308,45 @@
   color: var(--c-ink-3);
   font-size: var(--fs-00);
   font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-label);
 }
 
 .chart-tip-row {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: baseline;
+  gap: 6px var(--s-2);
   font-size: var(--fs-1);
   white-space: nowrap;
 }
 
+.chart-tip-row > .chart-key {
+  align-self: center;
+}
+
 .chart-tip-label {
   color: var(--c-ink-2);
+}
+
+.chart-tip-value {
+  font-size: var(--fs-3);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.chart-tip-class {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-0);
+}
+
+.chart-tip-swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
 }
 
 .chart-note {
@@ -217,7 +376,7 @@
   max-height: 280px;
 }
 
-/* ---------------------------------------------------------------- distribution: one tall segmented bar */
+/* ---------------------------------------------------------------- distribution: one segmented bar */
 
 .dist {
   display: grid;
@@ -227,13 +386,20 @@
 .dist-bar {
   display: flex;
   gap: 2px;
-  height: 28px;
+  height: 16px;
 }
 
+/*
+ * Each class takes its share of the bar with flex-grow. On appearing every share grows from 0 at the same pace, so
+ * the bar unrolls from the left in its final proportions; on a new date each class glides to its new share.
+ */
 .dist-seg {
   min-width: 2px;
   border-radius: 2px;
-  transition: opacity var(--dur-2) var(--ease-out);
+  animation: seg-in var(--dur-5) var(--ease-glide) backwards;
+  transition:
+    flex-grow var(--dur-4) var(--ease-glide),
+    opacity var(--dur-2) var(--ease-out);
 }
 
 .dist-seg:first-child {
@@ -248,6 +414,12 @@
 
 .dist-seg.is-dim {
   opacity: 0.35;
+}
+
+@keyframes seg-in {
+  from {
+    flex-grow: 0;
+  }
 }
 
 .dist-list {
@@ -268,7 +440,7 @@
 }
 
 .dist-list > li.is-active {
-  background: var(--c-accent-soft);
+  background: linear-gradient(90deg, var(--c-accent-soft), transparent);
 }
 
 .dist-list > li.is-zero {
@@ -284,6 +456,21 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* ---------------------------------------------------------------- bars that grow from their baseline */
+
+/* rank and tercile fills: one after another on appearing (--i, set by the chart), then gliding to a new length */
+.rank-fill,
+.terc-fill {
+  transform-origin: 0 50%;
+  animation: bar-grow var(--dur-5) var(--ease-glide) calc(var(--i, 0) * 45ms) backwards;
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
 /* ---------------------------------------------------------------- ranking */
 
 .rank {
@@ -292,6 +479,7 @@
 }
 
 .rank-row {
+  position: relative;
   display: grid;
   grid-template-columns: 18px minmax(96px, 1.1fr) minmax(60px, 1fr) 54px;
   align-items: center;
@@ -299,24 +487,47 @@
   width: 100%;
   min-height: 34px;
   padding: 3px 6px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--r-2);
   background: transparent;
   color: var(--c-ink);
   font-size: var(--fs-1);
   text-align: left;
-  transition:
-    background var(--dur-2) var(--ease-out),
-    border-color var(--dur-2) var(--ease-out);
+  transition: background var(--dur-2) var(--ease-out);
 }
 
 .rank-row:hover {
   background: color-mix(in srgb, var(--c-ink) 6%, transparent);
 }
 
+/* the selected department: lit from a short rule at its left edge, not boxed */
+.rank-row::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--c-accent);
+  opacity: 0;
+  scale: 1 0.4;
+  transition:
+    opacity var(--dur-2) var(--ease-out),
+    scale var(--dur-3) var(--ease-glide);
+}
+
 .rank-row.is-sel {
-  border-color: var(--c-accent-line);
-  background: var(--c-accent-soft);
+  background: linear-gradient(90deg, var(--c-accent-soft), transparent 90%);
+}
+
+.rank-row.is-sel::before {
+  opacity: 1;
+  scale: 1;
+}
+
+:root[data-theme='dark'] .rank-row.is-sel::before {
+  box-shadow: 0 0 8px var(--c-accent-glow);
 }
 
 .rank-n {
@@ -336,7 +547,7 @@
 
 .rank-track {
   position: relative;
-  height: 8px;
+  height: 6px;
   border-radius: 2px;
   background: var(--c-line);
   overflow: hidden;
@@ -346,6 +557,12 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 0 4px 4px 0;
+  background: var(--bar);
+  transition: width var(--dur-4) var(--ease-glide);
+}
+
+.rank-fill.is-zero {
+  opacity: 0;
 }
 
 .rank-val {
@@ -396,6 +613,12 @@
   min-width: 0;
 }
 
+/* another product's cells uncover along the time axis, like a line drawing itself in */
+.heat-cells {
+  animation: chart-reveal calc(var(--dur-5) * 1.6) var(--ease-glide) backwards;
+}
+
+/* the row follows its department at once (rows reorder instantly); the column glides to a new date */
 .heat-selrow {
   fill: none;
   stroke: var(--c-accent-line);
@@ -407,12 +630,18 @@
   stroke: var(--c-accent);
   stroke-width: 1.5;
   rx: 2;
+  transition: transform var(--dur-4) var(--ease-glide);
+}
+
+:root[data-theme='dark'] .heat-selcol {
+  filter: drop-shadow(0 0 4px var(--c-accent-glow));
 }
 
 .heat-hover {
   fill: none;
   stroke: var(--c-ink);
   stroke-width: 1.5;
+  transition: transform var(--dur-1) var(--ease-out);
 }
 
 /* ---------------------------------------------------------------- tercile probabilities */
@@ -471,7 +700,7 @@
 
 .terc-track {
   position: relative;
-  height: 10px;
+  height: 8px;
   border-radius: 2px;
   background: var(--c-line);
 }
@@ -481,6 +710,9 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 2px 4px 4px 2px;
+  transition:
+    width var(--dur-4) var(--ease-glide),
+    background-color var(--dur-4) var(--ease-out);
 }
 
 .terc-ref {
@@ -507,4 +739,10 @@
   width: 0;
   height: 12px;
   border-left: 1.5px dashed var(--chart-ref);
+}
+
+/* ---------------------------------------------------------------- a motion choice, if one returns (ADR-0021) */
+
+:root[data-motion='reduce'] :is(.chart-marks, .chart-area, .chart-endlabel, .chart-tip, .heat-cells, .dist-seg, .rank-fill, .terc-fill) {
+  animation: none;
 }

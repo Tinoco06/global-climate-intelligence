@@ -1,6 +1,6 @@
 # ADR-0020: Terrain relief from public-domain elevation, served locally
 
-**Status:** Accepted (owner decision of 2026-12-17: "SRTM/GMTED, dominio público"). The items under "Open" are not decided.
+**Status:** Accepted (owner decision of 2026-12-17: "SRTM/GMTED, dominio público"). The items under "Open" are not decided. Amended by ADR-0023: the terrain package may also carry contour lines, the 3D view is the default, and it shows Honduras as a scale model exaggerated ×5.
 **Date:** 2026-12-17
 **Related:** ADR-0003 (offline engine, static web), ADR-0005 (no external basemap; amended here), ADR-0006 (originals kept apart), ADR-0018 (open item on terrain, closed here), ADR-0019 (map rendering)
 
@@ -22,7 +22,7 @@ ADR-0005 allows only local geometry and layers, with no terrain context. ADR-001
 4. **Verified in the browser.** Each tile is checked against its size and SHA-256 before the map uses it. A tile that does not match is refused. A tile that was not published (open sea, or detail beyond the coverage) answers 404, and the map uses the tile of a lower zoom.
 5. **Shown as context, never as data.**
    - Relief shading under the climate layer: on by default, paused at the lowest adaptive quality level (ADR-0019).
-   - An optional tilted 3D view with a vertical exaggeration of 1.5, stated in the interface.
+   - An optional tilted 3D view with a vertical exaggeration of 1.5, stated in the interface. ADR-0023 raises it to ×5, for the scale model.
    - The index and the interface say: geographic context only; not climate data; smoothed and rounded to 1 m; not for navigation or measurement.
    - The terrain package is optional. Without it the map has no relief and no 3D view, and says so.
 6. **First build.** `terrain_id` `hnd-dem-7854f43f1f`: 295 tiles, 12.10 MB, zooms 5–10, extent (−97, 6.5, −75.5, 23). The downloaded originals took 28.86 MB.

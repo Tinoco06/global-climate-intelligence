@@ -8,7 +8,7 @@ import { fileKey, mostLikely } from '../domain/outlook';
 import { formatDateLong, formatSeason, productOf } from '../domain/dates';
 import { fmtPct } from '../domain/format';
 import { productBasis, productTermTagged } from '../domain/products';
-import { useCountUp } from '../hooks/useCountUp';
+import { CountUp } from '../components/CountUp';
 import { InfoTip } from '../components/InfoTip';
 import { Icon } from '../components/Icon';
 import { useI18n } from '../i18n';
@@ -29,11 +29,12 @@ const together = (s: string) => s.replace(/ /g, '\u00a0');
 
 /**
  * Share of a region's valid area with SPI-3 ≤ −1, counted up when it changes; null stays "no data". The raw engine
- * value is formatted once, so the headline and the key-figure tables always round it the same way.
+ * value is formatted once, so the headline and the key-figure tables always round it the same way. The counting is
+ * for the eye only: assistive technology hears the final figure, once (CountUp).
  */
 function Share({ value }: { value: number | null }) {
-  const shown = useCountUp(value);
-  return <span className="num">{fmtPct(shown, 0)}</span>;
+  const { t } = useI18n();
+  return <CountUp className="num" value={value} format={(v) => fmtPct(v, 0) ?? ''} noData={t.common.noData} />;
 }
 
 /** "Already happened" plus one coverage chip per product shown, each with its own last date. */
