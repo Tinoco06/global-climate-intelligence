@@ -159,22 +159,6 @@
   filter: drop-shadow(0 0 10px var(--c-accent-glow, transparent));
 }
 
-.brand-mark-ring {
-  stroke: var(--c-line-3);
-  stroke-width: 1.4;
-}
-
-.brand-mark-lat {
-  stroke: var(--c-ink-3);
-  stroke-width: 1;
-  stroke-dasharray: 1.5 2.5;
-}
-
-.brand-mark-iso {
-  stroke: var(--c-accent);
-  stroke-width: 2;
-}
-
 .brand-text {
   display: flex;
   flex-direction: column;
@@ -651,7 +635,9 @@
   animation: none;
 }
 
-:root[data-motion='full'] .app.is-intro .topbar > .brand {
+/* only the name drops in: the mark flies in from the loading screen on its own (ADR-0022), and a drop on it would
+   move the end of that flight */
+:root[data-motion='full'] .app.is-intro .topbar > .brand > .brand-text {
   animation: shell-drop 640ms var(--ease-glide, var(--ease-out)) 80ms backwards;
 }
 
