@@ -125,6 +125,40 @@
   animation: gci-flow 2.8s linear var(--gci-draw) infinite;
 }
 
+/* the loading screen's brand: the mark, a ripple that leaves it once drawn, and the wordmark */
+.boot-mark {
+  display: flex;
+  align-items: center;
+  gap: var(--s-5);
+  margin-bottom: var(--s-2);
+}
+
+.boot-mark-art {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+
+.gci-wave {
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--c-accent);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: gci-wave 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--gci-draw) * 0.7) both;
+}
+
+.gci-wordmark {
+  color: var(--c-ink);
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  animation: gci-wordmark-in calc(var(--gci-draw) * 0.5) var(--ease-out) calc(var(--gci-draw) * 0.4) both;
+}
+
 /* ---------------------------------------------------------------- top bar: alive, busy, pulse; rest has no motion */
 
 .gci-mark--bar .gci-arc-line,
@@ -179,13 +213,15 @@
 
 /* ---------------------------------------------------------------- keyframes */
 
+/* the dash starts wholly before the line (offset above 100, gap longer than the line): a dash that merely touches the
+   start would still show its round cap as a stray dot */
 @keyframes gci-draw-line {
   from {
-    stroke-dasharray: 100;
-    stroke-dashoffset: 100;
+    stroke-dasharray: 100 120;
+    stroke-dashoffset: 101;
   }
   to {
-    stroke-dasharray: 100;
+    stroke-dasharray: 100 120;
     stroke-dashoffset: 0;
   }
 }
@@ -238,6 +274,25 @@
   50% {
     transform: scale(1.4);
     opacity: 0.6;
+  }
+}
+
+@keyframes gci-wave {
+  from {
+    transform: scale(0.35);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+@keyframes gci-wordmark-in {
+  from {
+    opacity: 0;
+    letter-spacing: 0.55em;
+    filter: blur(6px);
   }
 }
 
