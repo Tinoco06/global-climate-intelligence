@@ -8,8 +8,8 @@ describe('sections of the rail', () => {
     expect(NAV_SECTIONS).toEqual(['explore', 'monitor', 'outlook', 'intelligence', 'sources']);
   });
 
-  it('holds climate risks, the Dry Corridor and the source comparison as the tabs of monitoring', () => {
-    expect(MONITOR_TABS).toEqual(['risks', 'territory', 'compare']);
+  it('holds climate risks, the Dry Corridor, the source comparison and the history as the tabs of monitoring', () => {
+    expect(MONITOR_TABS).toEqual(['risks', 'territory', 'compare', 'history']);
     for (const v of MONITOR_TABS) {
       expect(isMonitorView(v)).toBe(true);
       expect(sectionOf(v)).toBe('monitor');
@@ -17,8 +17,8 @@ describe('sections of the rail', () => {
   });
 
   it('keeps every view id and places each in exactly one section', () => {
-    expect(VIEW_IDS.map(sectionOf)).toEqual(['explore', 'monitor', 'monitor', 'monitor', 'outlook', 'intelligence', 'sources']);
-    expect(VIEW_IDS.filter(isMonitorView)).toEqual(['risks', 'territory', 'compare']);
+    expect(VIEW_IDS.map(sectionOf)).toEqual(['explore', 'monitor', 'monitor', 'monitor', 'monitor', 'outlook', 'intelligence', 'sources']);
+    expect(VIEW_IDS.filter(isMonitorView)).toEqual(['risks', 'territory', 'compare', 'history']);
   });
 });
 
@@ -50,6 +50,8 @@ describe('entering a section', () => {
     expect(rememberTab('territory', 'compare')).toBe('compare');
     expect(rememberTab('compare', 'outlook')).toBe('compare');
     expect(rememberTab('compare', 'explore')).toBe('compare');
+    expect(rememberTab('risks', 'history')).toBe('history');
+    expect(viewOnEnter('explore', 'monitor', 'history')).toBe('history');
   });
 });
 

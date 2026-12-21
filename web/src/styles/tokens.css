@@ -101,6 +101,25 @@
   --chart-band-opacity: 0.22;
   --chart-hatch: rgba(196, 222, 232, 0.28);
 
+  /*
+   * The history views (validated with the dataviz palette checker, dark surface #0c151e).
+   * --hist-*: five bins of a share, one warm hue stepped in lightness (brighter = a larger share of the territory).
+   * --year-*: the years of the curves, in this fixed order: blue, orange, aqua, yellow.
+   */
+  --hist-1: #62431a;
+  --hist-2: #8d5a1c;
+  --hist-3: #bd7b20;
+  --hist-4: #eea335;
+  --hist-5: #ffc874;
+  --year-1: #338ced;
+  --year-2: #e76624;
+  --year-3: #00a888;
+  --year-4: #d28e05;
+  --year-other: rgba(196, 222, 232, 0.2);
+  /* the band of the reference years: two neutral greys (range of the means, then the middle half of the years), over the class colours */
+  --band-outer: rgba(196, 222, 232, 0.16);
+  --band-inner: rgba(196, 222, 232, 0.3);
+
   /* depth: a tight contact shadow plus a wide soft one, both cast downwards; the sheet, docked at the bottom, casts up */
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -8px rgba(0, 0, 0, 0.55);
   --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.28), 0 30px 64px -16px rgba(0, 0, 0, 0.68);
@@ -223,6 +242,20 @@
   --chart-ref: rgba(13, 27, 39, 0.6);
   --chart-band-opacity: 0.3;
   --chart-hatch: rgba(14, 40, 52, 0.28);
+
+  /* history views, light surface #f6f9fa (same checker): darker = a larger share; fixed year order blue, orange, aqua, yellow */
+  --hist-1: #dca255;
+  --hist-2: #cd8330;
+  --hist-3: #b36010;
+  --hist-4: #89400a;
+  --hist-5: #552604;
+  --year-1: #257de0;
+  --year-2: #d9541a;
+  --year-3: #00876c;
+  --year-4: #a87500;
+  --year-other: rgba(14, 40, 52, 0.18);
+  --band-outer: rgba(14, 40, 52, 0.12);
+  --band-inner: rgba(14, 40, 52, 0.24);
 
   --shadow-1: 0 1px 2px rgba(16, 38, 56, 0.07), 0 10px 26px -8px rgba(16, 38, 56, 0.2);
   --shadow-2: 0 2px 6px rgba(16, 38, 56, 0.06), 0 24px 52px -14px rgba(16, 38, 56, 0.26);

@@ -13,9 +13,9 @@ function dateView(pkg: LoadedPackage, product: ProductId, date: string): FieldVi
 /** Which field each side of the map draws. The right side is only used by the compare view. */
 export function panesFor(pkg: LoadedPackage, view: MapView): Record<Side, FieldView | null> {
   if (view.mode === 'outlook') {
-    const { source, variable } = view.outlook;
-    const known = pkg.outlook?.files[fileKey(source, variable)] !== undefined;
-    return { left: known ? { field: outlookField(source, variable), layer: 0 } : null, right: null };
+    const { source, variable, target } = view.outlook;
+    const known = pkg.outlook?.files[fileKey(source, variable, target)] !== undefined;
+    return { left: known ? { field: outlookField(source, variable, target), layer: 0 } : null, right: null };
   }
   if (view.mode === 'compare') {
     return { left: dateView(pkg, COMPARE_SIDES.left, view.date), right: dateView(pkg, COMPARE_SIDES.right, view.date) };
@@ -25,5 +25,5 @@ export function panesFor(pkg: LoadedPackage, view: MapView): Record<Side, FieldV
 
 /** Field whose native cells are under the pointer on a side. */
 export function fieldOn(view: MapView, side: Side): string {
-  return productOn(view, side) ?? outlookField(view.outlook.source, view.outlook.variable);
+  return productOn(view, side) ?? outlookField(view.outlook.source, view.outlook.variable, view.outlook.target);
 }

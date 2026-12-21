@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaPath, linear, linePath, nearestIndex, spiDomain, spiTicks, valuesKey, zeroStop } from './scale';
+import { areaPath, bandPath, linear, linePath, nearestIndex, spiDomain, spiTicks, spreadLabels, valuesKey, zeroStop } from './scale';
 
 describe('chart scales', () => {
   it('maps a domain linearly onto a range, including inverted ranges', () => {
@@ -97,5 +97,34 @@ describe('valuesKey', () => {
 
   it('tells a missing value from zero', () => {
     expect(valuesKey([1, null])).not.toBe(valuesKey([1, 0]));
+  });
+});
+
+describe('spreadLabels', () => {
+  it('moves labels that sit close together apart, in the order of their lines, and leaves distant ones alone', () => {
+    const out = spreadLabels([{ id: 'a', x: 100, y: 50 }, { id: 'b', x: 100, y: 54 }, { id: 'c', x: 100, y: 200 }, { id: 'd', x: 300, y: 52 }], 13, 70);
+    const y = Object.fromEntries(out.map((l) => [l.id, l.y]));
+    expect(y.c).toBe(200);
+    expect(y.d).toBe(52); // far to the right of the others: no clash
+    expect(Math.abs((y.a as number) - (y.b as number))).toBeGreaterThanOrEqual(13);
+    expect((y.a as number) < (y.b as number)).toBe(true);
+  });
+  it('does not change its input', () => {
+    const input = [{ id: 'a', x: 1, y: 1 }, { id: 'b', x: 1, y: 2 }];
+    spreadLabels(input, 13, 70);
+    expect(input).toEqual([{ id: 'a', x: 1, y: 1 }, { id: 'b', x: 1, y: 2 }]);
+  });
+});
+
+describe('band between two edges', () => {
+  it('closes one shape per run, going along the upper edge and back along the lower one', () => {
+    expect(bandPath([0, 10, 20], [1, 2, 3], [5, 6, 7])).toBe('M0.0,1.0L10.0,2.0L20.0,3.0L20.0,7.0L10.0,6.0L0.0,5.0Z');
+  });
+
+  it('breaks at a missing edge and draws nothing for a lone point', () => {
+    const d = bandPath([0, 10, 20, 30, 40], [1, 1, null, 1, 1], [2, 2, 2, 2, null]);
+    expect(d.match(/M/g)).toHaveLength(1);
+    expect(d).toBe('M0.0,1.0L10.0,1.0L10.0,2.0L0.0,2.0Z');
+    expect(bandPath([0, 10], [1, null], [2, 2])).toBe('');
   });
 });

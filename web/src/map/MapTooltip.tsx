@@ -4,7 +4,7 @@ import { recordAt } from '../domain/stats';
 import { classOf } from '../domain/legend';
 import { classLabel } from '../domain/classes';
 import { cellClass, cellValue, regionName } from '../domain/cellValues';
-import { fileKey, mostLikely } from '../domain/outlook';
+import { fileKey, mostLikely, seasonOf } from '../domain/outlook';
 import { cellSizeKm, fmtNum, fmtPct } from '../domain/format';
 import { formatDateLong, formatSeason, productOf } from '../domain/dates';
 import { productTermTagged } from '../domain/products';
@@ -87,8 +87,8 @@ function IndicatorTip({ pkg, product, date, target, smooth }: { pkg: LoadedPacka
 
 function OutlookTip({ pkg, outlook, target }: { pkg: LoadedPackage; outlook: OutlookChoice; target: HoverTarget }) {
   const { t, locale } = useI18n();
-  const { valid } = pkg.catalog.outlook;
-  const file = pkg.outlook?.files[fileKey(outlook.source, outlook.variable)];
+  const valid = seasonOf(pkg.outlook, outlook.target)?.valid;
+  const file = pkg.outlook?.files[fileKey(outlook.source, outlook.variable, outlook.target)];
   const cell = target.cell === null ? undefined : file?.cells.find((c) => c.id === target.cell);
   const dept = file?.regions[target.dept];
   const pct = (v: number | null) => (v === null ? '—' : `${Math.round(v)} %`);

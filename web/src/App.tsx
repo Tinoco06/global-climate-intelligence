@@ -1,10 +1,9 @@
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import type { LoadedPackage } from './types';
 import { BootBrand } from './brand/BootBrand';
 import { holdBeforeReady } from './brand/markTiming';
 import { swapWithTransition } from './brand/viewTransition';
-import { loadPackage } from './data/loader';
+import { loadPackage, type LoadedMulti } from './data/loader';
 import { IntegrityError } from './data/integrity';
 import { usePrefs } from './hooks/usePrefs';
 import { I18nProvider, useI18n } from './i18n';
@@ -13,13 +12,13 @@ import { Workspace } from './Workspace';
 type LoadState =
   | { status: 'loading'; done: number; total: number }
   | { status: 'error'; error: Error }
-  | { status: 'ready'; pkg: LoadedPackage };
+  | { status: 'ready'; pkg: LoadedMulti };
 
 // One load per page view (React StrictMode runs effects twice in development); progress is shared with every listener.
-let pending: Promise<LoadedPackage> | null = null;
+let pending: Promise<LoadedMulti> | null = null;
 let progress: [number, number] = [0, 0];
 const listeners = new Set<(done: number, total: number) => void>();
-function loadOnce(): Promise<LoadedPackage> {
+function loadOnce(): Promise<LoadedMulti> {
   pending ??= loadPackage({
     onProgress: (done, total) => {
       progress = [done, total];
@@ -117,7 +116,7 @@ export function App() {
       if (alive) setState((s) => (s.status === 'loading' ? { status: 'loading', done, total } : s));
     };
     // The mark flies from the loading screen to the top bar inside a view transition (ADR-0022 §2).
-    const showWorkspace = (pkg: LoadedPackage) => {
+    const showWorkspace = (pkg: LoadedMulti) => {
       if (alive) swapWithTransition(document, () => flushSync(() => setState({ status: 'ready', pkg })));
     };
     listeners.add(onProgress);
@@ -140,7 +139,7 @@ export function App() {
       {state.status === 'error' && <ErrorScreen error={state.error} />}
       {state.status === 'ready' && (
         <WorkspaceBoundary>
-          <Workspace pkg={state.pkg} prefs={prefs} onTheme={setTheme} onLocale={setLocale} />
+          <Workspace base={state.pkg.base} store={state.pkg.store} prefs={prefs} onTheme={setTheme} onLocale={setLocale} />
         </WorkspaceBoundary>
       )}
     </I18nProvider>

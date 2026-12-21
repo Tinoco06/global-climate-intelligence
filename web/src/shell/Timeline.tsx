@@ -6,6 +6,7 @@ import { fmtPct } from '../domain/format';
 import { useElementWidth } from '../hooks/useElementWidth';
 import { Segmented } from '../components/ui';
 import { useI18n } from '../i18n';
+import { YearSelect, type YearSelectProps } from './YearSelect';
 import { FORECAST_SLOTS, GAP_SLOTS, YEAR_SLOTS, observationSlots, slotAt, stripLayout, xOfSlot, type ForecastLabel, type StripLayout } from './timelineLayout';
 
 export interface TimelineRow {
@@ -40,6 +41,8 @@ interface Props {
   /** short note under the date (e.g. the common period in the compare view) */
   note?: string;
   compact: boolean;
+  /** the year selector (schema 2.x); absent when the package has one year only */
+  years?: YearSelectProps;
 }
 
 /** Play and pause as one glyph: the two halves of the triangle straighten into the two bars, and back. */
@@ -81,15 +84,16 @@ interface ControlsProps {
   /** the outlook draws a forecast window that is never played: no speed to choose */
   forecast: boolean;
   compact: boolean;
+  years?: YearSelectProps;
 }
 
-/** Play or pause, the selected date and what it is, and the speed. */
+/** Play or pause, the selected date and what it is, the year and the speed. */
 function TimelineControls(c: ControlsProps) {
   const { t, locale } = useI18n();
   const withSpeed = !c.compact && !c.forecast;
   const label = c.playing ? t.timeline.pause : t.timeline.play;
   return (
-    <div className={`timeline-controls${withSpeed ? '' : ' no-speed'}`}>
+    <div className={`timeline-controls${withSpeed ? '' : ' no-speed'}${c.years ? ' with-year' : ''}`}>
       <button
         type="button"
         className={`timeline-play${c.playing ? ' is-playing' : ''}`}
@@ -104,6 +108,7 @@ function TimelineControls(c: ControlsProps) {
       <p className="timeline-date num" aria-live="polite">
         {c.selected ? formatDateLong(c.selected, locale) : t.common.noData}
       </p>
+      {c.years && <YearSelect {...c.years} />}
       <p className="timeline-note">{c.note}</p>
       {withSpeed && <SpeedSwitch speed={c.speed} onSpeed={c.onSpeed} />}
     </div>
@@ -435,10 +440,10 @@ export function Timeline(p: Props) {
   const { t } = useI18n();
   const last = p.dates[p.dates.length - 1];
   return (
-    <section className={`timeline${p.compact ? ' is-compact' : ''}`} aria-label={t.timeline.aria(p.year)} data-obstruct="bottom">
+    <section className={`timeline${p.compact ? ' is-compact' : ''}`} aria-label={t.timeline.aria(p.year)} aria-busy={p.years?.loading != null} data-obstruct="bottom">
       <TimelineControls
         selected={p.selected}
-        note={p.note ?? (p.selected === last ? t.timeline.latest : t.timeline.observedSpan)}
+        note={p.years?.loading != null ? t.years.loading(p.years.loading) : (p.note ?? (p.selected === last ? t.timeline.latest : t.timeline.observedSpan(p.year)))}
         canPlay={p.dates.length >= 2 && p.forecast === null}
         playing={p.playing}
         onPlaying={p.onPlaying}
@@ -446,6 +451,7 @@ export function Timeline(p: Props) {
         onSpeed={p.onSpeed}
         forecast={p.forecast !== null}
         compact={p.compact}
+        years={p.years}
       />
       <TimelineTrack {...p} />
     </section>

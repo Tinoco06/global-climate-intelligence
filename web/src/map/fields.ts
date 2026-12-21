@@ -23,7 +23,7 @@ export interface FieldData {
 }
 
 /** Field id of a seasonal outlook; the two indicator products use their own id. */
-export const outlookField = (source: OutlookSourceId, variable: OutlookVar): string => `outlook:${source}:${variable}`;
+export const outlookField = (source: OutlookSourceId, variable: OutlookVar, target: string): string => `outlook:${source}:${variable}:${target}`;
 
 /** Smallest spacing between distinct centres along an axis: the cell size of a regular grid. */
 export function latticeStep(cells: readonly CellCenter[]): number {
@@ -62,12 +62,12 @@ export function indicatorFieldData(pkg: LoadedPackage, product: ProductId): Fiel
   };
 }
 
-export function outlookFieldData(pkg: LoadedPackage, source: OutlookSourceId, variable: OutlookVar): FieldData | null {
-  const cells = pkg.outlook?.files[fileKey(source, variable)]?.cells;
+export function outlookFieldData(pkg: LoadedPackage, source: OutlookSourceId, variable: OutlookVar, target: string): FieldData | null {
+  const cells = pkg.outlook?.files[fileKey(source, variable, target)]?.cells;
   if (!cells?.length) return null;
   const grid = buildGrid(cells, latticeStep(cells));
   return {
-    id: outlookField(source, variable),
+    id: outlookField(source, variable, target),
     grid,
     values: null,
     classes: classLayers(grid, [cells.map((c) => outlookClass(c))]),
@@ -81,9 +81,9 @@ export function fieldStore(pkg: LoadedPackage): (id: string) => FieldData | null
   const built = new Map<string, FieldData | null>();
   const build = (id: string): FieldData | null => {
     if (id === 'spc03' || id === 'spa03') return indicatorFieldData(pkg, id);
-    const [kind, source, variable] = id.split(':');
+    const [kind, source, variable, target] = id.split(':');
     if (kind !== 'outlook') return null;
-    return outlookFieldData(pkg, source as OutlookSourceId, variable as OutlookVar);
+    return outlookFieldData(pkg, source as OutlookSourceId, variable as OutlookVar, target ?? '');
   };
   return (id) => {
     if (!built.has(id)) built.set(id, build(id));

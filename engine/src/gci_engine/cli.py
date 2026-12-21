@@ -1,4 +1,4 @@
-"""Command line: gci-engine plan | fetch | check-revisions | build | verify | publish | synthetic | all"""
+"""Command line: gci-engine plan | fetch | check-revisions | build | verify | crosscheck | publish | synthetic | all"""
 from __future__ import annotations
 
 import argparse
@@ -7,7 +7,7 @@ import signal
 import sys
 from pathlib import Path
 
-from . import backfill, boundaries, config, fetchlog, outlook, package, sources, synthetic, validate
+from . import backfill, boundaries, config, crosscheck, fetchlog, outlook, package, sources, synthetic, validate
 
 
 def _utf8_stdio() -> None:
@@ -142,37 +142,61 @@ def _inputs_complete(sel, year: int) -> bool:
     return not sel.rejected and not sel.damaged_after and not missing
 
 
-def cmd_build(a) -> int:
-    year = a.year
+def _build_inputs(a, years: list[int] | None):
+    """({(product, year): extraction}, years, out_root) or an exit code. `years` None: from the manifest."""
     if a.synthetic:
-        year = 2026 if year is None else year
-        ex = {pid: config.SYNTHETIC_DIR / "original" / f"{pid}_{year}_SYNTHETIC.h5" for pid in config.PRODUCTS}
-        out_root = config.SYNTHETIC_DIR / "processed"
-    else:
-        inputs_from = getattr(a, "inputs_from", None)
-        if inputs_from:
-            try:
-                sel = fetchlog.inputs_from_manifest(inputs_from)
-            except fetchlog.InputError as e:
-                print(e, file=sys.stderr)
-                return 2
-            if year is not None and sel.year is not None and year != sel.year:
-                print(f"--year {year} differs from the manifest's year {sel.year}", file=sys.stderr)
-                return 2
-            year = sel.year if year is None else year
-        else:
-            year = 2026 if year is None else year
-            sel = fetchlog.select_inputs(year)
+        years = years or [2026]
+        ex = {(pid, y): config.SYNTHETIC_DIR / "original" / f"{pid}_{y}_SYNTHETIC.h5"
+              for pid in config.PRODUCTS for y in years}
+        absent = [p.name for p in ex.values() if not p.exists()]
+        if absent:
+            print(f"no synthetic extraction for {', '.join(absent)}; run `gci-engine synthetic` first",
+                  file=sys.stderr)
+            return 2
+        return ex, years, config.SYNTHETIC_DIR / "processed"
+    inputs_from = getattr(a, "inputs_from", None)
+    if inputs_from:
+        try:
+            sel = fetchlog.inputs_from_manifest(inputs_from)
+        except fetchlog.InputError as e:
+            print(e, file=sys.stderr)
+            return 2
         for problem in sel.problems:
             print("input:", problem, file=sys.stderr)
-        if not inputs_from and not _inputs_complete(sel, year):
+        have = sorted({y for _, y in sel.by_year})
+        if not have:
+            print(f"{inputs_from}: the manifest does not say which year each input belongs to", file=sys.stderr)
             return 2
-        ex = sel.paths
-        out_root = config.PROCESSED_DIR
+        if years is not None and years != have:
+            print(f"the requested years {years[0]}-{years[-1]} differ from the manifest's years {have[0]}-{have[-1]}",
+                  file=sys.stderr)
+            return 2
+        return dict(sel.by_year), have, config.PROCESSED_DIR
+    years = years or [2026]
+    ex, complete = {}, True
+    for y in years:
+        sel = fetchlog.select_inputs(y)
+        for problem in sel.problems:
+            print("input:", problem, file=sys.stderr)
+        complete &= _inputs_complete(sel, y)  # every year is reported, not only the first that fails
+        ex.update({(pid, y): p for pid, p in sel.paths.items()})
+    if not complete:
+        return 2
+    return ex, years, config.PROCESSED_DIR
+
+
+def cmd_build(a) -> int:
+    years = getattr(a, "years", None)
+    if years is None and getattr(a, "year", None) is not None:
+        years = [a.year]
+    got = _build_inputs(a, years)
+    if isinstance(got, int):
+        return got
+    ex, years, out_root = got
     if not ex:
         print("no extractions found", file=sys.stderr)
         return 2
-    pkg = package.build_package(ex, out_root, synthetic=a.synthetic, year=year)
+    pkg = package.build_package(ex, out_root, synthetic=a.synthetic)
     for line in validate.check_goldens(pkg):
         print("golden:", line)
     print(pkg)
@@ -187,6 +211,23 @@ def cmd_verify(a) -> int:
         print("golden:", line)
     print(f"OK: {pkg}")
     return 0
+
+
+def cmd_crosscheck(a) -> int:
+    pkg = Path(a.package) if a.package else _latest_package(config.PROCESSED_DIR)
+    reason = crosscheck.script_is_verbatim()
+    if reason:
+        print(f"crosscheck refused: {reason}", file=sys.stderr)
+        return 2
+    try:
+        rows = crosscheck.run(pkg, crosscheck.resolve_extractions(pkg), a.n)
+    except crosscheck.CrosscheckError as e:
+        print(f"crosscheck: {e}", file=sys.stderr)
+        return 2
+    print(crosscheck.table(rows))
+    bad = [r for r in rows if not r["ok"]]
+    print(f"{len(rows) - len(bad)}/{len(rows)} within {crosscheck.TOLERANCE:g}: " + ("PASS" if not bad else "FAIL"))
+    return 1 if bad else 0
 
 
 def _latest_package(root: Path) -> Path:
@@ -207,8 +248,9 @@ def cmd_publish(a) -> int:
 
 def cmd_synthetic(a) -> int:
     boundaries.ensure_archives()
-    ex = synthetic.make_extractions(a.year)
-    pkg = package.build_package(ex, config.SYNTHETIC_DIR / "processed", synthetic=True, year=a.year)
+    ex = synthetic.make_history_extractions(a.years if a.years else [a.year] if a.year else synthetic.DEFAULT_YEARS)
+    pkg = package.build_package(ex, config.SYNTHETIC_DIR / "processed", synthetic=True)
+    print(pkg)
     if a.publish:
         print("published ->", package.publish(pkg))
     return 0
@@ -216,6 +258,12 @@ def cmd_synthetic(a) -> int:
 
 def cmd_outlook_fetch(a) -> int:
     outlook.fetch(a.issue_year, a.issue_month)
+    return 0
+
+
+def cmd_enso_fetch(a) -> int:
+    from . import enso
+    enso.fetch()
     return 0
 
 
@@ -281,20 +329,30 @@ def _parser() -> argparse.ArgumentParser:
     s.add_argument("--issue-year", type=int, default=2026)
     s.add_argument("--issue-month", type=int, default=12)
     s.set_defaults(fn=cmd_outlook_fetch)
+    s = sub.add_parser("enso-fetch", help="download the RONI table of NOAA CPC unchanged (ADR-0025)")
+    s.set_defaults(fn=cmd_enso_fetch)
     s = sub.add_parser("build")
-    s.add_argument("--year", type=int, default=None, help="default 2026, or the year of --inputs-from")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--year", type=int, default=None, help="one year (default 2026, or the years of --inputs-from)")
+    g.add_argument("--years", type=_years_type, metavar="FIRST-LAST", help="a multi-year package, e.g. 1991-2026")
     s.add_argument("--synthetic", action="store_true")
     s.add_argument("--inputs-from", metavar="MANIFEST", help="rebuild from the exact inputs of a package manifest")
     s.set_defaults(fn=cmd_build)
     s = sub.add_parser("verify")
     s.add_argument("package")
     s.set_defaults(fn=cmd_verify)
+    s = sub.add_parser("crosscheck", help="compare past years with the verbatim reference script (offline)")
+    s.add_argument("package", nargs="?", help="default: the newest package in data/processed")
+    s.add_argument("--n", type=int, default=6, help="dekads to check, spread over years and products (default 6)")
+    s.set_defaults(fn=cmd_crosscheck)
     s = sub.add_parser("publish")
     s.add_argument("package", nargs="?")
     s.add_argument("--synthetic", action="store_true")
     s.set_defaults(fn=cmd_publish)
-    s = sub.add_parser("synthetic")
-    s.add_argument("--year", type=int, default=2026)
+    s = sub.add_parser("synthetic", help="a clearly labelled SYNTHETIC multi-year package (default 2024-2026)")
+    g = s.add_mutually_exclusive_group()
+    g.add_argument("--year", type=int, default=None, help="one synthetic year")
+    g.add_argument("--years", type=_years_type, metavar="FIRST-LAST", help="default 2024-2026, the last year partial")
     s.add_argument("--no-publish", dest="publish", action="store_false")
     s.set_defaults(fn=cmd_synthetic)
     return ap

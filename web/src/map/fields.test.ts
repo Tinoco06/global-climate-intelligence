@@ -42,7 +42,7 @@ function tinyPackage(): LoadedPackage {
     catalog: { legend, products: [{ id: 'spc03', grid: { resolution_deg: 0.5 } }] } as unknown as Catalog,
     cells: { spc03: cellsAt([[-88, 14], [-87.5, 14], [-88, 14.5]]) },
     values: { spc03: values },
-    outlook: { files: { iri_precip: outlook }, cells: {} },
+    outlook: { seasons: [], default_target: '2027-01', files: { 'iri_precip_2027-01': outlook }, cells: {} },
   } as unknown as LoadedPackage;
 }
 
@@ -80,17 +80,17 @@ describe('indicatorFieldData', () => {
 describe('outlookFieldData', () => {
   it('holds classes only, so it can never be interpolated', () => {
     const pkg = tinyPackage();
-    const f = outlookFieldData(pkg, 'iri', 'precip')!;
+    const f = outlookFieldData(pkg, 'iri', 'precip', '2027-01')!;
     expect(f.values).toBeNull();
     expect(f.grid.res).toBe(1);
-    pkg.outlook!.files.iri_precip!.cells.forEach((c, i) => {
+    pkg.outlook!.files['iri_precip_2027-01']!.cells.forEach((c, i) => {
       const cls = outlookClass(c);
       expect(readBack(f, 0, i).cls).toBe(cls < 0 ? NO_CLASS : cls);
     });
   });
 
   it('is absent when the package has no such outlook', () => {
-    expect(outlookFieldData(tinyPackage(), 'nmme', 'temp')).toBeNull();
+    expect(outlookFieldData(tinyPackage(), 'nmme', 'temp', '2027-01')).toBeNull();
   });
 });
 
@@ -113,8 +113,8 @@ describe('colorAt', () => {
     expect(colorAt(f, 0, [-88, 14.5], 'smooth', ramp)).toBeNull();
     expect(colorAt(f, 0, [-87.5, 14.5], 'native', ramp)).toBeNull();
     expect(colorAt(f, 0, [-60, 2], 'native', ramp)).toBeNull();
-    const o = outlookFieldData(pkg, 'iri', 'precip')!;
-    expect(colorAt(o, 0, [-88, 14], 'smooth', ramp)).toBe(o.colors[outlookClass(pkg.outlook!.files.iri_precip!.cells[0]!)]);
+    const o = outlookFieldData(pkg, 'iri', 'precip', '2027-01')!;
+    expect(colorAt(o, 0, [-88, 14], 'smooth', ramp)).toBe(o.colors[outlookClass(pkg.outlook!.files['iri_precip_2027-01']!.cells[0]!)]);
   });
 });
 
@@ -129,7 +129,7 @@ describe('fieldStore', () => {
   it('builds each field once and knows nothing else', () => {
     const get = fieldStore(tinyPackage());
     expect(get('spc03')).toBe(get('spc03'));
-    expect(get(outlookField('iri', 'precip'))?.layers).toBe(1);
+    expect(get(outlookField('iri', 'precip', '2027-01'))?.layers).toBe(1);
     expect(get('soil-moisture')).toBeNull();
   });
 });
@@ -141,8 +141,10 @@ const read = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, DATA)
 
 describe.skipIf(!hasPackage)('published package', () => {
   it.each(['spc03', 'spa03'] as const)('every %s value and class reaches its texel unchanged', (product: ProductId) => {
-    const catalog = read<Catalog>('catalog.json');
-    const values = read<ValuesFile>(`values/${product}_${catalog.year}.json`);
+    const catalog = read<Catalog & { default_year?: number }>('catalog.json');
+    // schema 1.x names the year, 2.x the default year; the test reads that year's values
+    const year = catalog.default_year ?? catalog.year;
+    const values = read<ValuesFile>(`values/${product}_${year}.json`);
     const pkg = { catalog, cells: { [product]: read(`cells/${product}.geojson`) }, values: { [product]: values } } as unknown as LoadedPackage;
     const f = indicatorFieldData(pkg, product);
     let wrong = 0;

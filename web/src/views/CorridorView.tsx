@@ -14,7 +14,7 @@ import { CoarseWarning, KV, MeanNote, Note, NotMeasured, ProductName, Section, T
 import { ClassReading } from '../components/ClassReading';
 import { Share } from '../components/Share';
 import { useI18n } from '../i18n';
-import type { ViewProps } from './common';
+import { yearTitle, type ViewProps } from './common';
 
 /** One department of the Dry Corridor case: the selected source in full, the other source in one line, never merged. */
 function DeptColumn({ pkg, region, sel, onRegion }: { pkg: LoadedPackage; region: CatalogRegion; sel: Selection; onRegion: (id: string) => void }) {
@@ -109,7 +109,7 @@ export function CorridorView({ pkg, sel, onDate, onRegion }: ViewProps) {
 
       <Section title={t.territory.seriesTitle} id="cor-series">
         <SeriesChart
-          title={t.common.partialYear(catalog.year)}
+          title={yearTitle(catalog, t)}
           description={t.territory.seriesDesc(label)}
           series={series}
           legend={catalog.legend}

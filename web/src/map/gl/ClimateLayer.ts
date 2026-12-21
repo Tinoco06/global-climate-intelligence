@@ -121,6 +121,20 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
     this.refresh();
   }
 
+  /**
+   * The published data changed (another year of the same grid): the textures built from the old data are dropped
+   * and the new data is uploaded on the next frame. Nothing else of the layer changes.
+   */
+  setFieldSource(field: (id: string) => FieldData | null): void {
+    this.options.field = field;
+    const g = this.gpu;
+    if (g) {
+      for (const f of g.fields.values()) f.dispose();
+      g.fields.clear();
+    }
+    this.refresh();
+  }
+
   setOpacity(value: number, ms: number): void {
     this.opacity.set(value, performance.now(), ms);
     this.refresh();

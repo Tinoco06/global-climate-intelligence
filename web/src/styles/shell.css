@@ -435,7 +435,7 @@
 /* the toolbar's pills are 44 px touch targets here, so the bar is 46 px with its hairline */
 .app.is-compact {
   --topbar-h: calc(var(--edge) + 46px);
-  --dock-h: 58px;
+  --dock-h: 70px; /* the year selector sits under the date */
   --inset-t: calc(var(--topbar-h) + var(--edge));
   --inset-l: var(--edge);
   --inset-r: var(--edge);

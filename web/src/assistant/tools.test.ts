@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { tinyPackage } from '../__fixtures__/tiny';
+import { tinyBaseWithEnso, tinyPackage, tinyYear } from '../__fixtures__/tiny';
+import { yearView } from '../domain/yearView';
 import type { LoadedPackage } from '../types';
 import {
   compare_products,
@@ -11,6 +12,7 @@ import {
   list_regions,
   rank_regions,
   runTool,
+  TOOL_NAMES,
 } from './tools';
 
 let pkg: LoadedPackage;
@@ -103,5 +105,59 @@ describe('assistant evidence tools', () => {
     const r = runTool(pkg, { tool: 'get_region_stats', product: 'spa03', region: 'HN', date: '2026-02-01' });
     expect(r.ok).toBe(true);
     expect(r.tool).toBe('get_region_stats');
+  });
+});
+
+describe('assistant tools on a year of the 2.x package (the year shown only)', () => {
+  let v: LoadedPackage;
+  beforeAll(async () => {
+    const { tinyBase, tinyYear } = await import('../__fixtures__/tiny');
+    const { yearView } = await import('../domain/yearView');
+    v = yearView(await tinyBase(), await tinyYear(2025));
+  });
+
+  it('reads the year shown: its dates, its 36 periods, and no date of another year', () => {
+    const ok = get_region_stats(v, 'spc03', 'HN-CH', '2025-01-11');
+    expect(ok.ok).toBe(true);
+    expect(get_region_stats(v, 'spc03', 'HN-CH', '2026-01-11')).toMatchObject({ ok: false, error: { code: 'date_not_available' } });
+    const ts = get_region_timeseries(v, 'spc03', 'HN');
+    expect(ts.ok && ts.data.points).toHaveLength(36);
+  });
+
+  it('names the file of that year as evidence, with the SHA-256 the manifest lists', () => {
+    const r = get_region_stats(v, 'spc03', 'HN-CH', '2025-01-11');
+    expect(r.ok && r.evidence[0]?.file).toBe('stats/spc03_2025.json');
+    const want = v.manifest.files.find((f) => f.path === 'stats/spc03_2025.json')?.sha256;
+    expect(want).toMatch(/^[0-9a-f]{64}$/);
+    expect(r.evidence[0]?.sha256).toBe(want);
+    const c = compare_products(v, 'HN', '2025-01-11');
+    expect(c.evidence.map((e) => e.file)).toEqual(['stats/spc03_2025.json', 'stats/spa03_2025.json']);
+  });
+
+  it('the catalog summary is the shown year, complete for it', () => {
+    const r = get_catalog(v);
+    expect(r.ok && r.data.year).toBe(2025);
+    expect(r.ok && r.data.products.map((p) => [p.available_dekads, p.coverage_status])).toEqual([
+      [36, 'complete'],
+      [36, 'complete'],
+    ]);
+  });
+
+  it('rank_regions and get_limitations keep working', () => {
+    expect(rank_regions(v, 'spc03', '2025-07-21').ok).toBe(true);
+    expect(get_limitations(v).ok).toBe(true);
+  });
+});
+
+describe('assistant tools: no ENSO analog tool (ADR-0025 §8)', () => {
+  it('has no tool that reads the El Niño analog years or the RONI', () => {
+    expect(TOOL_NAMES.filter((n) => /enso|analog|nino|niño|roni|el_nino/i.test(n))).toEqual([]);
+  });
+
+  it('does not expose the ENSO section through the tools that read the catalog', async () => {
+    const withEnso = yearView(await tinyBaseWithEnso(), await tinyYear(2026));
+    expect(withEnso.history?.catalog.enso?.status).toBe('available');
+    const text = JSON.stringify([get_catalog(withEnso), get_limitations(withEnso), list_regions(withEnso)]);
+    expect(text).not.toMatch(/enso|roni|análog|analog/i);
   });
 });

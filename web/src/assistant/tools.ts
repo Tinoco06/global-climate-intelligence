@@ -14,6 +14,7 @@ import type {
   StatsRecord,
 } from '../types';
 import { PRODUCT_IDS } from '../types';
+import { statsPath } from '../data/verified';
 import { inCommonPeriod } from '../domain/dates';
 import { rankDepartments, recordAt } from '../domain/stats';
 
@@ -69,6 +70,11 @@ function fileEvidence(
     file,
     sha256: pkg.verified[file] ?? fromManifest ?? '',
   };
+}
+
+/** The statistics file the tool read: the year's own file of a 2.x package, the single file of a one-year package. */
+function statsFile(pkg: LoadedPackage, product: ProductId): string {
+  return pkg.history ? statsPath(product, pkg.catalog.year) : `stats/${product}.json`;
 }
 
 function fail(tool: ToolName, code: ToolErrorCode, message: string): ToolResult<never> {
@@ -189,7 +195,7 @@ export function get_region_stats(
       },
       units: pkg.catalog.legend.units,
     },
-    evidence: [fileEvidence(pkg, `stats/${product}.json`, { product, region: regionId, date })],
+    evidence: [fileEvidence(pkg, statsFile(pkg, product), { product, region: regionId, date })],
   };
 }
 
@@ -226,7 +232,7 @@ export function get_region_timeseries(
         valid_area_fraction: sr.records[i]?.valid_area_fraction ?? null,
       })),
     },
-    evidence: [fileEvidence(pkg, `stats/${product}.json`, { product, region: regionId })],
+    evidence: [fileEvidence(pkg, statsFile(pkg, product), { product, region: regionId })],
   };
 }
 
@@ -269,7 +275,7 @@ export function compare_products(pkg: LoadedPackage, regionId: string, date: str
     ok: true,
     tool,
     data: { region, date, spc03: side('spc03'), spa03: side('spa03'), independence_note: note },
-    evidence: PRODUCT_IDS.map((p) => fileEvidence(pkg, `stats/${p}.json`, { product: p, region: regionId, date })),
+    evidence: PRODUCT_IDS.map((p) => fileEvidence(pkg, statsFile(pkg, p), { product: p, region: regionId, date })),
   };
 }
 
@@ -298,7 +304,7 @@ export function rank_regions(pkg: LoadedPackage, product: string, date: string):
     ok: true,
     tool,
     data: { product, date, criterion: 'Fracción del área válida con SPI-3 ≤ −1 (departamentos)', rows },
-    evidence: [fileEvidence(pkg, `stats/${product}.json`, { product, date })],
+    evidence: [fileEvidence(pkg, statsFile(pkg, product), { product, date })],
   };
 }
 

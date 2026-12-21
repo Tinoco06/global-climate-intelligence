@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type MouseEvent } from 'react';
-import type { LoadedPackage, ProductId } from './types';
+import type { LoadedBase, LoadedPackage, ProductId, YearData } from './types';
 import { PRODUCT_IDS } from './types';
 import type { Selection, ViewId } from './state';
 import { WIDE_VIEWS } from './state';
 import { clearCenterFraction } from './map/geometry';
 import { browserStore, type Prefs, type Theme } from './prefs';
 import type { Locale } from './i18n/locale';
-import { formatDateLong, formatSeason, formatSeasonShort } from './domain/dates';
+import { formatDateLong, formatDayMonth } from './domain/dates';
+import { yearView } from './domain/yearView';
+import { forecastWindow, resolveChoice, seasonOf } from './domain/outlook';
+import { yearOptions } from './domain/years';
+import type { YearStore } from './data/years';
 import { recordAt } from './domain/stats';
 import { corridorRegions, scopeOf } from './domain/scope';
 import { peakDeficit, playbackStepMs, stripesFor, type PlaybackSpeed } from './domain/timeline';
@@ -39,19 +43,25 @@ import { CompareView } from './views/CompareView';
 import { OutlookView } from './views/OutlookView';
 import { IntelligenceView } from './views/IntelligenceView';
 import { SourcesView } from './views/SourcesView';
+import { HistoryView, type HistoryViewProps } from './views/HistoryView';
 import {
   cameraTarget,
   initialSelection,
   mapModeFor,
   selectionForProduct,
   selectionForView,
+  selectionForPick,
+  selectionForYear,
   timelineDates,
   timelineSources,
   viewAfterRegion,
 } from './workspaceRules';
 
 interface Props {
-  pkg: LoadedPackage;
+  /** the 2.x package as loaded at start (everything but the other years) */
+  base: LoadedBase;
+  /** brings the other years on demand, each file verified before use */
+  store: YearStore;
   prefs: Prefs;
   onTheme: (t: Theme) => void;
   onLocale: (l: Locale) => void;
@@ -82,9 +92,16 @@ function SourceSwitch({ pkg, product, onProduct, disabled, compact }: { pkg: Loa
 }
 
 /** The observatory: the map is the instrument; chrome floats over it and is measured so the camera keeps clear of it. */
-export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
+export function Workspace({ base, store, prefs, onTheme, onLocale }: Props) {
   const { t, locale } = useI18n();
+  // The year shown: its data, and from them the one-year view every analysis view and the map read (domain/yearView.ts)
+  const [yearData, setYearData] = useState<YearData>(base.initial);
+  const pkg = useMemo(() => yearView(base, yearData), [base, yearData]);
   const { catalog } = pkg;
+  const [loadingYear, setLoadingYear] = useState<number | null>(null);
+  // a file of another year that fails verification stops the app, as at start: the error screen (App.tsx)
+  const [fatal, setFatal] = useState<Error | null>(null);
+  if (fatal) throw fatal;
   const compact = useMediaQuery(COMPACT_QUERY);
   const chromeRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLElement | null>(null);
@@ -95,7 +112,9 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
   const [view, setView] = useState<ViewId>('explore');
   // the Monitoring tab shown last: Monitoring reopens on it (sections.ts)
   const [tab, setTab] = useState<MonitorView>('risks');
-  const [olChoice, setOlChoice] = useState<OutlookChoice>({ source: 'iri', variable: 'precip' });
+  // the outlook the reader chose: the season starts at the package's default and stays valid for the package shown
+  const [olRaw, setOlChoice] = useState<OutlookChoice>(() => ({ source: 'iri', variable: 'precip', target: pkg.outlook?.default_target ?? '' }));
+  const olChoice = useMemo(() => resolveChoice(olRaw, pkg.outlook), [olRaw, pkg.outlook]);
   const [cellId, setCellId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [camera, setCamera] = useState<CameraRequest>({ target: 'HN', n: 0 });
@@ -134,6 +153,7 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
       setDivider(clearCenterFraction(stage.getBoundingClientRect(), { left, right: d.right }));
     });
   }, []);
+  const yearOpts = useMemo(() => yearOptions(base.catalog), [base.catalog]);
   const corridorIds = useMemo(() => corridorRegions(catalog).map((r) => r.id), [catalog]);
   const mode = mapModeFor(view, pkg.outlook !== null);
   const mapView = useMemo<MapView>(() => ({ mode, product: sel.product, date: sel.date, outlook: olChoice }), [mode, sel.product, sel.date, olChoice]);
@@ -165,6 +185,47 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
     },
     [catalog, view, fly],
   );
+
+  // ---- year: the latest values are read inside the promise that brings the year in
+  const latest = useRef({ sel, view, t, locale, year: yearData.year });
+  latest.current = { sel, view, t, locale, year: yearData.year };
+  const yearRequest = useRef(0);
+  // `date` is a cell picked in the history matrix: its exact date is kept when the year has it
+  const goYear = useCallback(
+    (year: number, date?: string) => {
+      const request = ++yearRequest.current;
+      setPlaying(false);
+      if (year === latest.current.year) {
+        setLoadingYear(null);
+        if (date) {
+          setNotice(null);
+          setSel((s) => (s.date === date ? s : { ...s, date }));
+        }
+        return;
+      }
+      setLoadingYear(year);
+      store.getYear(year).then(
+        (data) => {
+          if (request !== yearRequest.current) return; // another year was chosen meanwhile
+          const { sel: cur, view: v, t: tt, locale: loc } = latest.current;
+          const next = yearView(base, data);
+          const pick = date ? selectionForPick(next.catalog, v, cur, year, date) : selectionForYear(next.catalog, v, cur, year);
+          setYearData(data);
+          setSel(pick.sel);
+          setNotice(
+            pick.kept ? null : tt.years.snapNotice(productText(next.catalog, cur.product, loc), year, formatDayMonth(`${year}${cur.date.slice(4)}`, loc), formatDateLong(pick.sel.date, loc)),
+          );
+          setLoadingYear(null);
+        },
+        (e: unknown) => {
+          if (request === yearRequest.current) setFatal(e instanceof Error ? e : new Error(String(e)));
+        },
+      );
+    },
+    [base, store],
+  );
+  const setYear = useCallback((year: number) => goYear(year), [goYear]);
+  const pickDate = useCallback((year: number, date: string) => goYear(year, date), [goYear]);
 
   const goView = useCallback(
     (v: ViewId) => {
@@ -201,11 +262,8 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
   const only = sources.length === 1 ? sources[0] : undefined;
   const peak = only ? peakDeficit(pkg.stats[only.product], only.region) : null;
   const markers: TimelineMarker[] = peak ? [{ date: peak.date, kind: 'peak', label: t.timeline.peak(fmtPct(peak.share, 0) ?? '', formatDateLong(peak.date, locale)) }] : [];
-  const valid = catalog.outlook.valid;
-  const forecast =
-    mode === 'outlook' && valid
-      ? { label: t.timeline.forecastWindow(formatSeason(valid.from, valid.to, locale)), short: formatSeasonShort(valid.from, valid.to, locale) }
-      : null;
+  const season = seasonOf(pkg.outlook, olChoice.target);
+  const forecast = mode === 'outlook' && season ? forecastWindow(season, locale, t.timeline.forecastWindow) : null;
   const note = view === 'compare' ? t.timeline.commonPeriod : forecast ? t.timeline.forecastNote : undefined;
 
   usePlayback({ dates, selected: sel.date, playing, speed, onSelect: setDate, onStop: () => setPlaying(false) });
@@ -235,8 +293,9 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
   };
 
   // ---- views
-  const viewProps: ViewProps = { pkg, sel, onDate: setDate, onRegion: selectRegion, onProduct: setProduct, onView: goView };
-  const body = renderView(view, viewProps, olChoice, setOlChoice);
+  const viewProps: ViewProps = { pkg, sel, onDate: setDate, onRegion: selectRegion, onProduct: setProduct, onView: goView, outlookTarget: olChoice.target };
+  const patchOlChoice = (patch: Partial<OutlookChoice>) => setOlChoice((prev) => ({ ...prev, ...patch }));
+  const body = renderView(view, viewProps, olChoice, patchOlChoice, { store, onPick: pickDate, onFatal: setFatal });
   const content = isMonitorView(view) ? (
     <MonitorTabs view={view} onView={goView}>
       {body}
@@ -292,6 +351,7 @@ export function Workspace({ pkg, prefs, onTheme, onLocale }: Props) {
       forecast={forecast}
       note={note}
       compact={compact}
+      years={{ options: yearOpts, value: catalog.year, loading: loadingYear, onChange: setYear }}
     />
   );
 
@@ -408,7 +468,13 @@ function CompactChrome({ source, legend, timeline, children }: { source: ReactNo
   );
 }
 
-function renderView(view: ViewId, p: ViewProps, olChoice: OutlookChoice, onOlChoice: (c: OutlookChoice) => void) {
+function renderView(
+  view: ViewId,
+  p: ViewProps,
+  olChoice: OutlookChoice,
+  onOlChoice: (patch: Partial<OutlookChoice>) => void,
+  history: Pick<HistoryViewProps, 'store' | 'onPick' | 'onFatal'>,
+) {
   switch (view) {
     case 'explore':
       return <ExploreView {...p} />;
@@ -418,8 +484,10 @@ function renderView(view: ViewId, p: ViewProps, olChoice: OutlookChoice, onOlCho
       return <CorridorView {...p} />;
     case 'compare':
       return <CompareView {...p} />;
+    case 'history':
+      return <HistoryView {...p} {...history} />;
     case 'outlook':
-      return <OutlookView {...p} choice={olChoice} onChoice={onOlChoice} />;
+      return <OutlookView {...p} choice={olChoice} onChoice={onOlChoice} store={history.store} onFatal={history.onFatal} />;
     case 'intelligence':
       return <IntelligenceView {...p} />;
     case 'sources':

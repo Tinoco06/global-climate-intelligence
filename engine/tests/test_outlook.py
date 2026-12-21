@@ -100,3 +100,89 @@ def test_region_summary_is_area_weighted_and_skips_masked_cells():
     assert regs["HN"]["covered_fraction"] < 1.0  # masked cell excluded, never counted as zero
     total = regs["HN"]["below"] + regs["HN"]["normal"] + regs["HN"]["above"]
     assert total == pytest.approx(100.0, abs=0.2)
+
+
+# --- several seasons per issue (schema 2.1, ADR-0017 amendment) ----------------------------------------------
+import hashlib  # noqa: E402
+import json  # noqa: E402
+
+ISSUE = (2026, 12)
+
+
+def test_season_labels_and_leads_cross_the_year_boundary():
+    assert outlook.season_label(2027, 1) == "enero–marzo de 2027"
+    assert outlook.season_label(2027, 11) == "noviembre de 2027–enero de 2028"
+    assert outlook.add_months(2026, 12, 1) == (2027, 1)
+    assert outlook.lead_months(ISSUE, (2027, 6)) == 6
+
+
+def _nmme_issue_file(targets: list[tuple[int, int]], issue=ISSUE, below=0.5, normal=0.3, above=0.2) -> bytes:
+    lat = np.arange(90, -91, -1, dtype="f4")
+    lon = np.arange(0, 360, 1, dtype="f4")
+    T = len(targets)
+    shape = (T, lat.size, lon.size)
+    return write_nc3(
+        {"lon": 360, "lat": 181, "target": T, "initial_time": 1},
+        {"lon": (["lon"], lon), "lat": (["lat"], lat),
+         "initial_time": (["initial_time"], np.array([outlook.months_since_1960(*issue)], "f4")),
+         "target": (["target"], np.array([outlook.months_since_1960(*t) for t in targets], "f4")),
+         "prob_above": (["target", "lat", "lon"], np.full(shape, above)),
+         "prob_norm": (["target", "lat", "lon"], np.full(shape, normal)),
+         "prob_below": (["target", "lat", "lon"], np.full(shape, below))})
+
+
+def test_stored_targets_skip_the_season_already_under_way_and_check_the_issue(tmp_path):
+    p = tmp_path / "prate.202612.prob.seas.nc"
+    p.write_bytes(_nmme_issue_file([(2026, 12), (2027, 1), (2027, 2)]))
+    assert outlook.stored_targets("nmme", p, ISSUE) == [(2027, 1), (2027, 2)]  # lead 0 (DJF) is left out
+    with pytest.raises(ValueError, match="initial_time"):
+        outlook.stored_targets("nmme", p, (2026, 11))
+
+
+def test_iri_leads_count_from_the_issue_month(tmp_path):
+    p = tmp_path / "iri.nc"
+    f = outlook.months_since_1960(*ISSUE) + 0.5
+    p.write_bytes(write_nc3({"F": 1, "L": 4}, {"F": (["F"], np.array([f], "f4")),
+                                                "L": (["L"], np.array([1, 2, 3, 4], "f4"))}))
+    assert outlook.stored_targets("iri", p, ISSUE) == [(2027, 1), (2027, 2), (2027, 3), (2027, 4)]
+    with pytest.raises(ValueError, match="issue"):
+        outlook.stored_targets("iri", p, (2027, 1))
+
+
+def _store(root, source, filename, body: bytes):
+    d = root / source
+    d.mkdir(parents=True, exist_ok=True)
+    (d / filename).write_bytes(body)
+    meta = {"sha256": hashlib.sha256(body).hexdigest(), "last_modified": "Mon, 07 Dec 2026 12:00:00 GMT",
+            "retrieved_utc": "2026-12-16T00:00:00Z"}
+    (d / (filename + ".json")).write_text(json.dumps(meta), encoding="utf-8")
+
+
+def test_build_makes_one_file_per_season_and_lists_only_the_sources_that_forecast_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(outlook, "OUTLOOK_DIR", tmp_path)
+    _store(tmp_path, "nmme", "prate.202612.prob.seas.nc",
+           _nmme_issue_file([(2026, 12), (2027, 1), (2027, 4), (2027, 5), (2027, 6)]))
+    hn = Region("HN", "Honduras", "country", shapely.box(-88.5, 13.5, -86.5, 15.5))
+    ol = outlook.build([hn], ISSUE, log=lambda m: None)
+    sec = ol["section"]
+    assert [s["target"] for s in sec["seasons"]] == ["2027-01", "2027-04", "2027-05", "2027-06"]
+    assert sec["default_target"] == "2027-01" and sec["issue"] == "2026-12"
+    assert all(s["sources"] == ["nmme"] for s in sec["seasons"])
+    assert [s.get("predictability_note", False) for s in sec["seasons"]] == [False, True, True, False]
+    assert sec["seasons"][3]["valid"] == {"from": "2027-06", "to": "2027-08", "label": "junio–agosto de 2027"}
+    assert {r["file"] for r in sec["sources"]} == {f"outlook/nmme_precip_{t}.json"
+                                                   for t in ("2027-01", "2027-04", "2027-05", "2027-06")}
+    f = ol["files"]["outlook/nmme_precip_2027-05.json"]
+    assert f["target"] == "2027-05" and f["lead_months"] == 5 and f["regions"]["HN"]["below"] == 50.0
+    assert "outlook/cells_nmme.geojson" in ol["files"]
+    assert "iri" not in sec["source_meta"]["nmme"]["lead_note"].lower()
+    assert "junio–agosto de 2027" in sec["source_meta"]["nmme"]["lead_note"]
+
+
+def test_build_refuses_a_stored_file_that_changed(tmp_path, monkeypatch):
+    monkeypatch.setattr(outlook, "OUTLOOK_DIR", tmp_path)
+    _store(tmp_path, "nmme", "prate.202612.prob.seas.nc", _nmme_issue_file([(2027, 1)]))
+    (tmp_path / "nmme" / "prate.202612.prob.seas.nc").write_bytes(_nmme_issue_file([(2027, 2)]))
+    hn = Region("HN", "Honduras", "country", shapely.box(-88.5, 13.5, -86.5, 15.5))
+    with pytest.raises(RuntimeError, match="SHA-256"):
+        outlook.build([hn], ISSUE, log=lambda m: None)

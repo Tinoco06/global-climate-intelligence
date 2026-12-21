@@ -14,9 +14,9 @@ needs_boundaries = pytest.mark.skipif(
 @pytest.fixture(scope="module")
 def synth_pkgs(tmp_path_factory):
     root = tmp_path_factory.mktemp("synth")
-    ex = synthetic.make_extractions(2026, root / "original")
-    a = package.build_package(ex, root / "a", synthetic=True, year=2026, log=lambda *_: None)
-    b = package.build_package(ex, root / "b", synthetic=True, year=2026, log=lambda *_: None)
+    ex = synthetic.make_history_extractions([2026], root / "original")
+    a = package.build_package(ex, root / "a", synthetic=True, log=lambda *_: None)
+    b = package.build_package(ex, root / "b", synthetic=True, log=lambda *_: None)
     return a, b
 
 
@@ -39,7 +39,7 @@ def test_synthetic_is_labelled(synth_pkgs):
     man, cat = _load(a, "manifest.json"), _load(a, "catalog.json")
     assert man["synthetic"] is True and cat["synthetic"] is True
     assert a.name.startswith("synthetic-")
-    assert all(p["title"].startswith("[SINTÉTICO]") and p["source"]["synthetic"] for p in cat["products"])
+    assert all(p["title"].startswith("[SINTÉTICO]") and all(x == {"year": 2026, "synthetic": True} for x in p["sources"]) for p in cat["products"])
     assert cat["limitations"][0]["id"] == "synthetic"
 
 
@@ -72,7 +72,7 @@ def test_context_is_geometry_only(synth_pkgs):
         for lon, lat in _coords(f["geometry"]["coordinates"]):
             assert w - 1e-9 <= lon <= e + 1e-9 and s - 1e-9 <= lat <= n + 1e-9
     assert "context.geojson" in {x["path"] for x in _load(a, "manifest.json")["files"]}
-    assert cat["schema_version"] == "1.2.0"
+    assert cat["schema_version"] == "2.3.0"
 
 
 @needs_boundaries
@@ -84,7 +84,7 @@ def test_region_geometry_matches_audit(synth_pkgs):
     assert areas["HN"] == pytest.approx(112642, abs=5)     # docs/10 §5 (Natural Earth)
     assert areas["HN-CH"] == pytest.approx(4498, abs=5)    # ADR-0012
     assert areas["HN-VA"] == pytest.approx(1602, abs=5)
-    chirps, era5 = _load(a, "stats/spc03.json"), _load(a, "stats/spa03.json")
+    chirps, era5 = _load(a, "stats/spc03_2026.json"), _load(a, "stats/spa03_2026.json")
     assert chirps["regions"]["HN-CH"]["full_cell_equivalents"] == pytest.approx(150, abs=1)
     assert era5["regions"]["HN-VA"]["full_cell_equivalents"] == pytest.approx(2.1, abs=0.1)
     assert era5["regions"]["HN-VA"]["coarse"] is True
@@ -124,7 +124,8 @@ def _real_extractions():
 @needs_boundaries
 @pytest.mark.skipif(len(_real_extractions()) < 2, reason="real extractions not downloaded")
 def test_goldens_on_real_data(tmp_path):
-    pkg = package.build_package(_real_extractions(), tmp_path, synthetic=False, year=2026, log=lambda *_: None)
+    pkg = package.build_package({(pid, 2026): p for pid, p in _real_extractions().items()}, tmp_path, synthetic=False,
+                                log=lambda *_: None)
     report = validate.check_goldens(pkg)
     assert report, "no golden evaluated"
     applicable = [r for r in report if "golden not applicable" not in r]
@@ -141,7 +142,8 @@ def test_map_classes_match_statistics(tmp_path):
     from gci_engine.extract import read_extraction
     from gci_engine.zonal import Grid, inside_fraction
     ex = synthetic.make_extractions(2026, tmp_path / "original")
-    pkg = package.build_package(ex, tmp_path / "pkg", synthetic=True, year=2026, log=lambda *_: None)
+    pkg = package.build_package({(pid, 2026): p for pid, p in ex.items()}, tmp_path / "pkg", synthetic=True,
+                                log=lambda *_: None)
     country = boundaries.load_regions()[0]
     for pid in ("spc03", "spa03"):
         e = read_extraction(ex[pid])
@@ -149,7 +151,7 @@ def test_map_classes_match_statistics(tmp_path):
         frac = inside_fraction(g, country.geom)
         w = (frac * g.area_km2)[frac > 0]  # published cells, in published order
         vals = _load(pkg, f"values/{pid}_2026.json")
-        recs = _load(pkg, f"stats/{pid}.json")["regions"]["HN"]["records"]
+        recs = _load(pkg, f"stats/{pid}_2026.json")["regions"]["HN"]["records"]
         for t, rec in enumerate(recs):
             cls = np.array([-1 if c is None else c for c in vals["classes"][t]])
             ok = cls >= 0

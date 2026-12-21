@@ -92,8 +92,10 @@ export class MapEngine {
   readonly map: maplibregl.Map;
   private readonly climate: ClimateLayer;
   /** published data of each source, as the map draws it */
-  readonly field: (id: string) => FieldData | null;
+  field: (id: string) => FieldData | null;
   private readonly regionAt: RegionFinder;
+  /** the package the map draws: the year shown changes it, the geometry stays */
+  private pkg: LoadedPackage;
   private outline: SelectionOutline | null = null;
   private view: MapView;
   private options: MapOptions;
@@ -118,6 +120,7 @@ export class MapEngine {
 
   constructor(private readonly o: EngineOptions) {
     const { pkg, container, quality, reduced } = o;
+    this.pkg = pkg;
     this.view = o.view;
     this.options = o.options;
     this.palette = MAP_PALETTES[o.theme];
@@ -184,6 +187,17 @@ export class MapEngine {
     this.readPointer();
   }
 
+  /**
+   * Another year of the same grid and boundaries: the map reads the new data from now on. The caller sets the view
+   * of the new year next (a date of the old year has no layer in the new data).
+   */
+  setPackage(pkg: LoadedPackage): void {
+    if (pkg === this.pkg) return;
+    this.pkg = pkg;
+    this.field = fieldStore(pkg);
+    this.climate.setFieldSource(this.field);
+  }
+
   /** Length of the crossfade between two dates; playback shortens it. */
   setDateFade(ms: number): void {
     this.dateFade = ms;
@@ -243,7 +257,7 @@ export class MapEngine {
     if (!index || this.terrain || !this.outline) return;
     serveTerrain(index);
     // the 3D view raises Honduras as a scale model of the country
-    const block = this.o.pkg.boundaries.features.filter((f) => f.properties.level === 'country').flatMap((f) => exteriorRings(f.geometry));
+    const block = this.pkg.boundaries.features.filter((f) => f.properties.level === 'country').flatMap((f) => exteriorRings(f.geometry));
     if (block.length) serveBlock(index, block);
     const terrain = new TerrainView(this.map, index, this.palette, { fineMesh: this.quality.level === 'high', block: block.length ? block : null });
     this.terrain = terrain;
@@ -330,7 +344,7 @@ export class MapEngine {
     if (tilted && path === 'ease') this.map.easeTo({ ...tilted, ...motion });
     else if (tilted) this.map.flyTo({ ...tilted, ...motion });
     else {
-      const bounds = toLngLatBounds(targetBounds(this.o.pkg.boundaries, target, this.corridor));
+      const bounds = toLngLatBounds(targetBounds(this.pkg.boundaries, target, this.corridor));
       this.map.fitBounds(bounds, { padding: this.o.padding(), ...angles, maxZoom: FRAME_MAX_ZOOM, linear: path === 'ease', ...motion });
     }
     this.framed = target;
@@ -341,7 +355,7 @@ export class MapEngine {
     const { clientWidth: width, clientHeight: height } = this.map.getContainer();
     const { top = 0, bottom = 0, left = 0, right = 0 } = this.o.padding();
     const view = { width, height, padding: { top, bottom, left, right }, fov: this.map.getVerticalFieldOfView() };
-    const cam = fitTilted(targetPoints(this.o.pkg.boundaries, target, this.corridor), tilt, view, FRAME_MAX_ZOOM);
+    const cam = fitTilted(targetPoints(this.pkg.boundaries, target, this.corridor), tilt, view, FRAME_MAX_ZOOM);
     return cam && { center: lngLat(cam.center), zoom: cam.zoom, pitch: cam.pitch, bearing: cam.bearing };
   }
 
@@ -366,8 +380,8 @@ export class MapEngine {
   // ---- opening
 
   private readonly onLoad = (): void => {
-    addGeography(this.map, this.o.pkg, this.palette, this.climate);
-    this.outline = new SelectionOutline(this.map, this.o.pkg.boundaries, this.palette.selected);
+    addGeography(this.map, this.pkg, this.palette, this.climate);
+    this.outline = new SelectionOutline(this.map, this.pkg.boundaries, this.palette.selected);
     this.o.onReady();
     this.limitZoom();
     this.mountTerrain();
@@ -418,7 +432,7 @@ export class MapEngine {
   }
 
   private showData(timing: TransitionTiming): void {
-    const { left, right } = panesFor(this.o.pkg, this.view);
+    const { left, right } = panesFor(this.pkg, this.view);
     const compare = this.view.mode === 'compare';
     this.climate.setDivider(compare ? this.divider : null);
     this.climate.show('left', left, timing);

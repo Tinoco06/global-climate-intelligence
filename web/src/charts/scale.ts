@@ -83,6 +83,31 @@ export function areaPath(points: readonly MaybePoint[], baseY: number): string {
 }
 
 /**
+ * The area between two edges (an upper and a lower value at each x), one closed shape per run of x where both edges
+ * have a value. A missing edge breaks the area, and a lone x has none, exactly like the lines.
+ */
+export function bandPath(xs: readonly number[], upper: readonly (number | null)[], lower: readonly (number | null)[]): string {
+  const f = (v: number) => v.toFixed(1);
+  const runs: { x: number; hi: number; lo: number }[][] = [];
+  let run: { x: number; hi: number; lo: number }[] = [];
+  xs.forEach((x, i) => {
+    const hi = upper[i] ?? null;
+    const lo = lower[i] ?? null;
+    if (hi === null || lo === null) {
+      if (run.length) runs.push(run);
+      run = [];
+      return;
+    }
+    run.push({ x, hi, lo });
+  });
+  if (run.length) runs.push(run);
+  return runs
+    .filter((r) => r.length > 1)
+    .map((r) => `M${r.map((p) => `${f(p.x)},${f(p.hi)}`).join('L')}L${[...r].reverse().map((p) => `${f(p.x)},${f(p.lo)}`).join('L')}Z`)
+    .join('');
+}
+
+/**
  * Where zero sits in a vertical gradient drawn from the top of the domain (offset 0) to its bottom (offset 1), clamped
  * to the gradient. The fill under a series fades out at this stop, so it grows with the distance from usual rain.
  */
@@ -108,4 +133,19 @@ export function nearestIndex(xs: readonly number[], x: number): number {
     }
   });
   return best;
+}
+
+/**
+ * Vertical positions for names at the ends of lines: names whose ends are within `near` pixels across and closer than
+ * `gap` pixels down are pushed apart, top to bottom, in the order of their lines. The input is not changed.
+ */
+export function spreadLabels<T extends { x: number; y: number }>(labels: readonly T[], gap: number, near: number): T[] {
+  const out = labels.map((l) => ({ ...l })).sort((a, b) => a.y - b.y);
+  out.forEach((l, i) => {
+    for (let j = 0; j < i; j++) {
+      const o = out[j] as T;
+      if (Math.abs(o.x - l.x) < near && l.y - o.y < gap && l.y >= o.y) l.y = o.y + gap;
+    }
+  });
+  return out;
 }

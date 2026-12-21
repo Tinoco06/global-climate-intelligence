@@ -4,7 +4,7 @@ import { PRODUCT_IDS } from '../types';
 import type { Selection, ViewId } from '../state';
 import { recordAt } from '../domain/stats';
 import { corridorRegions } from '../domain/scope';
-import { fileKey, mostLikely } from '../domain/outlook';
+import { fileKey, mostLikely, seasonOf } from '../domain/outlook';
 import { formatDateLong, formatSeason, productOf } from '../domain/dates';
 import { fmtPct } from '../domain/format';
 import { productBasis, productTermTagged } from '../domain/products';
@@ -136,10 +136,10 @@ function CorridorReadout({ pkg, sel }: { pkg: LoadedPackage; sel: Selection }) {
 
 function OutlookReadout({ pkg, sel, outlook }: { pkg: LoadedPackage; sel: Selection; outlook: OutlookChoice }) {
   const { t, locale } = useI18n();
-  const o = pkg.catalog.outlook;
+  const valid = seasonOf(pkg.outlook, outlook.target)?.valid;
   const name = nameOf(pkg, sel.region);
-  const season = o.valid ? together(formatSeason(o.valid.from, o.valid.to, locale)) : '';
-  const file = pkg.outlook?.files[fileKey(outlook.source, outlook.variable)];
+  const season = valid ? together(formatSeason(valid.from, valid.to, locale)) : '';
+  const file = pkg.outlook?.files[fileKey(outlook.source, outlook.variable, outlook.target)];
   const ml = mostLikely(file?.regions[sel.region]);
   const headline =
     ml.prob === null
@@ -151,7 +151,7 @@ function OutlookReadout({ pkg, sel, outlook }: { pkg: LoadedPackage; sel: Select
     <>
       <h1 className="readout-headline">{headline}</h1>
       <p className="readout-basis">
-        {t.situation.outlookBasis(season, t.outlook.sourceShort[outlook.source])}
+        {t.situation.outlookBasis(season, `${t.outlook.sourceShort[outlook.source]}, ${t.outlook.sourceKind[outlook.source]}`)}
         <InfoTip id="seasonalForecast" />
       </p>
       <ul className="readout-chips">

@@ -12,6 +12,8 @@ export interface CameraRequest {
 export interface OutlookChoice {
   source: OutlookSourceId;
   variable: OutlookVar;
+  /** first month ("YYYY-MM") of the season shown */
+  target: string;
 }
 
 /** Everything that decides which data the map shows. */

@@ -1,17 +1,17 @@
 /**
  * The sections of the rail (owner decision of 2026-12-17): Panorama, Monitoring, Outlook and Intelligence, with
- * Sources and method apart at the foot of the rail. Monitoring holds three views as tabs. Sections group the views;
+ * Sources and method apart at the foot of the rail. Monitoring holds four views as tabs. Sections group the views;
  * the view ids themselves are unchanged, so nothing that names a view has to change.
  */
 import type { ViewId } from '../state';
 
 export type SectionId = 'explore' | 'monitor' | 'outlook' | 'intelligence' | 'sources';
-export type MonitorView = 'risks' | 'territory' | 'compare';
+export type MonitorView = 'risks' | 'territory' | 'compare' | 'history';
 
 export const PRIMARY_SECTIONS: readonly SectionId[] = ['explore', 'monitor', 'outlook', 'intelligence'];
 export const NAV_SECTIONS: readonly SectionId[] = [...PRIMARY_SECTIONS, 'sources'];
 /** The views Monitoring holds, in tab order. */
-export const MONITOR_TABS: readonly MonitorView[] = ['risks', 'territory', 'compare'];
+export const MONITOR_TABS: readonly MonitorView[] = ['risks', 'territory', 'compare', 'history'];
 
 export function isMonitorView(view: ViewId): view is MonitorView {
   return (MONITOR_TABS as readonly ViewId[]).includes(view);

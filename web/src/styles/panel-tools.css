@@ -238,3 +238,9 @@
   line-height: 1.5;
   white-space: pre-wrap;
 }
+
+/* the provenance of every year of a source: a table that scrolls inside the card, its header kept in view */
+.srccard-years {
+  max-height: 260px;
+  overflow: auto;
+}

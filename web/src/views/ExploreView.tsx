@@ -15,7 +15,7 @@ import { Share } from '../components/Share';
 import { CoarseWarning, KV, Labeled, MeanNote, Note, NotMeasured, Section, Tag } from '../components/ui';
 import type { GlossaryId } from '../i18n/glossary';
 import { useI18n } from '../i18n';
-import type { ViewProps } from './common';
+import { yearTitle, type ViewProps } from './common';
 
 /**
  * Who the reading is about: the level (country or department) and, for a department, its country and area; then the
@@ -132,7 +132,7 @@ function Evolution({ pkg, sel, sr, onDate }: { pkg: LoadedPackage; sel: Selectio
   return (
     <Section title={t.dashboard.evolution} id="ex-evo">
       <SeriesChart
-        title={t.common.partialYear(catalog.year)}
+        title={yearTitle(catalog, t)}
         description={t.explore.seriesDesc(name, label)}
         series={[{ id: sel.region, label: name, points, tone: 'ink' }]}
         legend={catalog.legend}

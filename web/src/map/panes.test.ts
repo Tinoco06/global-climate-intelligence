@@ -5,10 +5,10 @@ import { productOn, type MapView } from './types';
 
 const pkg = {
   values: { spc03: { dates: ['2026-01-01', '2026-01-11'] }, spa03: { dates: ['2026-01-01', '2026-01-11', '2026-01-21'] } },
-  outlook: { files: { iri_precip: {} }, cells: {} },
+  outlook: { seasons: [], default_target: '2027-01', files: { 'iri_precip_2027-01': {}, 'nmme_precip_2027-02': {} }, cells: {} },
 } as unknown as LoadedPackage;
 
-const view = (v: Partial<MapView>): MapView => ({ mode: 'spi', product: 'spc03', date: '2026-01-11', outlook: { source: 'iri', variable: 'precip' }, ...v });
+const view = (v: Partial<MapView>): MapView => ({ mode: 'spi', product: 'spc03', date: '2026-01-11', outlook: { source: 'iri', variable: 'precip', target: '2027-01' }, ...v });
 
 describe('panesFor', () => {
   it('draws one source in the single view', () => {
@@ -29,8 +29,15 @@ describe('panesFor', () => {
   });
 
   it('shows the chosen outlook, or nothing when the package lacks it', () => {
-    expect(panesFor(pkg, view({ mode: 'outlook' })).left).toEqual({ field: 'outlook:iri:precip', layer: 0 });
-    expect(panesFor(pkg, view({ mode: 'outlook', outlook: { source: 'nmme', variable: 'temp' } })).left).toBeNull();
+    expect(panesFor(pkg, view({ mode: 'outlook' })).left).toEqual({ field: 'outlook:iri:precip:2027-01', layer: 0 });
+    expect(panesFor(pkg, view({ mode: 'outlook', outlook: { source: 'nmme', variable: 'temp', target: '2027-01' } })).left).toBeNull();
     expect(productOn(view({ mode: 'outlook' }), 'left')).toBeNull();
+  });
+
+  it('follows the chosen season, and draws nothing for a season a source does not have', () => {
+    const season = (target: string, source: 'iri' | 'nmme') => view({ mode: 'outlook', outlook: { source, variable: 'precip', target } });
+    expect(panesFor(pkg, season('2027-02', 'nmme')).left).toEqual({ field: 'outlook:nmme:precip:2027-02', layer: 0 });
+    expect(panesFor(pkg, season('2027-02', 'iri')).left).toBeNull();
+    expect(fieldOn(season('2027-02', 'nmme'), 'left')).toBe('outlook:nmme:precip:2027-02');
   });
 });

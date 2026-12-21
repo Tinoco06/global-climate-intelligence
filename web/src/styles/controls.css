@@ -357,6 +357,16 @@
   color: var(--c-ink);
 }
 
+/* an option that cannot be chosen stays visible, dimmed, so the reader sees why it is not offered */
+.seg-opt:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.seg-opt:disabled:hover {
+  color: var(--c-ink-2);
+}
+
 .seg-opt:active:not(:disabled) {
   scale: 0.96;
   transition-duration: var(--dur-press);
@@ -374,6 +384,19 @@
   box-shadow:
     0 0 0 1px var(--pill-line),
     var(--pill-shadow);
+}
+
+/* a control with many options (the outlook's seasons) wraps onto more rows instead of running off a phone */
+.seg-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  border-radius: var(--r-4);
+}
+
+.seg-wrap .seg-opt,
+.seg-wrap .seg-ind {
+  border-radius: var(--r-3);
 }
 
 /* the sliding pill: placed by Segmented under the checked option; it takes over that option's own fill */

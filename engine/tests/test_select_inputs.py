@@ -142,8 +142,8 @@ def _build_env(repo, monkeypatch, entries):
     monkeypatch.setattr(cli.config, "REPO_ROOT", root)
     seen = {}
 
-    def fake_build(extractions, out_root, *, synthetic, year, **kw):
-        seen.update(extractions=extractions, year=year)
+    def fake_build(extractions, out_root, *, synthetic, **kw):
+        seen.update(extractions=extractions)
         return root / "pkg"
 
     monkeypatch.setattr(cli.package, "build_package", fake_build)
@@ -182,14 +182,14 @@ def test_build_uses_the_fetch_log_selection(repo, monkeypatch):
     monkeypatch.setattr(cli.config, "REPO_ROOT", root)
     seen = {}
 
-    def fake_build(extractions, out_root, *, synthetic, year, **kw):
-        seen.update(extractions=extractions, year=year)
+    def fake_build(extractions, out_root, *, synthetic, **kw):
+        seen.update(extractions=extractions)
         return root / "pkg"
 
     monkeypatch.setattr(cli.package, "build_package", fake_build)
     monkeypatch.setattr(cli.validate, "check_goldens", lambda pkg: [])
     assert cli.cmd_build(SimpleNamespace(year=1991, synthetic=False, inputs_from=None)) == 0
-    assert seen == {"extractions": {"spc03": root / NEW_REL, "spa03": root / era5_rel}, "year": 1991}
+    assert seen == {"extractions": {("spc03", 1991): root / NEW_REL, ("spa03", 1991): root / era5_rel}}
 
 
 def test_an_entry_appended_after_a_line_cut_by_a_crash_is_kept(tmp_path):
@@ -274,5 +274,101 @@ def test_build_accepts_a_damaged_line_that_every_needed_product_has_a_valid_reco
     _log(gdo, [old], tail='{"product_id": "spc03", "sour\n')
     _log(gdo, [new, era5])
     assert cli.cmd_build(SimpleNamespace(year=1991, synthetic=False, inputs_from=None)) == 0
-    assert seen["extractions"]["spc03"] == root / NEW_REL
+    assert seen["extractions"][("spc03", 1991)] == root / NEW_REL
     assert "line 2" in capsys.readouterr().err  # still reported as a warning
+
+
+# --- schema 2.0.0: several years -------------------------------------------------------------------
+
+def _year_entries(root, years, products=("spc03", "spa03")):
+    out = []
+    for y in years:
+        for pid in products:
+            rel = f"data/original/gdo/{pid}/{pid}_{y}.h5"
+            out.append(_entry(pid, y, f"e{y}", "2026-12-19T09:00:00Z", rel, _put(root, rel, f"{pid} {y}".encode())))
+    return out
+
+
+def test_build_years_selects_every_year_and_product(repo, monkeypatch):
+    root, gdo = repo
+    seen = _build_env(repo, monkeypatch, _year_entries(root, [1991, 1992, 1993]))
+    assert cli.cmd_build(SimpleNamespace(years=[1991, 1992, 1993], year=None, synthetic=False, inputs_from=None)) == 0
+    assert seen["extractions"] == {(pid, y): root / f"data/original/gdo/{pid}/{pid}_{y}.h5"
+                                   for pid in ("spc03", "spa03") for y in (1991, 1992, 1993)}
+
+
+def test_build_years_refuses_when_a_year_has_no_extraction_and_names_it(repo, monkeypatch, capsys):
+    root, gdo = repo
+    seen = _build_env(repo, monkeypatch, _year_entries(root, [1991, 1993]))
+    rc = cli.cmd_build(SimpleNamespace(years=[1991, 1992, 1993], year=None, synthetic=False, inputs_from=None))
+    err = capsys.readouterr().err
+    assert rc == 2 and seen == {}  # nothing is built with a hole in the years
+    assert "no verified extraction for spc03, spa03 in 1992" in err and "fetch --years 1992" in err
+    assert "1991" not in err.replace("fetch_log", "")  # the years that are fine are not reported
+
+
+def test_build_years_reports_every_year_that_cannot_be_used(repo, monkeypatch, capsys):
+    root, gdo = repo
+    seen = _build_env(repo, monkeypatch, _year_entries(root, [1992]))
+    rc = cli.cmd_build(SimpleNamespace(years=[1991, 1992, 1993], year=None, synthetic=False, inputs_from=None))
+    err = capsys.readouterr().err
+    assert rc == 2 and seen == {} and " in 1991;" in err and " in 1993;" in err
+
+
+def test_single_year_default_is_2026(repo, monkeypatch):
+    root, gdo = repo
+    seen = _build_env(repo, monkeypatch, _year_entries(root, [2026]))
+    assert cli.cmd_build(SimpleNamespace(year=None, synthetic=False, inputs_from=None)) == 0
+    assert sorted(seen["extractions"]) == [("spa03", 2026), ("spc03", 2026)]
+
+
+def test_inputs_from_a_2_0_manifest_rebuilds_every_year(repo, monkeypatch, tmp_path):
+    root, gdo = repo
+    entries = _year_entries(root, [1991, 1992])
+    seen = _build_env(repo, monkeypatch, entries)
+    man = tmp_path / "manifest.json"
+    man.write_text(json.dumps({"schema_version": "2.0.0", "years": [1991, 1992], "inputs": [
+        {"product": e["product_id"], "year": int(e["source_filename"].split("_")[3][:4]), "sha256": e["sha256"],
+         "etag": e["source_etag"]} for e in entries]}), encoding="utf-8")
+    sel = fetchlog.inputs_from_manifest(man, gdo_dir=gdo, repo_root=root)
+    assert sorted(sel.by_year) == [(p, y) for p in ("spa03", "spc03") for y in (1991, 1992)] and sel.paths == {}
+    assert cli.cmd_build(SimpleNamespace(year=None, years=None, synthetic=False, inputs_from=str(man))) == 0
+    assert sorted(seen["extractions"]) == sorted(sel.by_year)
+    # asking for other years than the manifest's is refused, not silently ignored
+    seen.clear()
+    assert cli.cmd_build(SimpleNamespace(year=None, years=[1991], synthetic=False, inputs_from=str(man))) == 2
+    assert seen == {}
+
+
+def test_inputs_from_a_2_0_manifest_checks_each_inputs_year(repo, tmp_path):
+    root, gdo = repo
+    entries = _year_entries(root, [1991, 1992], products=("spc03",))
+    _log(gdo, entries)
+    man = tmp_path / "manifest.json"
+    # the SHA-256 of the 1992 file claimed for 1991: refused
+    man.write_text(json.dumps({"inputs": [{"product": "spc03", "year": 1991, "sha256": entries[1]["sha256"]}]}),
+                   encoding="utf-8")
+    with pytest.raises(fetchlog.InputError):
+        fetchlog.inputs_from_manifest(man, gdo_dir=gdo, repo_root=root)
+
+
+def test_inputs_from_a_1_x_manifest_still_works_as_one_year(repo, tmp_path):
+    root, gdo = repo
+    entries = _year_entries(root, [1991], products=("spc03",))
+    _log(gdo, entries)
+    man = tmp_path / "manifest.json"
+    man.write_text(json.dumps({"year": 1991, "inputs": [{"product": "spc03", "sha256": entries[0]["sha256"]}]}),
+                   encoding="utf-8")
+    sel = fetchlog.inputs_from_manifest(man, gdo_dir=gdo, repo_root=root)
+    assert sel.year == 1991 and sel.by_year == {("spc03", 1991): root / "data/original/gdo/spc03/spc03_1991.h5"}
+
+
+def test_build_parser_years_and_year_are_exclusive():
+    a = cli._parser().parse_args(["build", "--years", "1991-1993"])
+    assert a.years == [1991, 1992, 1993] and a.year is None
+    assert cli._parser().parse_args(["build", "--year", "2026"]).years is None
+    with pytest.raises(SystemExit):
+        cli._parser().parse_args(["build", "--year", "2026", "--years", "1991-1993"])
+    s = cli._parser().parse_args(["synthetic"])
+    assert s.year is None and s.years is None and s.publish is True
+    assert cli._parser().parse_args(["crosscheck", "--n", "3"]).n == 3

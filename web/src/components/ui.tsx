@@ -140,6 +140,8 @@ export interface SegOption<T extends string> {
   label: ReactNode;
   sub?: ReactNode;
   title?: string;
+  /** shown but not choosable (for example a source with no data for the chosen season); the keys skip it */
+  disabled?: boolean;
 }
 
 export interface SegmentedProps<T extends string> {
@@ -150,19 +152,28 @@ export interface SegmentedProps<T extends string> {
   className?: string;
 }
 
-/** The option a key moves to in a radio group of `n` options, from option `i`; null for any other key. */
-function nextIndex(key: string, i: number, n: number): number | null {
+/** The option a key moves to in a radio group, from option `i`, skipping disabled ones; null for any other key or when none can be chosen. */
+export function nextIndex(key: string, i: number, disabled: readonly boolean[]): number | null {
+  const n = disabled.length;
+  const free = (j: number): boolean => disabled[j] !== true;
+  const step = (from: number, dir: 1 | -1): number | null => {
+    for (let k = 1; k <= n; k++) {
+      const j = (((from + dir * k) % n) + n) % n;
+      if (free(j)) return j;
+    }
+    return null;
+  };
   switch (key) {
     case 'ArrowRight':
     case 'ArrowDown':
-      return (i + 1) % n;
+      return step(i, 1);
     case 'ArrowLeft':
     case 'ArrowUp':
-      return (i - 1 + n) % n;
+      return step(i, -1);
     case 'Home':
-      return 0;
+      return step(-1, 1);
     case 'End':
-      return n - 1;
+      return step(n, -1);
     default:
       return null;
   }
@@ -217,9 +228,11 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const track = useRef<HTMLDivElement | null>(null);
   const checked = options.findIndex((o) => o.value === value);
+  // the one stop of the Tab key: the chosen option, or the first that can be chosen when that one is disabled
+  const stop = checked >= 0 && options[checked]?.disabled !== true ? checked : options.findIndex((o) => o.disabled !== true);
   useSegIndicator(track, checked, options.map((o) => o.value).join('\u0000'));
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const n = nextIndex(e.key, checked, options.length);
+    const n = nextIndex(e.key, checked, options.map((o) => o.disabled === true));
     if (n === null) return;
     e.preventDefault();
     const next = options[n];
@@ -245,9 +258,10 @@ export function Segmented<T extends string>({ label, options, value, onChange, c
           type="button"
           role="radio"
           aria-checked={o.value === value}
-          tabIndex={o.value === value ? 0 : -1}
+          tabIndex={i === stop ? 0 : -1}
           className="seg-opt"
           title={o.title}
+          disabled={o.disabled}
           onClick={() => onChange(o.value)}
         >
           <span className="seg-main">{o.label}</span>

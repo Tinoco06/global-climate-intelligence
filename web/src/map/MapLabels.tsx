@@ -52,8 +52,8 @@ function anchorsOf(pkg: LoadedPackage): Anchor[] {
 /** What the map says about a department, in words: the accessible text of its name. */
 function summaryOf(pkg: LoadedPackage, view: MapView, id: string, { t, classNames, locale }: I18n): string {
   if (view.mode === 'outlook') {
-    const { source, variable } = view.outlook;
-    const { scenario, prob } = mostLikely(pkg.outlook?.files[fileKey(source, variable)]?.regions[id]);
+    const { source, variable, target } = view.outlook;
+    const { scenario, prob } = mostLikely(pkg.outlook?.files[fileKey(source, variable, target)]?.regions[id]);
     if (prob === null) return t.outlook.noForecast;
     return scenario === null ? t.outlook.noTilt : t.outlook.mostLikely(t.outlook.scenarioWord[variable][scenario], `${Math.round(prob)} %`);
   }

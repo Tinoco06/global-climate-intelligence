@@ -39,27 +39,36 @@ interface Props {
   height?: number;
 }
 
-const M = { l: 30, r: 12, t: 10, b: 22 };
+export const M = { l: 30, r: 12, t: 10, b: 22 };
 const TONES: readonly Series['tone'][] = ['ink', 'accent'];
 
 /** The plot's geometry: pixel size and the two scales, shared by every layer of the chart. */
-interface Frame {
+export interface Frame {
   W: number;
   H: number;
   y: (v: number) => number;
   xd: (d: string) => number;
+  /** x of the first day of the m-th month of the axis (0–11, counted from `startMonth`) */
   xMonth: (m: number) => number;
+  /** month the axis starts in (0 = January); dates run on to the day before the same day a year later */
+  startMonth: number;
 }
 
-function frameOf(width: number, height: number, year: number, domain: Domain): Frame {
+/**
+ * The plot's geometry for one year of dates starting in `year`. The axis runs from the first day of `startMonth` (0 =
+ * January, the default) for twelve months, so July–June is `startMonth` 6 with the second half in `year + 1`.
+ */
+export function frameOf(width: number, height: number, year: number, domain: Domain, startMonth = 0): Frame {
   const W = Math.max(width, 240);
-  const x = linear([dateToMs(`${year}-01-01`), dateToMs(`${year}-12-31`)], [M.l, W - M.r]);
+  const first = Date.UTC(year, startMonth, 1);
+  const x = linear([first, Date.UTC(year + 1, startMonth, 1) - 86_400_000], [M.l, W - M.r]);
   return {
     W,
     H: height,
     y: linear(domain, [height - M.b, M.t]),
     xd: (d) => x(dateToMs(d)),
-    xMonth: (m) => x(dateToMs(`${year}-${String(m + 1).padStart(2, '0')}-01`)),
+    xMonth: (m) => x(Date.UTC(year, startMonth + m, 1)),
+    startMonth,
   };
 }
 
@@ -122,7 +131,7 @@ function AreaGradients({ uid, domain, f }: { uid: string; domain: Domain; f: Fra
 }
 
 /** The legend classes as background bands, and the hatched part of the year that has no data yet. */
-function Bands({ legend, domain, f, noDataX, uid }: { legend: Legend; domain: Domain; f: Frame; noDataX: number; uid: string }) {
+export function Bands({ legend, domain, f, noDataX, uid }: { legend: Legend; domain: Domain; f: Frame; noDataX: number; uid: string }) {
   return (
     <g className="chart-bands">
       {legend.classes.map((c) => {
@@ -136,7 +145,7 @@ function Bands({ legend, domain, f, noDataX, uid }: { legend: Legend; domain: Do
 }
 
 /** Value ticks with their faint grid, the dashed 1991–2020 baseline at 0, and the months along the bottom. */
-function Axes({ domain, f, locale }: { domain: Domain; f: Frame; locale: Locale }) {
+export function Axes({ domain, f, locale }: { domain: Domain; f: Frame; locale: Locale }) {
   return (
     <g className="chart-axes">
       {spiTicks(domain).map((v) => (
@@ -150,12 +159,13 @@ function Axes({ domain, f, locale }: { domain: Domain; f: Frame; locale: Locale 
       <line x1={M.l} x2={f.W - M.r} y1={f.y(0)} y2={f.y(0)} className="chart-ref" />
       {Array.from({ length: 12 }, (_, m) => {
         const a = f.xMonth(m);
+        const month = (f.startMonth + m) % 12;
         return (
           <g key={m}>
             <line x1={a} x2={a} y1={f.H - M.b} y2={f.H - M.b + 4} className="chart-axis" />
             {(f.W > 420 || m % 2 === 0) && (
               <text x={a + 2} y={f.H - 6} className="chart-tick">
-                {monthShort(m, locale)}
+                {monthShort(month, locale)}
               </text>
             )}
           </g>

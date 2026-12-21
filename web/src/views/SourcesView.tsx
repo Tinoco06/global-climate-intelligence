@@ -1,4 +1,4 @@
-import type { Catalog, CatalogProduct } from '../types';
+import type { Catalog, CatalogProduct, CatalogProductV2, YearSource } from '../types';
 import { PRODUCT_IDS } from '../types';
 import { formatDateLong, productOf } from '../domain/dates';
 import { productGlossaryId } from '../domain/products';
@@ -28,7 +28,60 @@ function Field({ k, v, mono, pkg }: { k: string; v: unknown; mono?: boolean; pkg
   );
 }
 
-function ProductSource({ p, catalog }: { p: CatalogProduct; catalog: Catalog }) {
+/** One row per year of a source: where its file came from and how it was updated. Each year has its own file. */
+function YearsTable({ full }: { full: CatalogProductV2 }) {
+  const { t, locale } = useI18n();
+  const c = t.sources.yearCols;
+  const text = (v: unknown) => asText(v) ?? t.sources.notProvided;
+  const row = (s: YearSource) => {
+    const yc = full.coverage.years.find((y) => y.year === s.year);
+    return (
+      <tr key={s.year}>
+        <th scope="row" className="num">
+          {s.year}
+        </th>
+        <td>{yc ? t.sources.yearCoverage(t.sources.yearStatus[yc.status], yc.available) : t.sources.notProvided}</td>
+        <td lang="es">{text(s.filename)}</td>
+        <td className="hash">{text(s.etag)}</td>
+        <td>{text(s.retrieved_utc)}</td>
+        <td>{text(s.software_version)}</td>
+        <td lang="es">{text(s.update_status)}</td>
+      </tr>
+    );
+  };
+  const synthetic = full.sources.every((s) => s.synthetic === true);
+  if (synthetic) return null;
+  return (
+    <details className="disclosure">
+      <summary>{t.sources.yearsToggle(full.sources.length)}</summary>
+      <p className="fineprint">{t.sources.yearsLead}</p>
+      <div className="tablewrap srccard-years" tabIndex={0} role="region" aria-label={t.sources.yearsCaption(full.short_name)}>
+        <table className="data">
+          <caption className="sr-only">{t.sources.yearsCaption(full.short_name)}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="num">{c.year}</th>
+              <th scope="col">{c.coverage}</th>
+              <th scope="col">{c.file}</th>
+              <th scope="col">{c.etag}</th>
+              <th scope="col">{c.retrieved}</th>
+              <th scope="col">{c.software}</th>
+              <th scope="col">{c.status}</th>
+            </tr>
+          </thead>
+          <tbody>{[...full.sources].sort((a, b) => b.year - a.year).map(row)}</tbody>
+        </table>
+      </div>
+      {full.coverage.missing_dates.length > 0 && (
+        <p className="fineprint">
+          {t.sources.periodGaps(full.coverage.missing_dates.length)}: {full.coverage.missing_dates.map((d) => formatDateLong(d, locale)).join(', ')}
+        </p>
+      )}
+    </details>
+  );
+}
+
+function ProductSource({ p, catalog, full }: { p: CatalogProduct; catalog: Catalog; full?: CatalogProductV2 | undefined }) {
   const { t, glossary, locale } = useI18n();
   const s = p.source;
   const f = t.sources.fields;
@@ -47,7 +100,17 @@ function ProductSource({ p, catalog }: { p: CatalogProduct; catalog: Catalog }) 
         <Field k={f.grid} v={t.sources.gridValue(p.grid.resolution_deg, p.grid.n_cells_published)} />
         <Field
           k={f.coverage}
-          v={`${formatDateLong(p.coverage.first, locale)} – ${formatDateLong(p.coverage.last, locale)}, ${t.common.partialYear(catalog.year)}, ${p.coverage.available_dekads}/${p.coverage.expected_dekads_per_year}`}
+          v={
+            full
+              ? t.sources.periodValue(
+                  formatDateLong(full.coverage.first, locale),
+                  formatDateLong(full.coverage.last, locale),
+                  full.coverage.available_dekads,
+                  full.coverage.expected_dekads,
+                  t.sources.yearsRange(Number(full.coverage.first.slice(0, 4)), Number(full.coverage.last.slice(0, 4))),
+                ) + (full.coverage.missing_dates.length ? `; ${t.sources.periodGaps(full.coverage.missing_dates.length)}` : '')
+              : `${formatDateLong(p.coverage.first, locale)} – ${formatDateLong(p.coverage.last, locale)}, ${t.common.partialYear(catalog.year)}, ${p.coverage.available_dekads}/${p.coverage.expected_dekads_per_year}`
+          }
         />
         <Field k={f.baseline} v={`${p.baseline.value} (${p.baseline.source})`} pkg />
       </dl>
@@ -55,7 +118,7 @@ function ProductSource({ p, catalog }: { p: CatalogProduct; catalog: Catalog }) 
         <Note tone="warn">{s.note ?? t.sources.syntheticNote}</Note>
       ) : (
         <details className="disclosure">
-          <summary>{t.sources.provenance}</summary>
+          <summary>{full ? `${t.sources.provenance} (${catalog.year})` : t.sources.provenance}</summary>
           <dl className="kv">
             <Field k={f.url} v={s.url} mono />
             <Field k={f.filename} v={s.filename} />
@@ -66,6 +129,7 @@ function ProductSource({ p, catalog }: { p: CatalogProduct; catalog: Catalog }) 
           </dl>
         </details>
       )}
+      {full && <YearsTable full={full} />}
       {p.licence ? (
         <details className="disclosure">
           <summary>{t.sources.licence}</summary>
@@ -88,7 +152,8 @@ function ProductSource({ p, catalog }: { p: CatalogProduct; catalog: Catalog }) 
 /** Where the data come from, how a region is summarised, the boundaries, the neighbours on the map, and the limits. */
 export function SourcesView({ pkg }: ViewProps) {
   const { t, glossary } = useI18n();
-  const { catalog, manifest } = pkg;
+  const { catalog } = pkg;
+  const manifest = pkg.history?.manifest ?? pkg.manifest;
   const b = catalog.boundaries;
   const ctx = catalog.context;
   return (
@@ -107,7 +172,7 @@ export function SourcesView({ pkg }: ViewProps) {
       <Section title={t.sources.productsTitle} id="src-products">
         <p className="fineprint">{t.sources.productsLead}</p>
         {PRODUCT_IDS.map((id) => (
-          <ProductSource key={id} p={productOf(catalog, id)} catalog={catalog} />
+          <ProductSource key={id} p={productOf(catalog, id)} catalog={catalog} full={pkg.history?.catalog.products.find((x) => x.id === id)} />
         ))}
       </Section>
 

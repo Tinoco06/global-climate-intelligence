@@ -216,6 +216,17 @@ Not in the owner's candidate list. Included because country selection and aggreg
 | Use | Relief shading and an optional 3D view under the climate layer (ADR-0020). Geographic context only: not climate data, not for navigation or measurement |
 | Limits | 0.14–0.37 % of sea pixels decode above 0 m, up to 186 m [T]. The sea is drawn flat |
 
+### 10.3 ENSO index for the analog years (RONI, NOAA CPC) — added 2026-12-19
+
+| Item | Finding |
+|---|---|
+| File | `https://www.cpc.ncep.noaa.gov/data/indices/RONI.ascii.txt`, plain text, columns `SEAS YR ANOM`, DJF 1950 onwards. The copy of 2026-12-03 (`Last-Modified` 19:31:55 GMT, 14,768 bytes) ends at SON 2026 [T] |
+| Status | The official ENSO index of CPC since 2026-02-01 (NWS notice PNS 26-05) [V]. The ONI is still published but is no longer official, and `oni.ascii.txt` moved from ERSSTv5 to ERSSTv6 in 2026 [T] (research note `docs/research/2026-12-19-analogos-enso.md` §2) |
+| Definition | Niño 3.4 anomaly minus the tropical-mean anomaly, rescaled; base 1991–2020; El Niño at ≥ +0.5 for at least 5 consecutive overlapping seasons [V] |
+| Terms | CPC's "Disclaimer" link points to the general NWS notice `https://www.weather.gov/disclaimer/` [T, 2026-12-19]: public domain unless a page says otherwise; no endorsement claim; modified content not presented as official [V] |
+| Freshness | Updated around the 5th of each month; recent values can change for up to two months [V] |
+| Use | Selection of the analog episodes only (ADR-0025). Downloaded by hand (`gci-engine enso-fetch`), stored verbatim with SHA-256; never requested by the interface |
+
 ## 11. Latency and freshness (as documented)
 
 | Product | Documented update / latency | Note |

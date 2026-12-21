@@ -214,6 +214,13 @@
   gap: var(--s-2);
 }
 
+/* two info tips side by side in the head of a section */
+.psec-tips {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+
 .psec-title {
   display: inline-flex;
   align-items: center;
@@ -660,4 +667,33 @@
   gap: 6px;
   font-size: var(--fs-1);
   font-weight: var(--fw-semibold);
+}
+
+/* ---------------------------------------------------------------- ENSO analog years (Perspectivas, below the outlooks) */
+
+/* history under the forecasts: set apart by its own space and the observed (not forecast) chip */
+.enso-block {
+  margin-top: var(--s-6);
+}
+
+.enso-lead {
+  max-width: 66ch;
+  font-size: var(--fs-2);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.enso-notes {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.enso-notes .fineprint {
+  overflow-wrap: anywhere;
+}
+
+.enso-limits-title {
+  font-weight: var(--fw-semibold);
+  color: var(--c-ink-2);
 }

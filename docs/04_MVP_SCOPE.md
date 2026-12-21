@@ -27,6 +27,7 @@ This document defines what the first public MVP includes and excludes. It builds
 > | Purpose | Drought and adverse-climate risk intelligence for food- and livestock-producing zones; demonstration case Choluteca and Valle |
 > | Capabilities | Map of Honduras; departments (ADR-0012); SPI-3 CHIRPS and SPI-3 ERA5 side by side; comparison with the historical record (via the SPI's baseline); anomalies and potentially affected departments; temporal evolution; outlooks **when a validated source exists** (ADR-0017); impacts and recommendations **only from cited evidence** (`07` §0.3); AI assistant (ADR-0016) |
 > | Modules | M1 map; M2 indicators; M3 history and anomalies; **M4 outlook (conditional)**; M5 provenance; **M6 assistant (active)**; M7 Climate Data Engine; M8 repository; plus a territorial view (departments) |
+> | Historical context (2026-12-19) | Cross-year compendium: the 1991–2025 band and the position of the last year as counts (ADR-0024). ENSO analog years from the RONI of NOAA CPC, as history and not a forecast (ADR-0025) |
 > | Architecture | Python 3.12 engine (ADR-0013), static React/TypeScript/Vite/MapLibre app (ADR-0014), files only (ADR-0015), no database, no permanent API, no external basemap |
 > | Data coverage now | **2026 only (partial)**; the 1991–2025 backfill is not authorized |
 
@@ -327,3 +328,12 @@ No decision other than those listed above has been made. DEC-01, DEC-05, DEC-06,
 | DEC-39 | Provisional | No percentiles are published | ADR-0015 |
 | DEC-06 | Provisional | Coarse-resolution warning below 3 full-cell equivalents; owner confirmation pending | ADR-0012 |
 | DEC-01 | Open | The owner frames the need from the producer's perspective; a formal primary audience is not recorded | `01` revision |
+
+### 10.3 Third resolution update (2026-12-19, history)
+
+| ID | Status | Resolution | Source / what remains open |
+|---|---|---|---|
+| DEC-29 | **Authorized (stage 2)** | Owner, 2026-12-19: a 2025 pilot (≈295 MB estimated; 201.5 MB transferred), then 1991–2024 in stages of at most 2 GB, serial and throttled, after the pilot is checked | ADR-0015 amendment 2.0.0; `docs/research/2026-12-17-historial-1991-2025-diseno.md` |
+| DEC-31 (between years) | **Resolved for years** | Years are compared side by side only, same product and same dekad: no ranks, records, differences, period means or percentiles between years. Comparison statistics between products remain open | ADR-0015 amendment 2.0.0 |
+| History schema | **Resolved** | Schema 2.0.0, multi-year package; engine and web migrate together | ADR-0015 amendment 2.0.0 |
+| History defaults | Applied, not explicitly confirmed | The design's recommended answers are used for its other questions: 1 s between requests and 10 s between files; provider revisions are only reported (DEC-35 stays open); matrix colour = share of area with SPI-3 ≤ −1; baseline-period and software-version limitations are shown; an integrity failure stops the app; the assistant answers about the visible year only; ERA5 is still read by ranges | design note §9 |

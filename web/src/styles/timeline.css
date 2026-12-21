@@ -81,6 +81,21 @@
   max-width: 164px;
 }
 
+/* with a year selector: play | date year speed / play | the date's note */
+.timeline-controls.with-year {
+  grid-template-columns: 40px auto auto auto;
+  grid-template-areas:
+    'play date year speed'
+    'play note note note';
+}
+
+.timeline-controls.with-year.no-speed {
+  grid-template-columns: 40px auto auto;
+  grid-template-areas:
+    'play date year'
+    'play note note';
+}
+
 /* the transport: a round button lit from below, the glyph turning between play and pause */
 .timeline-play {
   grid-area: play;
@@ -366,6 +381,14 @@
   display: none;
 }
 
+.timeline.is-compact .timeline-controls.with-year {
+  grid-template-columns: 44px auto;
+  grid-template-areas:
+    'play date'
+    'play year';
+  row-gap: 3px;
+}
+
 /* a 44 px target on a phone */
 .timeline.is-compact .timeline-play {
   width: 44px;
@@ -411,4 +434,42 @@
   from {
     opacity: 0;
   }
+}
+
+/* ---------------------------------------------------------------- year selector (schema 2.x) */
+
+/* the year sits between the date and the speed; the shared select, set small on the transport */
+.timeline-year-field {
+  grid-area: year;
+  align-self: end;
+  justify-self: start;
+}
+
+select.timeline-year {
+  width: auto;
+  min-width: 5.2em;
+  min-height: 28px;
+  padding: 0 26px 0 10px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums lining-nums;
+  background-position: right 9px center;
+  background-size: 12px 12px;
+}
+
+/* another year is on its way: the old one stays on screen and the control says so */
+select.timeline-year.is-loading {
+  cursor: progress;
+  border-color: var(--c-accent-line);
+  opacity: 0.75;
+}
+
+.timeline.is-compact .timeline-year-field {
+  align-self: start;
+}
+
+/* a phone: the year goes under the date (the strip keeps its width), in a 44 px-high row with the date above it */
+.timeline.is-compact select.timeline-year {
+  min-height: 30px;
+  font-size: var(--fs-1);
 }

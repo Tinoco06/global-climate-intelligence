@@ -358,7 +358,8 @@
 
 .swipe-tags {
   position: absolute;
-  top: calc(50% - 58px);
+  /* --swipe-y: middle of the part of the map the chrome leaves clear, set by CompareSwipe */
+  top: calc(var(--swipe-y, 50%) - 58px);
   width: 0;
 }
 
@@ -386,7 +387,7 @@
 /* a 44 px orb ringed in ink; a press sinks it, the release springs it back */
 .swipe-handle {
   position: absolute;
-  top: 50%;
+  top: var(--swipe-y, 50%);
   display: grid;
   place-items: center;
   width: 44px;

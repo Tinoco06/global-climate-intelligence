@@ -26,6 +26,14 @@ def _collect_garbage_first():
 
 
 @pytest.fixture(autouse=True)
+def _no_stored_enso(tmp_path_factory, monkeypatch):
+    """Package builds in tests never read the RONI file stored on this machine (ADR-0025); a test that needs one
+    writes its own synthetic table."""
+    from gci_engine import enso
+    monkeypatch.setattr(enso, "ENSO_DIR", tmp_path_factory.mktemp("no-enso"))
+
+
+@pytest.fixture(autouse=True)
 def _offline(monkeypatch):
     real = socket.create_connection
 

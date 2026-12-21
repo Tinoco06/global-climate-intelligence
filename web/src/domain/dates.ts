@@ -115,6 +115,13 @@ export function formatDayMonth(date: string, locale: Locale = 'es'): string {
   return `${Number(d)} ${MONTHS_SHORT[locale][Number(m) - 1] ?? m}`;
 }
 
+/** "2026-11-21" (the year is ignored) -> "21 de noviembre" (es) or "21 November" (en) */
+export function formatDayMonthLong(date: string, locale: Locale = 'es'): string {
+  const [, m, d] = date.split('-');
+  const month = MONTHS_LONG[locale][Number(m) - 1] ?? m;
+  return locale === 'es' ? `${Number(d)} de ${month}` : `${Number(d)} ${month}`;
+}
+
 /** "2027-01" -> "enero de 2027" (es) or "January 2027" (en). */
 export function formatMonthYear(ym: string, locale: Locale = 'es'): string {
   const [y, m] = ym.split('-');

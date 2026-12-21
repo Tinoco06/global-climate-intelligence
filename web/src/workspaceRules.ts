@@ -61,3 +61,25 @@ export function viewAfterRegion(catalog: Catalog, view: ViewId, regionId: string
   if (view !== 'territory') return view;
   return corridorRegions(catalog).some((r) => r.id === regionId) ? view : 'explore';
 }
+
+/**
+ * Selection after the year changes (`catalog` is the NEW year's view). The same day and month is kept when the new
+ * year has that dekad for the source (in the compare view: in the common period); otherwise the year's last available
+ * date, and the caller says so. A date is never invented.
+ */
+export function selectionForYear(catalog: Catalog, view: ViewId, sel: Selection, year: number): { sel: Selection; kept: boolean } {
+  const dates = timelineDates(catalog, view, sel.product);
+  const same = `${year}${sel.date.slice(4)}`;
+  if (dates.includes(same)) return { sel: { ...sel, date: same }, kept: true };
+  const own = dates.length ? dates : productDates(catalog, sel.product);
+  return { sel: { ...sel, date: lastDate(own) ?? '' }, kept: false };
+}
+
+/**
+ * A date picked in the history matrix: its year and exact date, in the year's view (`catalog`). The date is used as
+ * picked when the year has it; otherwise the year change rule applies (same dekad, else the last date, and a notice).
+ */
+export function selectionForPick(catalog: Catalog, view: ViewId, sel: Selection, year: number, date: string): { sel: Selection; kept: boolean } {
+  if (timelineDates(catalog, view, sel.product).includes(date)) return { sel: { ...sel, date }, kept: true };
+  return selectionForYear(catalog, view, sel, year);
+}

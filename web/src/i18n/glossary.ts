@@ -53,6 +53,35 @@ export const glossary = {
     limits:
       'Oculta las diferencias dentro de la región. No es un SPI calculado para la región como un todo. El método está pendiente de confirmación.',
   },
+  yearsBand: {
+    plain: 'Banda de los años anteriores',
+    term: 'Mínimo, máximo y mitad central (cuantiles 25 % y 75 %, método lineal) de la media regional de cada año completo, por periodo de 10 días',
+    means:
+      'Para cada periodo de 10 días se toman las medias de la región de todos los años completos de referencia. La zona clara va del valor más bajo al más alto. La zona oscura es la mitad central de los años: los que quedan al quitar el cuarto más alto y el cuarto más bajo.',
+    tells: 'Muestra entre qué valores se movió, año tras año, la media de la región en esa época del año.',
+    limits:
+      'Es un rango y un conteo, no un pronóstico. Cada fuente (CHIRPS o ERA5) tiene su propia banda y nunca se mezclan. Como el proveedor calcula el indicador con 1991–2020 como periodo de referencia, en esos años las medias tienden a 0 por construcción.',
+  },
+  ensoAnalogs: {
+    plain: 'Años con un Niño parecido',
+    term: 'RONI (Relative Oceanic Niño Index, índice oceánico de El Niño relativo), de NOAA CPC',
+    means:
+      'El RONI mide cuánto más cálida o más fría que lo habitual está la superficie del mar en el Pacífico tropical, trimestre a trimestre. Un episodio de El Niño es una racha de {rachas} trimestres seguidos o más con RONI de {minimo} o más. Aquí se muestran todos los episodios del historial de GCI cuyo pico fue de {pico} o más.',
+    tells:
+      'Muestra, lado a lado, qué pasó con la lluvia de la región de julio a junio en cada uno de esos episodios, junto con el episodio actual y el rango de los años de referencia.',
+    limits:
+      'Es historia, no un pronóstico: no anticipa la lluvia de ningún año por venir. Los episodios son pocos y distintos entre sí, y El Niño explica solo una parte de la lluvia. No se calcula ninguna cifra que resuma los episodios y no se ordenan.',
+    source: 'NOAA, Centro de Predicción del Clima (CPC): índice RONI.',
+  },
+  yearsAtOrBelow: {
+    plain: 'Cuántos años tuvieron una media igual o más baja',
+    term: 'Conteo de años completos de referencia con la media regional ≤ la del año actual, en el mismo periodo de 10 días',
+    means:
+      'Se cuenta, entre los años completos de referencia, cuántos tuvieron en esa misma fecha una media igual o más baja que la del año actual. Los años se listan por año, no por valor.',
+    tells: 'Ubica el valor del año actual entre los años anteriores solo con un conteo: «ninguno», «1», «12 de 35».',
+    limits:
+      'No ordena los años ni señala a ninguno. No es un pronóstico. Usa una sola fuente a la vez y solo los años que tienen dato en esa fecha. No indica daños ni pérdidas.',
+  },
   shareDry: {
     plain: 'Territorio con lluvia claramente por debajo de lo habitual',
     term: 'Fracción del área válida con SPI-3 ≤ −1',
@@ -84,10 +113,10 @@ export const glossary = {
   },
   partial: {
     plain: 'Datos disponibles hasta {fecha}',
-    term: 'Cobertura parcial de 2026',
-    means: 'Este paquete solo contiene datos de 2026, hasta la última fecha publicada por cada fuente.',
+    term: 'Cobertura de datos del año',
+    means: 'Un año completo tiene 36 periodos de 10 días. En el año en curso, los datos llegan hasta la última fecha publicada por cada fuente.',
     tells: 'Las comparaciones con el pasado vienen del propio indicador, que ya compara con 1991–2020.',
-    limits: 'No hay serie histórica completa en esta versión. Los valores pueden ser revisados por el proveedor.',
+    limits: 'Los valores pueden ser revisados por el proveedor. Cada año se muestra por separado: la interfaz no calcula estadísticas entre años.',
   },
   historical: {
     plain: 'Lo que ya pasó, no un pronóstico',

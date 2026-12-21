@@ -62,8 +62,8 @@ export function MapStage(props: Props) {
   const [terrain, setTerrain] = useState<TerrainIndex | null>(null);
   const [quality, setQuality] = useState<QualityLevel | null>(null);
   const { pkg, theme, mode, product, date, region, corridorIds, cellId, options, camera, divider, dateFade, hover } = props;
-  const { source, variable } = props.outlook;
-  const view = useMemo<MapView>(() => ({ mode, product, date, outlook: { source, variable } }), [mode, product, date, source, variable]);
+  const { source, variable, target } = props.outlook;
+  const view = useMemo<MapView>(() => ({ mode, product, date, outlook: { source, variable, target } }), [mode, product, date, source, variable, target]);
   const veil = corridorIds ? VEIL.corridor : VEIL.department;
   const latest = useRef({ ...props, view, reduced, label: t.map.aria });
   latest.current = { ...props, view, reduced, label: t.map.aria };
@@ -88,7 +88,8 @@ export function MapStage(props: Props) {
     };
   }, []);
 
-  // ---- one engine per package; everything else reaches it through the effects below
+  // ---- one engine per set of boundaries and grids (the same in every year); everything else reaches it through the
+  // effects below, and a change of year through setPackage
   useEffect(() => {
     const el = container.current;
     const quality = el && probeDevice();
@@ -133,7 +134,11 @@ export function MapStage(props: Props) {
       setEngine(null);
       made?.dispose();
     };
-  }, [pkg]);
+    // the year changes `pkg` (its values and statistics), not these: the engine stays and is handed the new data
+  }, [pkg.boundaries, pkg.cells]);
+
+  // the package goes in before the view, so that the new date is looked up in the new year's data
+  useEffect(() => engine?.setPackage(pkg), [engine, pkg]);
 
   useEffect(() => engine?.setReduced(reduced), [engine, reduced]);
   useEffect(() => engine?.setLabel(t.map.aria), [engine, t]);
@@ -141,7 +146,7 @@ export function MapStage(props: Props) {
   useEffect(() => engine?.setOptions(options), [engine, options]);
   useEffect(() => engine?.setDateFade(dateFade), [engine, dateFade]);
   useEffect(() => engine?.setDivider(divider), [engine, divider]);
-  useEffect(() => engine?.setView(view), [engine, view]);
+  useEffect(() => engine?.setView(view), [engine, view, pkg]);
   useEffect(() => engine?.setTerrain(terrain), [engine, terrain]);
   useEffect(() => {
     if (!engine) return;
@@ -160,7 +165,9 @@ export function MapStage(props: Props) {
     <div className="mapstage" data-map={engine ? 'ready' : 'loading'}>
       <div ref={container} className="mapstage-canvas" />
       <p className="sr-only">{t.map.keyboardHint}</p>
-      {mode === 'compare' && engine && <CompareSwipe pkg={pkg} divider={divider} onDivider={props.onDivider} />}
+      {mode === 'compare' && engine && (
+        <CompareSwipe pkg={pkg} divider={divider} onDivider={props.onDivider} room={() => engine.clearArea()} chromeRoot={props.chromeRoot} />
+      )}
       {engine && options.labels && (
         <MapLabels
           engine={engine}

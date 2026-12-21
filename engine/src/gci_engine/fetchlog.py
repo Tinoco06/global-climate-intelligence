@@ -33,6 +33,7 @@ class Selection:
     rejected: dict[str, str] = field(default_factory=dict)  # product -> why its NEWEST entry was refused
     damaged_after: dict[str, list[int]] = field(default_factory=dict)  # product -> damaged lines after its newest valid record
     year: int | None = None
+    by_year: dict[tuple[str, int], Path] = field(default_factory=dict)  # (product, year) -> extraction, from a manifest
 
 
 def gdo_path(gdo_dir=None) -> Path:
@@ -226,15 +227,18 @@ def verified_entry(path: Path, *, gdo_dir=None, repo_root=None) -> dict | None:
 
 
 def inputs_from_manifest(manifest_path, *, gdo_dir=None, repo_root=None) -> Selection:
-    """The exact inputs of an earlier package (its manifest's `inputs`), each verified by SHA-256."""
+    """The exact inputs of an earlier package (its manifest's `inputs`), each verified by SHA-256.
+    A 1.x manifest has one `year`; in a 2.x manifest every input carries its own `year`."""
     man = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
-    year, inputs = man.get("year"), man.get("inputs") or []
+    top_year, inputs = man.get("year"), man.get("inputs") or []
     if not inputs:
         raise InputError(f"{manifest_path}: the manifest lists no inputs")
     records, problems = _records(gdo_dir)
-    sel = Selection(problems=problems, year=year)
+    sel = Selection(problems=problems, year=top_year)
+    found_all: dict[tuple[str, int | None], tuple[Path, dict]] = {}
     for item in inputs:
         pid, sha = item.get("product"), item.get("sha256")
+        year = item.get("year", top_year)
         found = None
         for _, e in reversed(records):
             if e.get("product_id") != pid or e.get("sha256") != sha:
@@ -247,5 +251,11 @@ def inputs_from_manifest(manifest_path, *, gdo_dir=None, repo_root=None) -> Sele
                 break
         if found is None:
             raise InputError(f"{pid}: no extraction with sha256 {sha} in {LOG_NAME} whose file exists and matches")
-        sel.paths[pid], sel.entries[pid] = found
+        if year is not None:
+            sel.by_year[(pid, year)] = found[0]
+        found_all[(pid, year)] = found
+    if len({y for _, y in found_all}) == 1:  # one year: the same shape as select_inputs
+        for (pid, _), (p, e) in found_all.items():
+            sel.paths[pid], sel.entries[pid] = p, e
+        sel.year = next(iter(found_all))[1]
     return sel

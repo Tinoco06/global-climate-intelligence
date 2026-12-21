@@ -19,14 +19,14 @@ This document consolidates what GCI deliberately does **not** do in the first MV
 | Municipal statistics where the data resolution does not support them | ADR-0012 |
 | User accounts, authentication, social features, community reporting | `02` §4; owner instruction 2026-12-17 |
 | A mobile application in addition to the responsive web application | `02` §4 |
-| NDVI, soil moisture, and other indicators beyond the two SPI-3 products, until approved | ADR-0002, ADR-0008, ADR-0011 |
+| NDVI, soil moisture, and other indicators beyond the two SPI-3 products, until approved. Exception: the RONI ENSO index of NOAA CPC, as context for the analog years only, never mapped (ADR-0025) | ADR-0002, ADR-0008, ADR-0011, ADR-0025 |
 
 ## 2. Scientific non-goals
 
 | Non-goal | Basis |
 |---|---|
 | Combining SPI-3 CHIRPS and SPI-3 ERA5 into a blended, averaged, or ensemble series | ADR-0002 |
-| Presenting historical results as predictions, or a seasonal outlook as a forecast for a calendar year | `AGENTS.md` §6; ADR-0011 |
+| Presenting historical results as predictions, or a seasonal outlook as a forecast for a calendar year. The analog years of ADR-0025 are history: each year as its own line, labelled "Historia, no pronóstico", with no average | `AGENTS.md` §6; ADR-0011; ADR-0025 |
 | Computing GCI's own SPI or anomaly baselines in the first MVP (the provider's values and declared baseline are shown) | `03` §2.1 |
 | Fictitious data, placeholders, or mock data presented as real | `AGENTS.md` §7 |
 | Drawing an unofficial "Dry Corridor" polygon | ADR-0012 |

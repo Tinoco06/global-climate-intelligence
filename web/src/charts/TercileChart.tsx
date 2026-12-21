@@ -9,6 +9,8 @@ export interface TercileRow {
   source: OutlookSourceId;
   /** probabilities in percent; undefined = this source has no forecast for the region */
   probs: TercileProbs | undefined;
+  /** the source does not forecast the selected season at all (not just this region) */
+  unavailable?: boolean;
 }
 
 interface Props {
@@ -28,7 +30,9 @@ function SourceBlock({ row, variable, index }: { row: TercileRow; variable: Outl
   const top = mostLikely(row.probs);
   const summary = row.probs
     ? TERCILES.map((k) => `${t.outlook.short[variable][k]}: ${pct(row.probs?.[k]) ?? t.common.noData}`).join('; ')
-    : t.outlook.noForecast;
+    : row.unavailable
+      ? t.outlook.noSourceForecast
+      : t.outlook.noForecast;
   return (
     <div className="terc-block" role="img" aria-label={`${t.outlook.sourceShort[row.source]}. ${summary}`}>
       <p className="terc-source">
@@ -52,7 +56,7 @@ function SourceBlock({ row, variable, index }: { row: TercileRow; variable: Outl
           })}
         </div>
       ) : (
-        <p className="muted small">{t.outlook.noForecast}</p>
+        <p className="muted small">{row.unavailable ? t.outlook.noSourceForecast : t.outlook.noForecast}</p>
       )}
     </div>
   );

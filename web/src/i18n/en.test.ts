@@ -69,3 +69,18 @@ describe('English scientific wording guard', () => {
     expect(en.compare.separate).toBe('Two different sources, side by side. They are never merged.');
   });
 });
+
+describe('compendium sentences', () => {
+  it('say none, one and several, each with the right singular or plural', () => {
+    for (const d of [es, en]) {
+      expect(d.history.positionNone(35, '1991–2025')).toContain('35');
+      expect(d.history.positionSome(35, 12, '1991–2025')).toContain('12');
+      expect(d.history.positionNoReference('1991–2025')).toContain('1991–2025');
+    }
+    expect(es.history.positionNone(35, '1991–2025')).toBe('Ninguno de los 35 años completos (1991–2025) tuvo una media igual o más baja en esa fecha.');
+    expect(es.history.positionSome(35, 1, '1991–2025')).not.toContain('tuvieron');
+    expect(es.history.positionSome(35, 1, '1991–2025')).toBe('De los 35 años completos (1991–2025), 1 tuvo una media igual o más baja en esa fecha:');
+    expect(es.history.positionSome(35, 12, '1991–2025')).toBe('De los 35 años completos (1991–2025), 12 tuvieron una media igual o más baja en esa fecha:');
+    expect(es.history.positionSome(1, 1, '2001')).toContain('Del único año completo');
+  });
+});
