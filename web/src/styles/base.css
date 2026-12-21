@@ -1,4 +1,7 @@
-/* Base: reset, type, focus, controls and the small shared pieces every view uses. */
+/* Base: reset, type, focus and the small shared pieces every view uses. The controls (buttons, orbs, segmented
+   control, pill selectors, fields, chips, tags) live in controls.css, imported first. */
+
+@import './controls.css';
 
 *,
 *::before,
@@ -30,6 +33,8 @@ h1,
 h2,
 h3,
 h4,
+h5,
+h6,
 p,
 dl,
 dd,
@@ -48,10 +53,12 @@ ol {
 h1,
 h2,
 h3,
-h4 {
+h4,
+h5,
+h6 {
   font-weight: var(--fw-semibold);
   line-height: var(--lh-snug);
-  letter-spacing: -0.005em;
+  letter-spacing: var(--tracking-title);
   text-wrap: balance;
 }
 
@@ -59,8 +66,9 @@ p {
   text-wrap: pretty;
 }
 
+/* link text wears the text-safe accent (4.5:1 on both themes); --c-accent is for marks and rings */
 a {
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   text-underline-offset: 2px;
 }
 
@@ -74,6 +82,12 @@ textarea {
 
 button {
   cursor: pointer;
+}
+
+/* no double-tap zoom delay on controls; controls that drag set touch-action: none on their own class */
+button,
+summary {
+  touch-action: manipulation;
 }
 
 button:disabled {
@@ -108,6 +122,11 @@ code,
   font-size: var(--fs-1);
 }
 
+/* keeps a word and the mark that follows it (an InfoTip) on one line */
+.nowrap {
+  white-space: nowrap;
+}
+
 .sr-only {
   position: absolute !important;
   width: 1px;
@@ -127,6 +146,10 @@ code,
 :focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: 2px;
+}
+
+/* a square element gets a rounded ring; an element with its own radius (an orb, a pill) keeps its shape */
+:where(:focus-visible) {
   border-radius: var(--r-1);
 }
 
@@ -157,294 +180,31 @@ code,
   top: var(--s-3);
 }
 
-/* ---------------------------------------------------------------- buttons */
-
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--s-2);
-  min-height: 34px;
-  padding: 0 var(--s-3);
-  border: 1px solid var(--c-line-2);
-  border-radius: var(--r-2);
-  background: var(--c-raised);
-  color: var(--c-ink);
-  font-size: var(--fs-2);
-  font-weight: var(--fw-medium);
-  line-height: 1.2;
-  transition:
-    background var(--dur-2) var(--ease-out),
-    border-color var(--dur-2) var(--ease-out),
-    color var(--dur-2) var(--ease-out),
-    transform var(--dur-1) var(--ease-out);
-}
-
-.btn:hover:not(:disabled) {
-  border-color: var(--c-line-3);
-  background: var(--c-raised-2);
-}
-
-.btn:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.btn:disabled {
-  opacity: 0.5;
-}
-
-.btn-primary {
-  border-color: transparent;
-  background: var(--c-accent);
-  color: var(--c-on-accent);
-}
-
-.btn-primary:hover:not(:disabled) {
-  border-color: transparent;
-  background: var(--c-accent-strong);
-}
-
-.btn-quiet {
-  border-color: transparent;
-  background: transparent;
-  color: var(--c-accent);
-  padding: 0 var(--s-2);
-}
-
-.btn-quiet:hover:not(:disabled) {
-  border-color: transparent;
-  background: var(--c-accent-soft);
-}
-
-.icon-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: var(--r-2);
-  background: transparent;
-  color: var(--c-ink-2);
-  transition:
-    background var(--dur-2) var(--ease-out),
-    color var(--dur-2) var(--ease-out),
-    border-color var(--dur-2) var(--ease-out);
-}
-
-.icon-btn:hover:not(:disabled) {
-  background: var(--c-accent-soft);
-  color: var(--c-ink);
-}
-
-.icon-btn[aria-pressed='true'],
-.icon-btn[aria-expanded='true'] {
-  border-color: var(--c-accent-line);
-  background: var(--c-accent-soft);
-  color: var(--c-accent);
-}
-
-.icon-btn:disabled {
-  opacity: 0.4;
-}
-
-.icon {
-  width: 18px;
-  height: 18px;
-  flex: none;
-}
-
-.icon-sm {
-  width: 14px;
-  height: 14px;
-}
-
-/* ---------------------------------------------------------------- segmented control */
-
-.seg {
-  display: inline-flex;
-  padding: 3px;
-  gap: 2px;
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--c-raised) 70%, transparent);
-}
-
-.seg-opt {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1px;
-  min-height: 32px;
-  padding: 4px 10px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--c-ink-2);
-  text-align: left;
-  line-height: 1.15;
-  transition:
-    background var(--dur-2) var(--ease-out),
-    color var(--dur-2) var(--ease-out);
-}
-
-.seg-opt:hover {
-  color: var(--c-ink);
-}
-
-.seg-opt[aria-checked='true'],
-.seg-opt[aria-pressed='true'] {
-  background: var(--c-raised-2);
-  color: var(--c-ink);
-  box-shadow:
-    0 0 0 1px var(--c-line-2),
-    var(--inner-light);
-}
-
-.seg-main {
-  font-size: var(--fs-1);
-  font-weight: var(--fw-semibold);
-}
-
-.seg-sub {
-  font-size: var(--fs-00);
-  color: var(--c-ink-3);
-  font-weight: var(--fw-medium);
-}
-
-.seg-opt[aria-checked='true'] .seg-sub {
-  color: var(--c-accent);
-}
-
-/* ---------------------------------------------------------------- form fields */
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-1);
-}
-
-.field > label,
-.field-label {
-  font-size: var(--fs-1);
-  font-weight: var(--fw-semibold);
-  color: var(--c-ink-2);
-}
-
-select,
-.input,
-textarea {
-  width: 100%;
-  min-height: 36px;
-  padding: 0 var(--s-3);
-  border: 1px solid var(--c-line-2);
-  border-radius: var(--r-2);
-  background: var(--c-raised);
-  color: var(--c-ink);
-}
-
-textarea {
-  padding: var(--s-2) var(--s-3);
-  resize: vertical;
-  line-height: var(--lh-body);
-}
-
-select:hover,
-.input:hover {
-  border-color: var(--c-line-3);
-}
-
-input[type='range'] {
-  width: 100%;
-  accent-color: var(--c-accent);
-}
-
-/* ---------------------------------------------------------------- chips, tags, notes */
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  padding: 2px 10px;
-  border: 1px solid var(--c-line-2);
-  border-radius: var(--r-pill);
-  color: var(--c-ink-2);
-  font-size: var(--fs-0);
-  font-weight: var(--fw-medium);
-  line-height: 1.25;
-}
-
-.chip-observed {
-  border-color: var(--c-line-3);
-  color: var(--c-ink);
-}
-
-.chip-forecast {
-  border-style: dashed;
-  border-color: var(--c-forecast-line);
-  background: var(--c-forecast-soft);
-  color: var(--c-forecast);
-}
-
-.chip-offline {
-  border-color: var(--c-warn-line);
-  background: var(--c-warn-soft);
-  color: var(--c-warn);
-}
-
-.chip-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 7px;
-  border-radius: var(--r-1);
-  font-size: var(--fs-00);
-  font-weight: var(--fw-semibold);
-  line-height: 1.5;
-  border: 1px solid var(--c-line-2);
-  color: var(--c-ink-2);
-  white-space: nowrap;
-}
-
-.tag-demo {
-  border-color: var(--c-accent-line);
-  color: var(--c-accent);
-}
-
-.tag-warn {
-  border-color: var(--c-warn-line);
-  color: var(--c-warn);
-}
-
+/*
+ * Notes: an aside on the glass. The tone is a tint and a hairline all round, never a side bar; the words
+ * carry the meaning, so the colour is never the only signal.
+ */
 .note {
   display: flex;
+  align-items: flex-start;
   gap: var(--s-2);
   padding: var(--s-2) var(--s-3);
-  border-left: 2px solid var(--c-line-3);
-  border-radius: 0 var(--r-2) var(--r-2) 0;
-  background: color-mix(in srgb, var(--c-raised) 60%, transparent);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--c-ink) 4%, transparent);
   color: var(--c-ink-2);
   font-size: var(--fs-1);
   line-height: var(--lh-body);
 }
 
 .note-warn {
-  border-left-color: var(--c-warn);
+  border-color: var(--c-warn-line);
   background: var(--c-warn-soft);
   color: var(--c-ink);
 }
 
 .note-forecast {
-  border-left-color: var(--c-forecast);
+  border-color: var(--c-forecast-line);
   background: var(--c-forecast-soft);
   color: var(--c-ink);
 }
@@ -470,20 +230,33 @@ details > summary::-webkit-details-marker {
   display: none;
 }
 
+/* the chevron sits on the first line, so a summary that wraps stays a hanging line, not a centred block */
 .disclosure > summary {
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-start;
+  gap: var(--s-2);
   min-height: 30px;
-  color: var(--c-accent);
+  padding: 6px 0;
+  color: var(--c-accent-ink);
   font-size: var(--fs-1);
   font-weight: var(--fw-semibold);
+  line-height: 1.4;
+  transition: color var(--dur-2) var(--ease-out);
+}
+
+.disclosure > summary:hover {
+  color: var(--c-accent-strong);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .disclosure > summary::before {
   content: '';
+  flex: none;
   width: 6px;
   height: 6px;
+  margin: 0.46em 2px 0 1px;
   border-right: 1.6px solid currentColor;
   border-bottom: 1.6px solid currentColor;
   transform: rotate(-45deg);
@@ -492,6 +265,10 @@ details > summary::-webkit-details-marker {
 
 .disclosure[open] > summary::before {
   transform: rotate(45deg);
+}
+
+.disclosure[open] > summary {
+  margin-bottom: var(--s-1);
 }
 
 .kv {
@@ -503,7 +280,7 @@ details > summary::-webkit-details-marker {
   display: grid;
   grid-template-columns: minmax(110px, 38%) 1fr;
   gap: var(--s-3);
-  padding: 7px 0;
+  padding: var(--s-2) 0;
   border-bottom: 1px solid var(--c-line);
 }
 
@@ -514,11 +291,27 @@ details > summary::-webkit-details-marker {
 .kv dt {
   color: var(--c-ink-2);
   font-size: var(--fs-1);
+  line-height: 1.4;
 }
 
 .kv dd {
   font-size: var(--fs-1);
+  line-height: 1.4;
   overflow-wrap: anywhere;
+}
+
+/* key figures: the label takes the room, the figure sits in a right-aligned column of tabular numerals */
+.kv-num > div {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+}
+
+.kv-num dd {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .plainlist {
@@ -545,7 +338,7 @@ details > summary::-webkit-details-marker {
 
 .tablewrap {
   overflow-x: auto;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--glass-line);
   border-radius: var(--r-2);
 }
 
@@ -553,6 +346,7 @@ table.data {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 table.data th,
@@ -563,12 +357,19 @@ table.data td {
   white-space: nowrap;
 }
 
+table.data tbody th {
+  font-weight: var(--fw-medium);
+}
+
+/* the sticky header must hide the rows that scroll under it: the near-opaque glass, not a second material */
 table.data thead th {
   position: sticky;
   top: 0;
-  background: var(--c-surface);
+  background: var(--c-glass-solid);
   color: var(--c-ink-2);
+  font-size: var(--fs-0);
   font-weight: var(--fw-semibold);
+  box-shadow: inset 0 -1px 0 var(--c-line-2);
 }
 
 table.data td.num,
@@ -608,8 +409,12 @@ table.data tbody tr:last-child > * {
   }
 }
 
+:root[data-motion='reduce'] .skeleton::after {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .skeleton::after {
+  :root:not([data-motion]) .skeleton::after {
     animation: none;
   }
 }

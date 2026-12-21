@@ -9,8 +9,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ENGINE_VERSION = "0.1.0"
-SCHEMA_VERSION = "1.2.0"  # 1.1: values/*.json carries per-cell classes from unrounded values
+SCHEMA_VERSION = "2.3.0"  # 2.3: enso/roni.json, ENSO analog years (ADR-0025)
+#                            2.2: compendium/<product>.json, band and position between years (ADR-0024)
+#                            2.1: outlook has several seasons (ADR-0017 amendment); 1.1: values/*.json carries per-cell classes from unrounded values
 #                            1.2: context.geojson, neighbouring countries as map context only (ADR-0018)
+#                            2.0: multi-year package, stats/ and values/ per product and year (ADR-0015 amendment)
 USER_AGENT = "GCI-climate-data-engine/0.1 (offline batch; partial extraction by HTTP Range)"
 
 # Repository paths (engine/src/gci_engine/config.py -> repo root is parents[3])
@@ -21,8 +24,21 @@ PROCESSED_DIR = DATA_DIR / "processed"
 SYNTHETIC_DIR = DATA_DIR / "synthetic"
 BOUNDARY_DIR = ORIGINAL_DIR / "boundaries"
 WEB_DATA_DIR = REPO_ROOT / "web" / "public" / "data"
+RUN_DIR = DATA_DIR / "run"  # fetch.lock: one provider run (plan, fetch, check-revisions) at a time
 
 GDO_BASE = "https://drought.emergency.copernicus.eu/data/Drought_Observatories_datasets/"
+
+# Download pace and HTTP policy towards the provider (design note
+# docs/research/2026-12-17-historial-1991-2025-diseno.md §3.1, findings D5 and D7).
+# PROVISIONAL: these values are pending the owner's approval (design note §9, question 2).
+REQUEST_DELAY_S = 1.0  # minimum pause between two HTTP requests (HEAD, listing, Range)
+FILE_PAUSE_S = 10.0  # pause between two file extractions in `fetch`
+RANGE_BLOCK_BYTES = 64 * 1024  # Range block; contiguous missing blocks are still merged into one request
+RANGE_CACHE_BYTES = 64 * 1024 * 1024  # bounded block cache per open file
+HTTP_RETRIES = 4  # attempts per request, only for network errors, 5xx and 429
+RETRY_AFTER_MAX_S = 900.0  # a longer Retry-After is not waited for: the request fails instead
+FILE_RETRIES = 2  # retries at the end of a run for a file that changed while it was read
+FETCH_ORDER = ("spc03", "spa03")  # strictly serial: ascending year, CHIRPS then ERA5
 
 # Extraction window for Honduras (docs/09 §9): lon/lat bounds of cell CENTRES to read.
 HND_WINDOW = dict(minlon=-89.6, minlat=12.7, maxlon=-82.9, maxlat=17.8)
@@ -93,19 +109,20 @@ LICENCE = {
     ),
 }
 
-# Provider values_legend (docs/09 §6, docs/12 §8). Class edges; palette is the project's own:
-# diverging orange/blue with a neutral midpoint, adjacent classes checked with the dataviz validator
-# (normal-vision ΔE ≥ 15.8, CVD ΔE ≥ 14.1).
+# Provider values_legend (docs/09 §6, docs/12 §8). Class edges; palette is the project's own (ADR-0019):
+# diverging rust/ochre to blue through a warm neutral, readable on the dark and the light map. Adjacent
+# classes checked with the dataviz validator: normal-vision ΔE ≥ 16.6; protan ≥ 14.4, deutan ≥ 16.8,
+# tritan ≥ 15.9. Colours only: edges, ids, labels and the interval convention are unchanged.
 # Interval convention (documented): v <= -2 | -2 < v <= -1.5 | -1.5 < v <= -1 | -1 < v < 1 |
 # 1 <= v < 1.5 | 1.5 <= v < 2 | v >= 2.  Consistent with "<= -1 drier" and ">= 1 wetter".
 LEGEND_CLASSES = [
-    {"id": "dry_3", "min": None, "max": -2.0, "label": "≤ −2", "group": "drier", "color": "#8c2d04"},
-    {"id": "dry_2", "min": -2.0, "max": -1.5, "label": "−2 a −1.5", "group": "drier", "color": "#d95f0e"},
-    {"id": "dry_1", "min": -1.5, "max": -1.0, "label": "−1.5 a −1", "group": "drier", "color": "#fca562"},
-    {"id": "normal", "min": -1.0, "max": 1.0, "label": "−1 a 1", "group": "near_normal", "color": "#eeede8"},
-    {"id": "wet_1", "min": 1.0, "max": 1.5, "label": "1 a 1.5", "group": "wetter", "color": "#80b8d9"},
-    {"id": "wet_2", "min": 1.5, "max": 2.0, "label": "1.5 a 2", "group": "wetter", "color": "#3a88c0"},
-    {"id": "wet_3", "min": 2.0, "max": None, "label": "≥ 2", "group": "wetter", "color": "#0b4f94"},
+    {"id": "dry_3", "min": None, "max": -2.0, "label": "≤ −2", "group": "drier", "color": "#6a2810"},
+    {"id": "dry_2", "min": -2.0, "max": -1.5, "label": "−2 a −1.5", "group": "drier", "color": "#ad5530"},
+    {"id": "dry_1", "min": -1.5, "max": -1.0, "label": "−1.5 a −1", "group": "drier", "color": "#d6a058"},
+    {"id": "normal", "min": -1.0, "max": 1.0, "label": "−1 a 1", "group": "near_normal", "color": "#e0dbcf"},
+    {"id": "wet_1", "min": 1.0, "max": 1.5, "label": "1 a 1.5", "group": "wetter", "color": "#84b3db"},
+    {"id": "wet_2", "min": 1.5, "max": 2.0, "label": "1.5 a 2", "group": "wetter", "color": "#447db6"},
+    {"id": "wet_3", "min": 2.0, "max": None, "label": "≥ 2", "group": "wetter", "color": "#1c4a85"},
 ]
 NO_DATA_COLOR = "#a9b0b6"
 
@@ -140,7 +157,8 @@ DEMO_REGIONS = ("HN-CH", "HN-VA")
 
 # Map context (ADR-0018): the countries around Honduras, drawn as plain geography in the web map.
 # Geometry only: no statistics, values or analysis are produced outside Honduras.
-CONTEXT_BBOX = (-93.0, 10.5, -79.5, 19.5)  # lon/lat extent of the web map (its maxBounds)
+# Lon/lat extent of the web map (its maxBounds): wide enough for a tall phone screen to frame all of Honduras.
+CONTEXT_BBOX = (-97.0, 6.5, -75.5, 23.0)
 CONTEXT_SIMPLIFY_DEG = 0.002  # ≈ 200 m, invisible at the map's zoom levels
 CONTEXT_PRECISION = 4  # decimals kept in the coordinates (≈ 10 m)
 CONTEXT_META = {
@@ -163,9 +181,10 @@ METHOD = {
     ),
 }
 
-# Limitations shown in the interface (docs/12 §8). Text is data, in Spanish (ADR-0010).
+# Static limitations shown in the interface (docs/12 §8). Text is data, in Spanish (ADR-0010). The ones that depend
+# on the package (period covered, baseline, software versions, no cross-year statistics) are generated by
+# coverage.generate() when the package is built.
 LIMITATIONS = [
-    {"id": "partial_history", "text": "Solo se procesó 2026 y de forma parcial: no hay serie histórica completa en este paquete. Las comparaciones con el pasado se expresan mediante el propio SPI, que ya compara con la línea base 1991–2020."},
     {"id": "partial_extraction", "text": "Los datos son extracciones parciales (ventana de Honduras) de los archivos anuales del proveedor, no copias completas."},
     {"id": "not_official_boundaries", "text": "Los límites (Natural Earth 5.1.1) no son oficiales; difieren de geoBoundaries en ~2.2 % del área."},
     {"id": "no_municipal", "text": "No hay estadísticas municipales: la resolución de los datos solo permite resúmenes por país y departamento (ADR-0012)."},

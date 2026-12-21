@@ -92,6 +92,7 @@ temp/
 # Generated and downloaded data never enters Git
 /data/
 /web/public/data/
+/web/public/terrain/
 # Python engine
 engine/.venv/
 __pycache__/

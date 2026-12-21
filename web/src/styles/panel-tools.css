@@ -1,0 +1,246 @@
+/*
+ * The analysis panel's tools: the intelligence workspace (composer, example questions, verified-data results and their
+ * evidence) and the sources view. Imported by panel.css; the same rules hold: hairlines and type on the panel's glass,
+ * no box inside another.
+ */
+
+/* ---------------------------------------------------------------- intelligence workspace */
+
+/* the composer is a form on the glass: the text field is its only box */
+.composer {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.composer-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--s-2);
+}
+
+.composer-box textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.composer-off {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--s-2);
+  color: var(--c-ink-2);
+  font-size: var(--fs-0);
+  line-height: 1.45;
+}
+
+.composer-context {
+  display: grid;
+  gap: var(--s-1);
+  padding-top: var(--s-1);
+}
+
+.context-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* example questions: a list of rows under hairlines, each with an arrow that slides on hover, not a stack of boxes */
+.suggestions {
+  display: grid;
+}
+
+.suggestion {
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  padding: var(--s-3) var(--s-7) var(--s-3) var(--s-2);
+  border: 0;
+  border-top: 1px solid var(--c-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--c-ink);
+  font-size: var(--fs-2);
+  line-height: 1.35;
+  text-align: left;
+  transition:
+    background var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out);
+}
+
+.suggestions > li:last-child .suggestion {
+  border-bottom: 1px solid var(--c-line);
+}
+
+.suggestion::after {
+  content: '';
+  position: absolute;
+  right: var(--s-3);
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-top: 1.6px solid currentColor;
+  border-right: 1.6px solid currentColor;
+  color: var(--c-ink-3);
+  transform: translateY(-50%) rotate(45deg);
+  transition:
+    translate var(--dur-3) var(--ease-glide),
+    color var(--dur-2) var(--ease-out);
+}
+
+.suggestion:hover {
+  background: linear-gradient(90deg, var(--c-accent-soft), transparent 85%);
+  color: var(--c-ink);
+}
+
+.suggestion:hover::after {
+  color: var(--c-accent-ink);
+  translate: 3px 0;
+}
+
+.suggestion:focus-visible {
+  border-radius: var(--r-1);
+}
+
+.results {
+  display: grid;
+  gap: var(--s-4);
+  justify-items: stretch;
+}
+
+.results > .btn {
+  justify-self: start;
+}
+
+.result-batch {
+  display: grid;
+  gap: var(--s-3);
+  animation: view-in var(--dur-5) var(--ease-glide);
+}
+
+:root[data-motion='reduce'] .result-batch {
+  animation: none;
+}
+
+.result-q {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-semibold);
+}
+
+/* one verified-data result: a block under a hairline, not a card inside the panel */
+.toolcard {
+  display: grid;
+  gap: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--glass-line);
+}
+
+.toolcard-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px var(--s-2);
+}
+
+.toolcard-head > .fineprint {
+  grid-column: 1 / -1;
+}
+
+.toolcard-title {
+  font-size: var(--fs-2);
+  font-weight: var(--fw-semibold);
+}
+
+.toolcard-tech {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+}
+
+.evidence {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.evidence-list {
+  display: grid;
+}
+
+.evid {
+  display: grid;
+  gap: 2px;
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--c-line);
+  font-size: var(--fs-0);
+}
+
+.evid > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--s-2);
+}
+
+.evid dt {
+  color: var(--c-ink-3);
+}
+
+.toolform {
+  display: grid;
+  gap: var(--s-3);
+  padding-top: var(--s-2);
+}
+
+.toolform > .btn {
+  justify-self: start;
+}
+
+.tools-adv {
+  display: grid;
+  gap: var(--s-2);
+}
+
+/* ---------------------------------------------------------------- sources */
+
+.srccard {
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--c-line);
+}
+
+.srccard:last-child {
+  border-bottom: 0;
+}
+
+.srccard-title {
+  font-size: var(--fs-3);
+}
+
+.srccard-lead {
+  color: var(--c-ink-2);
+  font-size: var(--fs-1);
+  line-height: 1.5;
+}
+
+/* the citation is code-like text to copy: a hairline well, scrolled on its own when long */
+.citation {
+  max-height: 220px;
+  overflow: auto;
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-2);
+  background: color-mix(in srgb, var(--c-ink) 3%, transparent);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: var(--fs-00);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* the provenance of every year of a source: a table that scrolls inside the card, its header kept in view */
+.srccard-years {
+  max-height: 260px;
+  overflow: auto;
+}

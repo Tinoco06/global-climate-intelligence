@@ -1,6 +1,9 @@
 import { Component, useEffect, useState, type ReactNode } from 'react';
-import type { LoadedPackage } from './types';
-import { loadPackage } from './data/loader';
+import { flushSync } from 'react-dom';
+import { BootBrand } from './brand/BootBrand';
+import { holdBeforeReady } from './brand/markTiming';
+import { swapWithTransition } from './brand/viewTransition';
+import { loadPackage, type LoadedMulti } from './data/loader';
 import { IntegrityError } from './data/integrity';
 import { usePrefs } from './hooks/usePrefs';
 import { I18nProvider, useI18n } from './i18n';
@@ -9,13 +12,13 @@ import { Workspace } from './Workspace';
 type LoadState =
   | { status: 'loading'; done: number; total: number }
   | { status: 'error'; error: Error }
-  | { status: 'ready'; pkg: LoadedPackage };
+  | { status: 'ready'; pkg: LoadedMulti };
 
 // One load per page view (React StrictMode runs effects twice in development); progress is shared with every listener.
-let pending: Promise<LoadedPackage> | null = null;
+let pending: Promise<LoadedMulti> | null = null;
 let progress: [number, number] = [0, 0];
 const listeners = new Set<(done: number, total: number) => void>();
-function loadOnce(): Promise<LoadedPackage> {
+function loadOnce(): Promise<LoadedMulti> {
   pending ??= loadPackage({
     onProgress: (done, total) => {
       progress = [done, total];
@@ -67,6 +70,7 @@ function LoadingScreen({ done, total }: { done: number; total: number }) {
   return (
     <main className="boot" aria-busy="true">
       <div className="boot-card">
+        <BootBrand label={t.app.short} />
         <p className="boot-brand">{t.app.title}</p>
         <h1 className="boot-title">{t.app.subtitle}</h1>
         <p>{t.app.loading}</p>
@@ -77,12 +81,9 @@ function LoadingScreen({ done, total }: { done: number; total: number }) {
           aria-valuemin={0}
           aria-valuemax={Math.max(1, total)}
           aria-valuenow={done}
-          aria-valuetext={total > 0 ? t.app.loadingProgress(done, total) : undefined}
         >
           <span style={{ transform: `scaleX(${frac})` }} />
         </div>
-        <p className="fineprint num">{total > 0 ? t.app.loadingProgress(done, total) : '\u00a0'}</p>
-        <p className="fineprint">{t.app.loadingNote}</p>
       </div>
     </main>
   );
@@ -101,21 +102,33 @@ class WorkspaceBoundary extends Component<{ children: ReactNode }, { error: Erro
   }
 }
 
+// When the loading screen first appeared: the workspace waits for the mark's drawing to end, at most 1.5 s after it.
+let bootShownAt: number | null = null;
+
 export function App() {
   const { prefs, setTheme, setLocale } = usePrefs();
   const [state, setState] = useState<LoadState>(() => ({ status: 'loading', done: progress[0], total: progress[1] }));
   useEffect(() => {
     let alive = true;
+    let hold: ReturnType<typeof setTimeout> | undefined;
+    bootShownAt ??= performance.now();
     const onProgress = (done: number, total: number) => {
       if (alive) setState((s) => (s.status === 'loading' ? { status: 'loading', done, total } : s));
     };
+    // The mark flies from the loading screen to the top bar inside a view transition (ADR-0022 §2).
+    const showWorkspace = (pkg: LoadedMulti) => {
+      if (alive) swapWithTransition(document, () => flushSync(() => setState({ status: 'ready', pkg })));
+    };
     listeners.add(onProgress);
     loadOnce().then(
-      (pkg) => alive && setState({ status: 'ready', pkg }),
+      (pkg) => {
+        if (alive) hold = setTimeout(() => showWorkspace(pkg), holdBeforeReady(bootShownAt, performance.now()));
+      },
       (error: Error) => alive && setState({ status: 'error', error }),
     );
     return () => {
       alive = false;
+      clearTimeout(hold);
       listeners.delete(onProgress);
     };
   }, []);
@@ -126,7 +139,7 @@ export function App() {
       {state.status === 'error' && <ErrorScreen error={state.error} />}
       {state.status === 'ready' && (
         <WorkspaceBoundary>
-          <Workspace pkg={state.pkg} prefs={prefs} onTheme={setTheme} onLocale={setLocale} />
+          <Workspace base={state.pkg.base} store={state.pkg.store} prefs={prefs} onTheme={setTheme} onLocale={setLocale} />
         </WorkspaceBoundary>
       )}
     </I18nProvider>

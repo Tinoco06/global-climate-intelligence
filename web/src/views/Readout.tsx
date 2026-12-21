@@ -1,13 +1,14 @@
+import { useId } from 'react';
 import type { LoadedPackage, ProductId } from '../types';
 import { PRODUCT_IDS } from '../types';
 import type { Selection, ViewId } from '../state';
 import { recordAt } from '../domain/stats';
 import { corridorRegions } from '../domain/scope';
-import { fileKey, mostLikely } from '../domain/outlook';
+import { fileKey, mostLikely, seasonOf } from '../domain/outlook';
 import { formatDateLong, formatSeason, productOf } from '../domain/dates';
 import { fmtPct } from '../domain/format';
 import { productBasis, productTermTagged } from '../domain/products';
-import { useCountUp } from '../hooks/useCountUp';
+import { CountUp } from '../components/CountUp';
 import { InfoTip } from '../components/InfoTip';
 import { Icon } from '../components/Icon';
 import { useI18n } from '../i18n';
@@ -23,13 +24,17 @@ interface Props {
   onDismissNotice: () => void;
 }
 
+/** A date or a season wraps as one unit, so a line never ends between the day and its month. */
+const together = (s: string) => s.replace(/ /g, '\u00a0');
+
 /**
  * Share of a region's valid area with SPI-3 ≤ −1, counted up when it changes; null stays "no data". The raw engine
- * value is formatted once, so the headline and the key-figure tables always round it the same way.
+ * value is formatted once, so the headline and the key-figure tables always round it the same way. The counting is
+ * for the eye only: assistive technology hears the final figure, once (CountUp).
  */
 function Share({ value }: { value: number | null }) {
-  const shown = useCountUp(value);
-  return <span className="num">{fmtPct(shown, 0)}</span>;
+  const { t } = useI18n();
+  return <CountUp className="num" value={value} format={(v) => fmtPct(v, 0) ?? ''} noData={t.common.noData} />;
 }
 
 /** "Already happened" plus one coverage chip per product shown, each with its own last date. */
@@ -75,7 +80,7 @@ function SpiReadout({ pkg, sel }: { pkg: LoadedPackage; sel: Selection }) {
     <>
       <h1 className="readout-headline">{headline}</h1>
       <p className="readout-basis">
-        {t.situation.basis(productBasis(sel.product, locale), productTermTagged(pkg.catalog, sel.product), formatDateLong(sel.date, locale))}
+        {t.situation.basis(productBasis(sel.product, locale), productTermTagged(pkg.catalog, sel.product), together(formatDateLong(sel.date, locale)))}
         {valid ? ` ${t.situation.validOnly(valid)}` : ''}
         <InfoTip id="spi3" />
       </p>
@@ -96,27 +101,33 @@ function HeadlineWithShare({ text, share }: { text: string; share: number }) {
   );
 }
 
+/**
+ * Each demonstration department with its own share, under the one label they share (the same label as the panel's
+ * key figures). Never a combined corridor figure: there is no approved corridor boundary (ADR-0018).
+ */
 function CorridorReadout({ pkg, sel }: { pkg: LoadedPackage; sel: Selection }) {
   const { t, locale } = useI18n();
   const regions = corridorRegions(pkg.catalog);
+  const labelId = useId();
   return (
     <>
       <h1 className="readout-headline readout-headline-sm">{t.situation.corridorTitle}</h1>
-      <ul className="readout-rows">
+      <p className="readout-rows-label" id={labelId}>
+        {t.stats.shareLe1}
+      </p>
+      <ul className="readout-rows" aria-labelledby={labelId}>
         {regions.map((r) => {
           const share = recordAt(pkg.stats[sel.product], r.id, sel.date).record?.share_le_minus1 ?? null;
           return (
             <li key={r.id}>
               <span className="readout-row-name">{r.name}</span>
-              <span className="readout-row-text">
-                {share === null ? t.common.noData : <HeadlineWithShare text={t.situation.corridorRow('\u0000')} share={share} />}
-              </span>
+              {share === null ? <span className="readout-row-none">{t.common.noData}</span> : <span className="readout-row-value"><Share value={share} /></span>}
             </li>
           );
         })}
       </ul>
       <p className="readout-basis">
-        {t.situation.corridorBasis(productBasis(sel.product, locale), productTermTagged(pkg.catalog, sel.product), formatDateLong(sel.date, locale))}
+        {t.situation.corridorBasis(productBasis(sel.product, locale), productTermTagged(pkg.catalog, sel.product), together(formatDateLong(sel.date, locale)))}
       </p>
       <ObservedChips pkg={pkg} products={[sel.product]} />
     </>
@@ -125,10 +136,10 @@ function CorridorReadout({ pkg, sel }: { pkg: LoadedPackage; sel: Selection }) {
 
 function OutlookReadout({ pkg, sel, outlook }: { pkg: LoadedPackage; sel: Selection; outlook: OutlookChoice }) {
   const { t, locale } = useI18n();
-  const o = pkg.catalog.outlook;
+  const valid = seasonOf(pkg.outlook, outlook.target)?.valid;
   const name = nameOf(pkg, sel.region);
-  const season = o.valid ? formatSeason(o.valid.from, o.valid.to, locale) : '';
-  const file = pkg.outlook?.files[fileKey(outlook.source, outlook.variable)];
+  const season = valid ? together(formatSeason(valid.from, valid.to, locale)) : '';
+  const file = pkg.outlook?.files[fileKey(outlook.source, outlook.variable, outlook.target)];
   const ml = mostLikely(file?.regions[sel.region]);
   const headline =
     ml.prob === null
@@ -140,7 +151,7 @@ function OutlookReadout({ pkg, sel, outlook }: { pkg: LoadedPackage; sel: Select
     <>
       <h1 className="readout-headline">{headline}</h1>
       <p className="readout-basis">
-        {t.situation.outlookBasis(season, t.outlook.sourceShort[outlook.source])}
+        {t.situation.outlookBasis(season, `${t.outlook.sourceShort[outlook.source]}, ${t.outlook.sourceKind[outlook.source]}`)}
         <InfoTip id="seasonalForecast" />
       </p>
       <ul className="readout-chips">
@@ -167,7 +178,7 @@ export function Readout({ pkg, sel, view, outlook, notice, onDismissNotice }: Pr
     body = (
       <>
         <h1 className="readout-headline readout-headline-sm">{t.situation.compareTitle}</h1>
-        <p className="readout-basis">{t.situation.compareBasis(formatDateLong(sel.date, locale))}</p>
+        <p className="readout-basis">{t.situation.compareBasis(together(formatDateLong(sel.date, locale)))}</p>
         <ObservedChips pkg={pkg} products={PRODUCT_IDS} />
       </>
     );

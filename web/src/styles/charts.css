@@ -1,6 +1,17 @@
 /*
  * Hand-written SVG and HTML charts (ADR-0014). Data marks carry the catalog colours; every text uses the text inks.
- * Thin marks, recessive grid, the 1991–2020 baseline as the one reference line.
+ * Mark specs: 1.75px lines with round ends, each over a soft fill that grows with the distance from zero (clear at
+ * 0); markers r ≥ 4 with a 2px surface ring; a faint solid grid and hairline axes; one dashed 1.5px reference line
+ * (the 1991–2020 baseline, or the 33 % climatology), the only dashed line of a chart; bars with a square baseline and
+ * a 4px rounded data end, 2px gaps between touching fills.
+ *
+ * Light: in the dark theme the lines and the selected date carry a faint glow of their own colour. It marks the
+ * measured values, never a class or a threshold; the light theme has no glow.
+ *
+ * Motion (always on, ADR-0021) shows only the real figures arriving: new data traces its line along the time axis with
+ * the fill fading in behind it, bars grow from their baseline one after another, and on a new date the selected marker,
+ * every bar and every share glide to their new value. Nothing moves on its own or loops, and every figure written
+ * beside a mark is exact from the first frame.
  */
 
 .chart {
@@ -9,10 +20,26 @@
   gap: var(--s-2);
 }
 
+/* the title, and the unit of the values in small type: on one line, the unit under the title when space runs out */
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--s-3);
+}
+
 .chart-title {
   color: var(--c-ink-2);
   font-size: var(--fs-1);
   font-weight: var(--fw-semibold);
+  line-height: 1.35;
+}
+
+.chart-unit {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.5;
 }
 
 .chart-plot {
@@ -32,17 +59,19 @@
 .chart-grid {
   stroke: var(--chart-grid);
   stroke-width: 1;
+  shape-rendering: crispEdges;
 }
 
 .chart-axis {
   stroke: var(--chart-axis);
   stroke-width: 1;
+  shape-rendering: crispEdges;
 }
 
 .chart-ref {
   stroke: var(--chart-ref);
-  stroke-width: 1.2;
-  stroke-dasharray: 4 3;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
 }
 
 .chart-hatch {
@@ -51,18 +80,16 @@
 
 .chart-tick {
   fill: var(--c-ink-3);
-  font-size: 10.5px;
+  font-size: var(--fs-00);
   font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
-.chart-selected {
-  stroke: var(--c-accent);
-  stroke-width: 1.5;
-}
+/* ---------------------------------------------------------------- series: lines and their fill */
 
 .chart-line {
   fill: none;
-  stroke-width: 2;
+  stroke-width: 1.75;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
@@ -73,6 +100,105 @@
 
 .chart-line-accent {
   stroke: var(--c-accent);
+}
+
+:root[data-theme='dark'] .chart-line-ink {
+  filter: drop-shadow(0 0 4px rgba(240, 245, 247, 0.3));
+}
+
+:root[data-theme='dark'] .chart-line-accent {
+  filter: drop-shadow(0 0 5px var(--c-accent-glow));
+}
+
+/* the fill's gradient (SeriesChart AreaGradients): the line's colour at the ends of the scale, nothing at zero */
+.chart-stop-ink {
+  stop-color: var(--chart-ink);
+  stop-opacity: 0.2;
+}
+
+.chart-stop-accent {
+  stop-color: var(--c-accent);
+  stop-opacity: 0.24;
+}
+
+:root[data-theme='light'] .chart-stop-ink {
+  stop-opacity: 0.1;
+}
+
+:root[data-theme='light'] .chart-stop-accent {
+  stop-opacity: 0.14;
+}
+
+.chart-stop.is-zero {
+  stop-opacity: 0;
+}
+
+.chart-area {
+  stroke: none;
+}
+
+/* two sources over each other: both fills lighter, so neither hides the other */
+.chart-marks.is-multi .chart-area {
+  opacity: 0.6;
+}
+
+/*
+ * New data draws itself in from the start of the year: the marks are uncovered along the time axis, the fill fades in
+ * a moment later. The clip exists only while the entrance plays (fill mode backwards), so nothing stays clipped.
+ */
+.chart-marks {
+  animation: chart-reveal calc(var(--dur-5) * 1.6) var(--ease-glide) backwards;
+}
+
+.chart-area {
+  animation: chart-fade var(--dur-5) var(--ease-out) 220ms backwards;
+}
+
+.chart-endlabel {
+  animation: chart-fade var(--dur-4) var(--ease-out) 560ms backwards;
+}
+
+@keyframes chart-reveal {
+  from {
+    clip-path: inset(-10px 100% -10px -10px);
+  }
+
+  to {
+    clip-path: inset(-10px -10px -10px -10px);
+  }
+}
+
+@keyframes chart-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* end labels sit on the glass over the class bands: a halo in the surface colour keeps them legible */
+.chart-endlabel {
+  fill: var(--c-ink-2);
+  font-size: var(--fs-00);
+  font-weight: var(--fw-semibold);
+  paint-order: stroke;
+  stroke: var(--c-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* ---------------------------------------------------------------- the selected date and the crosshair */
+
+/* the selected date's rule and dots glide to a new date (positions are CSS transforms set by SeriesChart) */
+.chart-sel > * {
+  transition: transform var(--dur-4) var(--ease-glide);
+}
+
+.chart-selected {
+  stroke: var(--c-accent);
+  stroke-width: 1.5;
+}
+
+:root[data-theme='dark'] .chart-selected {
+  filter: drop-shadow(0 0 4px var(--c-accent-glow));
 }
 
 .chart-dot {
@@ -88,10 +214,13 @@
   fill: var(--c-accent);
 }
 
-.chart-endlabel {
-  fill: var(--c-ink-2);
-  font-size: 10.5px;
-  font-weight: var(--fw-semibold);
+:root[data-theme='dark'] .chart-sel .chart-dot {
+  filter: drop-shadow(0 0 5px var(--c-accent-glow));
+}
+
+/* the crosshair follows the pointer from date to date, a short glide rather than a jump */
+.chart-cross > * {
+  transition: transform var(--dur-1) var(--ease-out);
 }
 
 .chart-cross line {
@@ -103,12 +232,14 @@
   cursor: pointer;
 }
 
+/* ---------------------------------------------------------------- keys, tooltip and notes */
+
 .chart-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px var(--s-4);
-  font-size: var(--fs-0);
+  gap: var(--s-1) var(--s-4);
   color: var(--c-ink-2);
+  font-size: var(--fs-0);
 }
 
 .chart-legend > li {
@@ -119,6 +250,7 @@
 
 .chart-key {
   display: inline-block;
+  flex: none;
   width: 14px;
   height: 2px;
   border-radius: 2px;
@@ -132,17 +264,38 @@
   background: var(--c-accent);
 }
 
+/* the dashed reference line's key, drawn like the line itself */
+.chart-refkey {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 0;
+  border-top: 1.5px dashed var(--chart-ref);
+}
+
+/*
+ * The hovered values. The panel is the backdrop root of everything inside it, so the tooltip is solid glass. It is
+ * placed with a transform (--tip-x from the chart, clamped to the plot) and slides from date to date.
+ */
 .chart-tip {
   position: absolute;
   top: 4px;
+  left: 0;
   z-index: var(--z-popover);
-  min-width: 140px;
-  padding: 6px 10px;
-  transform: translateX(-50%);
-  border: 1px solid var(--c-line-2);
+  display: grid;
+  gap: 3px;
+  min-width: 148px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--glass-line);
+  border-top-color: var(--glass-line-top);
   border-radius: var(--r-2);
   background: var(--c-glass-solid);
-  box-shadow: var(--shadow-1);
+  box-shadow: var(--glass-edge), var(--shadow-2);
+  transform: translateX(calc(var(--tip-x, 0px) - 50%));
+  transition:
+    transform var(--dur-1) var(--ease-out),
+    top var(--dur-1) var(--ease-out);
+  animation: var(--enter-tip);
   pointer-events: none;
 }
 
@@ -155,24 +308,63 @@
   color: var(--c-ink-3);
   font-size: var(--fs-00);
   font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-label);
 }
 
 .chart-tip-row {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: baseline;
+  gap: 6px var(--s-2);
   font-size: var(--fs-1);
   white-space: nowrap;
+}
+
+.chart-tip-row > .chart-key {
+  align-self: center;
 }
 
 .chart-tip-label {
   color: var(--c-ink-2);
 }
 
+.chart-tip-value {
+  font-size: var(--fs-3);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.chart-tip-class {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-0);
+}
+
+.chart-tip-swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+
 .chart-note {
+  max-width: 66ch;
   color: var(--c-ink-3);
   font-size: var(--fs-00);
-  line-height: 1.45;
+  line-height: 1.5;
+}
+
+/* a note that names a mark of the chart: the mark's key first, then its meaning */
+.chart-note-key {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.chart-note-key > .chart-refkey {
+  transform: translateY(-0.3em);
 }
 
 .chart-table {
@@ -184,7 +376,7 @@
   max-height: 280px;
 }
 
-/* ---------------------------------------------------------------- distribution: one tall segmented bar */
+/* ---------------------------------------------------------------- distribution: one segmented bar */
 
 .dist {
   display: grid;
@@ -194,13 +386,20 @@
 .dist-bar {
   display: flex;
   gap: 2px;
-  height: 28px;
+  height: 16px;
 }
 
+/*
+ * Each class takes its share of the bar with flex-grow. On appearing every share grows from 0 at the same pace, so
+ * the bar unrolls from the left in its final proportions; on a new date each class glides to its new share.
+ */
 .dist-seg {
   min-width: 2px;
   border-radius: 2px;
-  transition: opacity var(--dur-2) var(--ease-out);
+  animation: seg-in var(--dur-5) var(--ease-glide) backwards;
+  transition:
+    flex-grow var(--dur-4) var(--ease-glide),
+    opacity var(--dur-2) var(--ease-out);
 }
 
 .dist-seg:first-child {
@@ -217,6 +416,12 @@
   opacity: 0.35;
 }
 
+@keyframes seg-in {
+  from {
+    flex-grow: 0;
+  }
+}
+
 .dist-list {
   display: grid;
   gap: 1px;
@@ -224,16 +429,18 @@
 
 .dist-list > li {
   display: grid;
-  grid-template-columns: 14px 1fr auto;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--s-2);
-  padding: 3px 6px;
+  min-height: 26px;
+  padding: 2px 6px;
   border-radius: var(--r-1);
   font-size: var(--fs-1);
+  transition: background var(--dur-2) var(--ease-out);
 }
 
 .dist-list > li.is-active {
-  background: var(--c-accent-soft);
+  background: linear-gradient(90deg, var(--c-accent-soft), transparent);
 }
 
 .dist-list > li.is-zero {
@@ -246,6 +453,22 @@
 
 .dist-val {
   text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* ---------------------------------------------------------------- bars that grow from their baseline */
+
+/* rank and tercile fills: one after another on appearing (--i, set by the chart), then gliding to a new length */
+.rank-fill,
+.terc-fill {
+  transform-origin: 0 50%;
+  animation: bar-grow var(--dur-5) var(--ease-glide) calc(var(--i, 0) * 45ms) backwards;
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 /* ---------------------------------------------------------------- ranking */
@@ -256,6 +479,7 @@
 }
 
 .rank-row {
+  position: relative;
   display: grid;
   grid-template-columns: 18px minmax(96px, 1.1fr) minmax(60px, 1fr) 54px;
   align-items: center;
@@ -263,7 +487,7 @@
   width: 100%;
   min-height: 34px;
   padding: 3px 6px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: var(--r-2);
   background: transparent;
   color: var(--c-ink);
@@ -273,12 +497,37 @@
 }
 
 .rank-row:hover {
-  background: color-mix(in srgb, var(--c-raised-2) 80%, transparent);
+  background: color-mix(in srgb, var(--c-ink) 6%, transparent);
+}
+
+/* the selected department: lit from a short rule at its left edge, not boxed */
+.rank-row::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--c-accent);
+  opacity: 0;
+  scale: 1 0.4;
+  transition:
+    opacity var(--dur-2) var(--ease-out),
+    scale var(--dur-3) var(--ease-glide);
 }
 
 .rank-row.is-sel {
-  border-color: var(--c-accent-line);
-  background: var(--c-accent-soft);
+  background: linear-gradient(90deg, var(--c-accent-soft), transparent 90%);
+}
+
+.rank-row.is-sel::before {
+  opacity: 1;
+  scale: 1;
+}
+
+:root[data-theme='dark'] .rank-row.is-sel::before {
+  box-shadow: 0 0 8px var(--c-accent-glow);
 }
 
 .rank-n {
@@ -291,14 +540,15 @@
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 2px var(--s-1);
   font-weight: var(--fw-medium);
+  line-height: 1.3;
 }
 
 .rank-track {
   position: relative;
-  height: 8px;
-  border-radius: 4px;
+  height: 6px;
+  border-radius: 2px;
   background: var(--c-line);
   overflow: hidden;
 }
@@ -307,10 +557,17 @@
   position: absolute;
   inset: 0 auto 0 0;
   border-radius: 0 4px 4px 0;
+  background: var(--bar);
+  transition: width var(--dur-4) var(--ease-glide);
+}
+
+.rank-fill.is-zero {
+  opacity: 0;
 }
 
 .rank-val {
   text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* ---------------------------------------------------------------- department × date heatmap */
@@ -335,7 +592,7 @@
   border-radius: 3px;
   background: transparent;
   color: var(--c-ink-2);
-  font-size: 10.5px;
+  font-size: var(--fs-00);
   line-height: 1;
   text-align: left;
   text-overflow: ellipsis;
@@ -347,7 +604,7 @@
 }
 
 .heat-name.is-sel {
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
   font-weight: var(--fw-semibold);
 }
 
@@ -356,6 +613,12 @@
   min-width: 0;
 }
 
+/* another product's cells uncover along the time axis, like a line drawing itself in */
+.heat-cells {
+  animation: chart-reveal calc(var(--dur-5) * 1.6) var(--ease-glide) backwards;
+}
+
+/* the row follows its department at once (rows reorder instantly); the column glides to a new date */
 .heat-selrow {
   fill: none;
   stroke: var(--c-accent-line);
@@ -367,12 +630,18 @@
   stroke: var(--c-accent);
   stroke-width: 1.5;
   rx: 2;
+  transition: transform var(--dur-4) var(--ease-glide);
+}
+
+:root[data-theme='dark'] .heat-selcol {
+  filter: drop-shadow(0 0 4px var(--c-accent-glow));
 }
 
 .heat-hover {
   fill: none;
   stroke: var(--c-ink);
   stroke-width: 1.5;
+  transition: transform var(--dur-1) var(--ease-out);
 }
 
 /* ---------------------------------------------------------------- tercile probabilities */
@@ -384,6 +653,11 @@
 .terc-block {
   display: grid;
   gap: 6px;
+}
+
+.terc-block + .terc-block {
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--c-line);
 }
 
 .terc-source {
@@ -402,14 +676,15 @@
 
 .terc-bars {
   display: grid;
-  gap: 4px;
+  gap: var(--s-1);
 }
 
 .terc-row {
   display: grid;
-  grid-template-columns: 92px 1fr 44px;
+  grid-template-columns: 92px minmax(0, 1fr) 44px;
   align-items: center;
   gap: var(--s-2);
+  min-height: 20px;
   font-size: var(--fs-1);
 }
 
@@ -425,15 +700,19 @@
 
 .terc-track {
   position: relative;
-  height: 12px;
-  border-radius: 3px;
+  height: 8px;
+  border-radius: 2px;
   background: var(--c-line);
 }
 
+/* square at the 0 % baseline, rounded at the data end */
 .terc-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 3px;
+  border-radius: 2px 4px 4px 2px;
+  transition:
+    width var(--dur-4) var(--ease-glide),
+    background-color var(--dur-4) var(--ease-out);
 }
 
 .terc-ref {
@@ -445,17 +724,362 @@
 
 .terc-val {
   text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .terc-note {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s-2);
 }
 
 .terc-refkey {
   display: inline-block;
+  flex: none;
   width: 0;
   height: 12px;
   border-left: 1.5px dashed var(--chart-ref);
+}
+
+/* ---------------------------------------------------------------- a motion choice, if one returns (ADR-0021) */
+
+:root[data-motion='reduce'] :is(.chart-marks, .chart-area, .chart-endlabel, .chart-tip, .heat-cells, .dist-seg, .rank-fill, .terc-fill) {
+  animation: none;
+}
+
+/* ---------------------------------------------------------------- history: yearly curves and the year × dekad matrix */
+
+/*
+ * Years are drawn side by side and never combined. The curves use a fixed colour order (--year-1 … --year-4: blue,
+ * orange, aqua, yellow), 2 px lines, each named at its end in the text ink; other loaded years, when shown, are one
+ * faint grey with no name. The matrix is one warm hue in five classed bins (--hist-1 … --hist-5), apart from the
+ * diverging colours of the indicator's own classes.
+ */
+
+.chart-line-y1,
+.chart-line-y2,
+.chart-line-y3,
+.chart-line-y4,
+.chart-line-y5 {
+  stroke-width: 2;
+}
+
+.chart-line-y1 {
+  stroke: var(--year-1);
+}
+
+.chart-line-y2 {
+  stroke: var(--year-2);
+}
+
+.chart-line-y3 {
+  stroke: var(--year-3);
+}
+
+.chart-line-y4 {
+  stroke: var(--year-4);
+}
+
+/* slot 5 (the ENSO section's fourth analog): the neutral chart ink, dashed, so it never repeats a year colour */
+.chart-line-y5 {
+  stroke: var(--chart-ink);
+  stroke-dasharray: 6 4;
+}
+
+.chart-line-other {
+  stroke: var(--year-other);
+  stroke-width: 1;
+}
+
+/* the band of the reference years: neutral greys, drawn behind the lines (never the class or year colours) */
+.years-band-outer {
+  fill: var(--band-outer);
+  stroke: none;
+}
+
+.years-band-inner {
+  fill: var(--band-inner);
+  stroke: none;
+}
+
+.chart-key-band-outer,
+.chart-key-band-inner {
+  height: 10px;
+  border-radius: 2px;
+}
+
+.chart-key-band-outer {
+  background: var(--band-outer);
+  box-shadow: inset 0 0 0 1px var(--chart-axis);
+}
+
+.chart-key-band-inner {
+  background: var(--band-inner);
+  box-shadow: inset 0 0 0 1px var(--chart-axis);
+}
+
+.chart-key-y1 {
+  background: var(--year-1);
+}
+
+.chart-key-y2 {
+  background: var(--year-2);
+}
+
+.chart-key-y3 {
+  background: var(--year-3);
+}
+
+.chart-key-y4 {
+  background: var(--year-4);
+}
+
+.chart-key-y5 {
+  background: repeating-linear-gradient(90deg, var(--chart-ink) 0 4px, transparent 4px 6px);
+}
+
+.years-dot {
+  stroke: var(--c-surface);
+  stroke-width: 2;
+}
+
+.years-dot-1 {
+  fill: var(--year-1);
+}
+
+.years-dot-2 {
+  fill: var(--year-2);
+}
+
+.years-dot-3 {
+  fill: var(--year-3);
+}
+
+.years-dot-4 {
+  fill: var(--year-4);
+}
+
+.years-dot-5 {
+  fill: var(--chart-ink);
+}
+
+.years-name {
+  fill: var(--c-ink);
+}
+
+.hist-scroll {
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.hist-plot {
+  position: relative;
+}
+
+.hist-plot:focus-visible {
+  outline-offset: 2px;
+  border-radius: var(--r-2);
+}
+
+.hist-c0 {
+  fill: var(--hist-1);
+}
+
+.hist-c1 {
+  fill: var(--hist-2);
+}
+
+.hist-c2 {
+  fill: var(--hist-3);
+}
+
+.hist-c3 {
+  fill: var(--hist-4);
+}
+
+.hist-c4 {
+  fill: var(--hist-5);
+}
+
+.hist-pending {
+  fill: var(--c-line-2);
+}
+
+.hist-sel {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 1.5;
+}
+
+:root[data-theme='dark'] .hist-sel {
+  filter: drop-shadow(0 0 4px var(--c-accent-glow));
+}
+
+.hist-year {
+  fill: var(--c-ink-3);
+}
+
+.hist-year.is-sel {
+  fill: var(--c-accent-ink);
+  font-weight: var(--fw-semibold);
+}
+
+.hist-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+  margin: 0;
+  padding: 0;
+  color: var(--c-ink-2);
+  font-size: var(--fs-0);
+  list-style: none;
+}
+
+.hist-legend > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hist-sw {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 12px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--c-line-2);
+}
+
+.hist-b0 {
+  background: var(--hist-1);
+}
+
+.hist-b1 {
+  background: var(--hist-2);
+}
+
+.hist-b2 {
+  background: var(--hist-3);
+}
+
+.hist-b3 {
+  background: var(--hist-4);
+}
+
+.hist-b4 {
+  background: var(--hist-5);
+}
+
+.hist-sw-nodate {
+  background: repeating-linear-gradient(135deg, var(--chart-hatch) 0 1px, transparent 1px 4px);
+}
+
+/* the tooltip of the last rows opens upwards, so the scrolling frame never cuts it */
+.chart-tip.is-above {
+  transform: translate(calc(var(--tip-x, 0px) - 50%), -100%);
+}
+
+.hist-years {
+  display: grid;
+  gap: var(--s-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hist-years-legend {
+  padding: 0;
+  color: var(--c-ink-2);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-semibold);
+}
+
+.hist-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hist-chip {
+  gap: 6px;
+  padding-right: 4px;
+}
+
+.hist-chip .chart-key {
+  width: 12px;
+}
+
+.hist-add select {
+  width: auto;
+  min-width: 11em;
+  min-height: 34px;
+}
+
+.hist-others {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--c-ink-2);
+  font-size: var(--fs-1);
+}
+
+.hist-same {
+  max-width: 100%;
+}
+
+/* 2026 against the reference years: a sentence, the years that count as buttons, and the engine's note */
+.hist-pos {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.hist-pos-text {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--c-ink);
+  font-size: var(--fs-2);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.hist-pos-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hist-pos-year {
+  min-height: 32px;
+  padding: 0 var(--s-3);
+}
+
+.hist-pos-year[aria-pressed='true'] {
+  border-color: var(--c-accent-line);
+  color: var(--c-accent-ink);
+}
+
+.hist-same-date {
+  display: block;
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  font-weight: var(--fw-regular, 400);
+}
+
+.hist-same-msg {
+  color: var(--c-ink-3);
+  text-align: center;
+  white-space: normal;
+}
+
+:root[data-motion='reduce'] .hist-cells {
+  animation: none;
 }

@@ -1,0 +1,195 @@
+/*
+ * The readout (ADR-0018): the first reading over the map on a wide screen, and the sentence in the phone's sheet.
+ * Imported by shell.css, so it takes that file's place in the cascade.
+ */
+
+/* ---------------------------------------------------------------- readout */
+
+/*
+ * The first reading over the map: the sentence, its basis, then the nature of the data. Its full height is taken from
+ * the camera's clear area (data-obstruct="top"), so it is set tight: a 17 px sentence over two lines, a two-line
+ * basis and one row of small chips. A short teal light on its top edge marks it as the instrument's reading.
+ */
+.readout-slot {
+  position: absolute;
+  left: var(--inset-l);
+  top: var(--inset-t);
+  /*
+   * Its own width, unless the map's tools need the room: the column of round tools (64 px with its gap), and the view
+   * switch beside them, whose left edge the workspace measures into --readout-end (ReadoutSlot.tsx). Never narrower
+   * than --readout-min, below which the sentence would take more lines than the map can spare.
+   */
+  width: max(
+    var(--readout-min),
+    min(
+      var(--readout-w),
+      calc(100% - var(--inset-l) - var(--inset-r) - 64px),
+      calc(var(--readout-end, 100vw) - var(--inset-l) - var(--s-3))
+    )
+  );
+}
+
+/* the slot lets the pointer through to the map; it outranks .chrome > *, which shell.css sets after this file */
+.chrome > .readout-slot {
+  pointer-events: none;
+}
+
+.readout {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px 12px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-4);
+  pointer-events: auto;
+}
+
+.readout::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  /* on the straight part of the top edge, just past the corner's curve */
+  left: calc(var(--r-4) + 2px);
+  width: 44px;
+  height: 2px;
+  border-radius: 0 0 2px 2px;
+  background: linear-gradient(90deg, var(--c-accent), color-mix(in srgb, var(--c-accent) 0%, transparent));
+  box-shadow: 0 0 10px var(--c-accent-glow, transparent);
+  pointer-events: none;
+}
+
+.readout-headline {
+  font-size: var(--fs-4);
+  font-weight: var(--fw-semibold);
+  line-height: 1.2;
+  letter-spacing: var(--tracking-title, -0.01em);
+  text-wrap: balance;
+}
+
+.readout-headline-sm {
+  font-size: var(--fs-3);
+}
+
+.readout-headline .num {
+  color: var(--c-ink);
+  font-weight: var(--fw-bold);
+  letter-spacing: -0.01em;
+}
+
+.readout-basis {
+  color: var(--c-ink-2);
+  font-size: var(--fs-0);
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+.readout-basis .infotip-btn {
+  vertical-align: -3px;
+}
+
+/*
+ * The chips on as few rows as they fit: small, and the glossary mark tucked in against its words. A chip moves to the
+ * next row whole; only a chip wider than the whole row (a narrowed readout) breaks its words over two lines.
+ */
+.readout-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 5px;
+  padding-top: 5px;
+}
+
+.readout-chips .chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 5px;
+  min-height: 20px;
+  padding: 1px 4px 1px 8px;
+  font-size: var(--fs-00);
+  line-height: 1.2;
+}
+
+.readout-chips .chip:not(:has(.infotip-btn)) {
+  padding-right: 8px;
+}
+
+.readout-chips .chip-dot {
+  width: 6px;
+  height: 6px;
+}
+
+.readout-chips .infotip-btn {
+  width: 15px;
+  height: 15px;
+  margin-left: 0;
+  font-size: 9.5px;
+  vertical-align: 0;
+}
+
+/* Dry Corridor: the shared label, then each department with its own figure, side by side and never combined */
+.readout-rows-label {
+  margin-top: 2px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-0);
+  line-height: 1.35;
+}
+
+.readout-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--s-6);
+  padding-bottom: 3px;
+}
+
+.readout-rows > li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.readout-row-name {
+  font-size: var(--fs-1);
+  font-weight: var(--fw-semibold);
+}
+
+.readout-row-value {
+  font-size: var(--fs-4);
+  font-weight: var(--fw-bold);
+  line-height: 1.2;
+}
+
+.readout-row-none {
+  color: var(--c-ink-3);
+  font-size: var(--fs-1);
+}
+
+.readout-notice {
+  align-items: flex-start;
+}
+
+.readout-notice > span {
+  flex: 1;
+}
+
+.icon-btn-sm {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------------------------------------------------------------- phone */
+
+/* the sheet's peek shows the sentence alone (panel-frame.css); the corridor's shared label goes with its figures */
+.sheet.is-peek .readout-rows-label {
+  display: none;
+}
+
+/* inside the sheet the readout lives on the sheet's own glass: no light of its own on its edge */
+.sheet .readout::before {
+  display: none;
+}
+
+/* the map takes the room: the sentence moves into the sheet */
+@media (max-width: 1023px) {
+  .readout-slot {
+    display: none;
+  }
+}

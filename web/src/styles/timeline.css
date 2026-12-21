@@ -1,0 +1,475 @@
+/*
+ * Timeline dock: the dates of the series, playback and the outlook window (ADR-0018). An editing timeline for
+ * observations: a transport at the left, the strip of observed dekads at the right, a playhead that glides between
+ * them. Only observations are drawn and played; a date the source lacks stays hatched.
+ *
+ *   ╭─────────────────────────────────────────────────────────────────────────────────╮
+ *   │ (▶)  21 oct 2026  (0.5× 1× 2×) ┊ ene   feb   mar   …                     nov  dic │
+ *   │      Última fecha con datos    ┊ ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮[▮]░░░░░░░ │
+ *   │                                ┊ · · · · · · · · · · · · · · · · · ·  ▴  •       │
+ *   ╰─────────────────────────────────────────────────────────────────────────────────╯
+ *
+ * The dock is drawn to exactly --dock-h (shell.css), the height the legend and the pinned cell clear. It runs from
+ * the window's edge, under the rail's capsule, to the panel.
+ */
+
+/* ---------------------------------------------------------------- timeline dock */
+
+.dock {
+  position: absolute;
+  left: var(--edge);
+  right: var(--inset-r);
+  bottom: var(--edge);
+}
+
+/* a short window would bring the dock up to the rail: it then starts past the rail, as the readout does */
+@media (max-height: 600px) {
+  .app:not(.is-compact) .dock {
+    left: var(--inset-l);
+  }
+}
+
+.timeline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  min-height: var(--dock-h);
+  padding: 8px 20px 8px 10px;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-4);
+}
+
+/* in forecast mode the dock frames the outlook's validity window, not observations */
+.app.is-forecast .timeline {
+  border-color: var(--c-forecast-line);
+}
+
+/* play | date + speed / play | the date's note, then a hairline before the strip */
+.timeline-controls {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px auto auto;
+  grid-template-areas:
+    'play date speed'
+    'play note note';
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 2px;
+  padding-right: 18px;
+}
+
+.timeline-controls::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 0;
+  bottom: 4px;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--c-line-2), transparent);
+}
+
+/* the outlook is never played, so there is no speed to choose: play | date / play | note */
+.timeline-controls.no-speed {
+  grid-template-columns: 40px auto;
+  grid-template-areas:
+    'play date'
+    'play note';
+}
+
+.timeline-controls.no-speed .timeline-note {
+  max-width: 164px;
+}
+
+/* with a year selector: play | date year speed / play | the date's note */
+.timeline-controls.with-year {
+  grid-template-columns: 40px auto auto auto;
+  grid-template-areas:
+    'play date year speed'
+    'play note note note';
+}
+
+.timeline-controls.with-year.no-speed {
+  grid-template-columns: 40px auto auto;
+  grid-template-areas:
+    'play date year'
+    'play note note';
+}
+
+/* the transport: a round button lit from below, the glyph turning between play and pause */
+.timeline-play {
+  grid-area: play;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--c-accent-line);
+  border-radius: 50%;
+  background:
+    radial-gradient(90% 80% at 50% 115%, var(--c-accent-glow, var(--c-accent-soft)), transparent 72%),
+    var(--c-ctl, var(--c-accent-soft));
+  color: var(--c-accent);
+  box-shadow:
+    var(--ctl-shadow, var(--inner-light)),
+    0 0 0 4px color-mix(in srgb, var(--c-accent) 7%, transparent);
+  /* it leans towards the mouse like the other orbs (data-magnetic, controls.css); the lean keeps its spring here */
+  transition:
+    background var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-3) var(--ease-out),
+    transform var(--dur-3) var(--ease-spring),
+    translate var(--dur-spring-soft) var(--ease-spring-soft);
+}
+
+.timeline-play:hover:not(:disabled) {
+  background: linear-gradient(180deg, var(--c-primary-top, var(--c-accent)), var(--c-primary-bottom, var(--c-accent)));
+  color: var(--c-on-accent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 0 0 4px color-mix(in srgb, var(--c-accent) 12%, transparent),
+    0 0 22px -4px var(--c-accent-glow, transparent);
+}
+
+/* while it plays, the ring holds a little more light: a state, not a pulse */
+.timeline-play.is-playing {
+  box-shadow:
+    var(--ctl-shadow, var(--inner-light)),
+    0 0 0 4px color-mix(in srgb, var(--c-accent) 14%, transparent),
+    0 0 20px -6px var(--c-accent-glow, transparent);
+}
+
+.timeline-play:active:not(:disabled) {
+  transform: scale(0.92);
+  transition-duration: var(--dur-press, 90ms);
+}
+
+.timeline-play:focus-visible {
+  outline-offset: 3px;
+  border-radius: 50%;
+}
+
+.timeline-play:disabled {
+  border-color: var(--c-line-2);
+  background: transparent;
+  color: var(--c-ink-3);
+  box-shadow: none;
+  opacity: 0.6;
+}
+
+/*
+ * Play and pause are one glyph in two pieces. Play: a triangle cut down its middle. Pause: each piece straightens
+ * into a bar. Each piece keeps four corners in both states, so the shape morphs instead of swapping.
+ */
+.tl-glyph {
+  position: relative;
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+
+.tl-glyph > span {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  transition: clip-path var(--dur-4) var(--ease-glide, var(--ease-out));
+}
+
+.tl-glyph-a {
+  clip-path: polygon(20% 0, 60% 25%, 60% 75%, 20% 100%);
+}
+
+.tl-glyph-b {
+  clip-path: polygon(60% 25%, 100% 50%, 100% 50%, 60% 75%);
+}
+
+.tl-glyph.is-pause .tl-glyph-a {
+  clip-path: polygon(14% 2%, 42% 2%, 42% 98%, 14% 98%);
+}
+
+.tl-glyph.is-pause .tl-glyph-b {
+  clip-path: polygon(58% 2%, 86% 2%, 86% 98%, 58% 98%);
+}
+
+/* the date keeps its width while it plays, so the speed control beside it never jumps */
+.timeline-date {
+  grid-area: date;
+  align-self: end;
+  min-width: 6.4em;
+  font-size: var(--fs-3);
+  font-weight: var(--fw-semibold);
+  line-height: 1.15;
+  letter-spacing: -0.008em;
+  white-space: nowrap;
+}
+
+.timeline-note {
+  grid-area: note;
+  align-self: start;
+  max-width: 210px;
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.3;
+  letter-spacing: var(--tracking-label, 0.01em);
+  text-wrap: balance;
+}
+
+/* playback speed: the shared segmented control, set small and round on the transport */
+.seg.timeline-speed {
+  grid-area: speed;
+  justify-self: start;
+  align-self: end;
+  padding: 2px;
+  gap: 1px;
+  border-radius: var(--r-pill);
+}
+
+.timeline-speed .seg-opt {
+  align-items: center;
+  min-width: 32px;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+}
+
+.timeline-speed .seg-main {
+  font-size: var(--fs-00);
+}
+
+.timeline-speed .seg-opt:focus-visible {
+  outline-offset: 1px;
+  border-radius: var(--r-pill);
+}
+
+/* ---------------------------------------------------------------- the strip */
+
+.timeline-track {
+  position: relative;
+  min-width: 0;
+  cursor: pointer;
+  touch-action: none;
+  border-radius: var(--r-2);
+}
+
+.timeline-track:focus-visible {
+  outline-offset: 5px;
+}
+
+.timeline-svg {
+  display: block;
+  overflow: visible;
+}
+
+.timeline-month {
+  fill: var(--c-ink-3);
+  font-size: 10.5px;
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.02em;
+}
+
+.timeline-month-rule {
+  stroke: var(--c-line);
+  stroke-width: 1;
+}
+
+.timeline-rowlabel {
+  fill: var(--c-ink-2);
+  font-size: 11px;
+  font-weight: var(--fw-semibold);
+}
+
+.timeline-hatch {
+  stroke: var(--chart-hatch);
+}
+
+.timeline-missing {
+  opacity: 0.9;
+}
+
+.timeline-hover {
+  fill: none;
+  stroke: var(--c-line-3);
+  stroke-width: 1;
+}
+
+/* one tick per observed dekad: the dates playback visits, and no others */
+.timeline-ticks rect {
+  fill: var(--c-ink-3);
+  opacity: 0.7;
+}
+
+/* the playhead glides to each new date; while the strip is scrubbed it follows the pointer closely */
+.timeline-playhead {
+  transition: transform var(--dur-3) var(--ease-glide, var(--ease-out));
+}
+
+.timeline-track.is-scrubbing .timeline-playhead {
+  transition-duration: var(--dur-1);
+}
+
+.timeline-playhead-glow {
+  fill: var(--c-accent);
+  opacity: 0.5;
+}
+
+.timeline-playhead-frame {
+  fill: none;
+  stroke: var(--c-accent);
+  stroke-width: 1.6;
+}
+
+.timeline-playhead-caret {
+  fill: var(--c-accent);
+}
+
+.timeline-marker circle {
+  fill: var(--c-warn);
+  stroke: color-mix(in srgb, var(--c-warn) 30%, transparent);
+  stroke-width: 3;
+  paint-order: stroke;
+}
+
+.timeline-forecast rect {
+  fill: var(--c-forecast-soft);
+  stroke: var(--c-forecast-line);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 3;
+}
+
+.timeline-forecast-season {
+  font-weight: var(--fw-regular);
+}
+
+.timeline-forecast-label {
+  fill: var(--c-forecast);
+  font-size: 11px;
+  font-weight: var(--fw-semibold);
+}
+
+.timeline-tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  z-index: var(--z-popover);
+  max-width: 300px;
+  padding: 6px 11px;
+  transform: translateX(-50%);
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-2);
+  color: var(--c-ink);
+  font-size: var(--fs-0);
+  line-height: 1.35;
+  white-space: normal;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- compact: play, date and the strip */
+
+.timeline.is-compact {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-3);
+  padding: 6px 12px 6px 6px;
+}
+
+.timeline.is-compact .timeline-controls {
+  grid-template-columns: 44px auto;
+  grid-template-areas: 'play date';
+  column-gap: 8px;
+  padding-right: 0;
+}
+
+.timeline.is-compact .timeline-controls::after {
+  display: none;
+}
+
+.timeline.is-compact .timeline-controls.with-year {
+  grid-template-columns: 44px auto;
+  grid-template-areas:
+    'play date'
+    'play year';
+  row-gap: 3px;
+}
+
+/* a 44 px target on a phone */
+.timeline.is-compact .timeline-play {
+  width: 44px;
+  height: 44px;
+}
+
+.timeline.is-compact .timeline-date {
+  align-self: center;
+  min-width: 0;
+  font-size: var(--fs-2);
+}
+
+.timeline.is-compact .timeline-note {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- opening */
+
+/* the transport lights up as the dock arrives (motion.css), then the columns fade in from January to December */
+:root[data-motion='full'] .app.is-intro .timeline-play {
+  animation: tl-pop 560ms var(--ease-spring-soft, var(--ease-out)) 1320ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .timeline-col,
+:root[data-motion='full'] .app.is-intro .timeline-missing {
+  animation: tl-col-in 380ms var(--ease-out) calc(1280ms + var(--i, 0) * 14ms) backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .timeline-playhead-frame,
+:root[data-motion='full'] .app.is-intro .timeline-playhead-caret,
+:root[data-motion='full'] .app.is-intro .timeline-playhead-glow {
+  animation: tl-col-in 420ms var(--ease-out) 1820ms backwards;
+}
+
+@keyframes tl-pop {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes tl-col-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- year selector (schema 2.x) */
+
+/* the year sits between the date and the speed; the shared select, set small on the transport */
+.timeline-year-field {
+  grid-area: year;
+  align-self: end;
+  justify-self: start;
+}
+
+select.timeline-year {
+  width: auto;
+  min-width: 5.2em;
+  min-height: 28px;
+  padding: 0 26px 0 10px;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-1);
+  font-variant-numeric: tabular-nums lining-nums;
+  background-position: right 9px center;
+  background-size: 12px 12px;
+}
+
+/* another year is on its way: the old one stays on screen and the control says so */
+select.timeline-year.is-loading {
+  cursor: progress;
+  border-color: var(--c-accent-line);
+  opacity: 0.75;
+}
+
+.timeline.is-compact .timeline-year-field {
+  align-self: start;
+}
+
+/* a phone: the year goes under the date (the strip keeps its width), in a 44 px-high row with the date above it */
+.timeline.is-compact select.timeline-year {
+  min-height: 30px;
+  font-size: var(--fs-1);
+}

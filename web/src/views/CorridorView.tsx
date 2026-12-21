@@ -10,9 +10,11 @@ import { fmtKm2, fmtNum, fmtPct } from '../domain/format';
 import { productPlain, productText } from '../domain/products';
 import { spiDomain } from '../charts/scale';
 import { SeriesChart, type Series } from '../charts/SeriesChart';
-import { CoarseWarning, KV, Note, NotMeasured, ProductName, Section, Tag, ValueWithClass } from '../components/ui';
+import { CoarseWarning, KV, MeanNote, Note, NotMeasured, ProductName, Section, Tag } from '../components/ui';
+import { ClassReading } from '../components/ClassReading';
+import { Share } from '../components/Share';
 import { useI18n } from '../i18n';
-import type { ViewProps } from './common';
+import { yearTitle, type ViewProps } from './common';
 
 /** One department of the Dry Corridor case: the selected source in full, the other source in one line, never merged. */
 function DeptColumn({ pkg, region, sel, onRegion }: { pkg: LoadedPackage; region: CatalogRegion; sel: Selection; onRegion: (id: string) => void }) {
@@ -46,11 +48,11 @@ function DeptColumn({ pkg, region, sel, onRegion }: { pkg: LoadedPackage; region
       ) : (
         <>
           <p className="dept-col-value">
-            <ValueWithClass value={record.mean} legend={pkg.catalog.legend} />
+            <ClassReading value={record.mean} legend={pkg.catalog.legend} />
           </p>
           <KV
             rows={[
-              [t.stats.shareLe1, <span className="num">{fmtPct(record.share_le_minus1, 0) ?? t.common.noData}</span>, 'shareDry'],
+              [t.stats.shareLe1, <Share value={record.share_le_minus1} />, 'shareDry'],
               [t.stats.validArea, <span className="num">{fmtPct(record.valid_area_fraction, 0)}</span>, 'validArea'],
               [t.stats.cellEquivalents, <span className="num">{sr.full_cell_equivalents.toFixed(1)}</span>, 'cells'],
             ]}
@@ -103,11 +105,11 @@ export function CorridorView({ pkg, sel, onDate, onRegion }: ViewProps) {
           <DeptColumn key={r.id} pkg={pkg} region={r} sel={sel} onRegion={onRegion} />
         ))}
       </div>
-      <p className="fineprint">{t.stats.meanNote}</p>
+      <MeanNote />
 
       <Section title={t.territory.seriesTitle} id="cor-series">
         <SeriesChart
-          title={t.common.partialYear(catalog.year)}
+          title={yearTitle(catalog, t)}
           description={t.territory.seriesDesc(label)}
           series={series}
           legend={catalog.legend}

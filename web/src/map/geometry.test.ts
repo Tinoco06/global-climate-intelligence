@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearCenterFraction, exteriorRings, graticule, outsideVeil, paddingFor, signedArea, type Ring } from './geometry';
+import { clearCenterFraction, exteriorRings, graticule, paddingFor, type Ring } from './geometry';
 
 describe('graticule', () => {
   it('draws whole-degree meridians and parallels inside the box, straight and densified', () => {
@@ -87,23 +87,6 @@ describe('exteriorRings', () => {
     const hole: Ring = [[-87.5, 14.5], [-86.5, 14.5], [-86.5, 15.5], [-87.5, 15.5], [-87.5, 14.5]];
     expect(exteriorRings({ type: 'Polygon', coordinates: [SQUARE, hole] })).toEqual([SQUARE]);
     expect(exteriorRings({ type: 'MultiPolygon', coordinates: [[SQUARE], [ISLAND]] })).toEqual([SQUARE, ISLAND]);
-  });
-});
-
-describe('outsideVeil', () => {
-  it('covers the box with one hole per ring, outer ring counter-clockwise and holes clockwise', () => {
-    const v = outsideVeil([-93, 10.5, -79.5, 19.5], [SQUARE, ISLAND]);
-    const [outer, ...holes] = v.geometry.coordinates;
-    expect(outer).toEqual([[-93, 10.5], [-79.5, 10.5], [-79.5, 19.5], [-93, 19.5], [-93, 10.5]]);
-    expect(signedArea(outer!)).toBeGreaterThan(0);
-    expect(holes).toHaveLength(2);
-    for (const h of holes) expect(signedArea(h)).toBeLessThan(0);
-  });
-
-  it('keeps holes that are already clockwise as they are', () => {
-    const cw: Ring = [[-88, 14], [-88, 16], [-86, 16], [-86, 14], [-88, 14]];
-    expect(signedArea(cw)).toBeLessThan(0);
-    expect(outsideVeil([-93, 10.5, -79.5, 19.5], [cw]).geometry.coordinates[1]).toEqual(cw);
   });
 });
 

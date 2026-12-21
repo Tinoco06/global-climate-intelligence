@@ -7,6 +7,11 @@ describe('interface preferences', () => {
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
   });
 
+  it('ignores a stored motion choice: the animations are always on (ADR-0021)', () => {
+    expect(parsePrefs('{"theme":"light","locale":"es","motion":"off"}')).toEqual({ theme: 'light', locale: 'es' });
+    expect(serializePrefs({ theme: 'light', locale: 'es' })).not.toContain('motion');
+  });
+
   it('round-trips valid preferences', () => {
     const p = { theme: 'light', locale: 'en' } as const;
     expect(parsePrefs(serializePrefs(p))).toEqual(p);

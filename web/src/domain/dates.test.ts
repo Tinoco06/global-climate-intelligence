@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../__fixtures__/tiny';
 import {
+  formatDayMonthLong,
   formatMonthYear,
   formatSeason,
   formatSeasonShort,
@@ -74,5 +75,12 @@ describe('season and month labels', () => {
   it('writes a month and year', () => {
     expect(formatMonthYear('2026-12')).toBe('diciembre de 2026');
     expect(formatMonthYear('2026-12', 'en')).toBe('December 2026');
+  });
+});
+
+describe('formatDayMonthLong', () => {
+  it('writes the day and the month in full, ignoring the year', () => {
+    expect(formatDayMonthLong('2001-11-21')).toBe('21 de noviembre');
+    expect(formatDayMonthLong('2026-01-01', 'en')).toBe('1 January');
   });
 });

@@ -1,0 +1,674 @@
+/*
+ * The cards that open over the map, on the shared glass (glass.css): what one cell holds (the pointer tooltip and the
+ * pinned cell) and the popovers of the map tools (the layers and the search). In a cell's card the value leads in ink,
+ * a short key in its class colour beside it; the words that qualify it follow, one short line each.
+ */
+
+/* ---------------------------------------------------------------- pointer tooltip
+   Placed beside the pointer by script (transform); it fades and settles in on a soft spring, never jumps. The
+   department reads as a small capital label; the value of the cell leads, large and in thin tabular figures. */
+
+.maptip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-popover);
+  display: grid;
+  gap: 10px;
+  width: 268px;
+  padding: 12px 14px 11px;
+  border: 1px solid var(--glass-line, var(--c-line-2));
+  border-radius: var(--r-4);
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.96;
+  translate: 0 4px;
+  transform-origin: 0 0;
+  transition:
+    opacity var(--dur-2) var(--ease-out),
+    scale var(--dur-spring-soft) var(--ease-spring-soft),
+    translate var(--dur-spring-soft) var(--ease-spring-soft);
+  will-change: transform, opacity;
+}
+
+.maptip[data-open] {
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+}
+
+.maptip-place {
+  color: var(--c-ink-2);
+  font-size: var(--fs-00);
+  font-weight: var(--fw-semibold);
+  line-height: 1.3;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.maptip-cell,
+.maptip-dept {
+  display: grid;
+  gap: 2px;
+}
+
+.maptip-dept {
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--glass-line, var(--c-line));
+}
+
+.maptip-label {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  font-weight: var(--fw-semibold);
+}
+
+.maptip-value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px var(--s-2);
+}
+
+/* the key: a short bar in the class colour; no data keeps the hatch of the map, which needs a little more width */
+.maptip-value .swatch,
+.maptip-mean .swatch,
+.pinned-value .swatch {
+  align-self: center;
+  width: 5px;
+  height: 18px;
+  border-radius: var(--r-pill);
+}
+
+.maptip-value .swatch-nodata,
+.pinned-value .swatch-nodata {
+  width: 8px;
+}
+
+.maptip-mean .swatch {
+  height: 12px;
+}
+
+.maptip-num {
+  font-size: var(--fs-6);
+  font-weight: var(--fw-medium);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
+}
+
+.maptip-class,
+.maptip-line {
+  color: var(--c-ink-2);
+  font-size: var(--fs-1);
+  line-height: 1.35;
+}
+
+.maptip-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2);
+  color: var(--c-ink-2);
+  font-size: var(--fs-0);
+}
+
+.maptip-mean {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-ink);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-semibold);
+}
+
+.maptip-meta,
+.maptip-foot {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.4;
+  letter-spacing: var(--tracking-label);
+}
+
+.maptip-chip {
+  justify-self: start;
+}
+
+/* ---------------------------------------------------------------- pinned cell */
+
+.pinned {
+  position: absolute;
+  left: var(--inset-l);
+  bottom: var(--inset-b);
+  z-index: var(--z-overlay);
+  display: grid;
+  gap: 8px;
+  width: 260px;
+  padding: 8px 8px 12px 14px;
+  border: 1px solid var(--glass-line, var(--c-line));
+  border-radius: var(--r-4);
+  animation:
+    pinned-fade var(--dur-pop) var(--ease-out),
+    pinned-rise var(--dur-spring-soft) var(--ease-spring-soft);
+}
+
+.pinned-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pinned-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-accent-ink);
+  font-size: var(--fs-00);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.pinned-close.icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+
+@media (pointer: coarse), (max-width: 1023px) {
+  .pinned-close.icon-btn {
+    width: 44px;
+    height: 44px;
+    margin: -7px -7px -7px 0;
+  }
+}
+
+.pinned-value,
+.pinned-grid,
+.pinned-meta {
+  margin-right: 6px;
+}
+
+.pinned-value {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px var(--s-2);
+}
+
+.pinned-num {
+  font-size: var(--fs-6);
+  font-weight: var(--fw-medium);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
+}
+
+.pinned-class {
+  color: var(--c-ink-2);
+  font-size: var(--fs-1);
+}
+
+/* the coordinates keep one line; the other column takes what is left */
+.pinned-grid {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px var(--s-3);
+  padding-top: var(--s-2);
+  border-top: 1px solid var(--glass-line, var(--c-line));
+}
+
+.pinned-grid dt {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.35;
+}
+
+.pinned-grid dd {
+  font-size: var(--fs-1);
+}
+
+.pinned-meta {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.4;
+}
+
+@keyframes pinned-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pinned-rise {
+  from {
+    translate: 0 10px;
+    scale: 0.97;
+  }
+}
+
+/* ---------------------------------------------------------------- compact */
+
+@media (max-width: 1023px) {
+  .maptip {
+    width: 256px;
+    padding: 9px 10px;
+  }
+
+  .pinned {
+    left: var(--edge);
+  }
+}
+
+/* ---------------------------------------------------------------- popovers of the map tools
+   Shown in the top layer (popover API), so the legend, the readout and the panel never cover them, and placed by
+   script to the left of their orb (useToolPopover). Without the API they open in place, to the left of the orb. They
+   unfold from the orb's side: a soft spring in scale, the glass fading in with it. */
+
+.mappop {
+  position: absolute;
+  right: calc(100% + var(--s-2));
+  top: 0;
+  display: grid;
+  max-height: calc(100dvh - var(--s-4));
+  margin: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-4);
+  color: var(--c-ink);
+  transform-origin: 100% 0;
+  animation:
+    mappop-fade var(--dur-pop) var(--ease-out),
+    mappop-unfold var(--dur-spring-soft) var(--ease-spring-soft);
+}
+
+.mappop:popover-open {
+  position: fixed;
+  inset: auto;
+}
+
+@keyframes mappop-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes mappop-unfold {
+  from {
+    scale: 0.94;
+    translate: 8px 0;
+  }
+}
+
+/* the layers: how the data is drawn, then the map around it, then what the options never change */
+.layerpop {
+  width: 300px;
+  padding: 14px 16px 16px;
+}
+
+.layerpop-title {
+  padding-bottom: 12px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-00);
+  font-weight: var(--fw-semibold);
+  line-height: 1.3;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.layerpop-section {
+  display: grid;
+  gap: 12px;
+  padding: 12px 0 14px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.layerpop-range {
+  display: grid;
+  gap: 8px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-1);
+}
+
+/* the interpolation unfolds under the drawing it belongs to */
+.layerpop-enter {
+  animation: mapmode-open var(--dur-pop) var(--ease-glide);
+}
+
+.layerpop-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.layerpop-value {
+  color: var(--c-ink);
+  font-weight: var(--fw-medium);
+}
+
+/* a choice inside the popover fills its width in equal halves */
+.layerpop .seg {
+  display: flex;
+}
+
+.layerpop .seg-opt {
+  flex: 1;
+  align-items: center;
+  padding-inline: 8px;
+  text-align: center;
+}
+
+/* the opacity: a thin track in its recess, filled in teal up to a round thumb */
+.layerpop-slider {
+  width: 100%;
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+}
+
+.layerpop-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background:
+    linear-gradient(90deg, var(--c-accent-2), var(--c-accent)) 0 0 / var(--fill, 100%) 100% no-repeat,
+    var(--c-well);
+  box-shadow: var(--well-shadow);
+}
+
+.layerpop-slider::-moz-range-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--c-well);
+}
+
+.layerpop-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--c-accent-2), var(--c-accent));
+}
+
+.layerpop-slider::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-ink);
+  box-shadow:
+    0 0 0 3px var(--c-accent-glow),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+  appearance: none;
+  transition: scale var(--dur-spring) var(--ease-spring-bounce);
+}
+
+.layerpop-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-ink);
+  box-shadow:
+    0 0 0 3px var(--c-accent-glow),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.layerpop-slider:active::-webkit-slider-thumb {
+  scale: 1.18;
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-out);
+}
+
+.layerpop-slider:focus-visible {
+  outline: none;
+}
+
+.layerpop-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 2px var(--c-glass-solid),
+    0 0 0 4px var(--c-accent);
+}
+
+.layerpop-slider:focus-visible::-moz-range-thumb {
+  box-shadow:
+    0 0 0 2px var(--c-glass-solid),
+    0 0 0 4px var(--c-accent);
+}
+
+/* whole rows answer the pointer: the words, then the switch at the end of the row */
+.layerpop-checks {
+  display: grid;
+  gap: 2px;
+  margin: 0 -8px;
+}
+
+.layerpop-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: var(--r-2);
+  color: var(--c-ink-2);
+  font-size: var(--fs-1);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out);
+}
+
+.layerpop-check:hover,
+.layerpop-check:has(input:checked) {
+  color: var(--c-ink);
+}
+
+.layerpop-check:hover {
+  background: var(--c-accent-soft);
+}
+
+/* a switch: a recess with a knob; on, the knob glides to the end of a lit track */
+.layerpop-switch {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  margin: 0;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-pill);
+  background: var(--c-well);
+  box-shadow: var(--well-shadow);
+  cursor: pointer;
+  appearance: none;
+  transition:
+    background-color var(--dur-3) var(--ease-out),
+    border-color var(--dur-3) var(--ease-out),
+    box-shadow var(--dur-3) var(--ease-out);
+}
+
+.layerpop-switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--c-ink-2);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  transition:
+    translate var(--dur-spring-soft) var(--ease-spring-soft),
+    background-color var(--dur-2) var(--ease-out);
+}
+
+.layerpop-switch:checked {
+  border-color: transparent;
+  background: var(--c-accent);
+  box-shadow: 0 0 12px -2px var(--c-accent-glow);
+}
+
+.layerpop-switch:checked::before {
+  translate: 14px 0;
+  background: var(--c-on-accent);
+}
+
+.layerpop-switch:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+  border-radius: var(--r-pill);
+}
+
+.layerpop-notes {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--glass-line);
+}
+
+.layerpop-note {
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.5;
+}
+
+/* touch screens: rows, choices and the slider sized for a finger */
+@media (pointer: coarse), (max-width: 1023px) {
+  .layerpop-check {
+    min-height: 44px;
+  }
+
+  .layerpop .seg-opt {
+    min-height: 44px;
+  }
+
+  .layerpop-slider {
+    height: 44px;
+  }
+}
+
+/* the search: a pill field at the height of the orb it came from, the places dropping in underneath */
+.mapsearch {
+  /* the field is a little lower than the orb it came from; 44 px on touch screens */
+  --field-h: calc(var(--orb) - 10px);
+  gap: 6px;
+  width: 308px;
+  padding: 5px;
+  /* concentric with the pill field inside it */
+  border-radius: calc(var(--field-h) / 2 + 5px);
+}
+
+.mapsearch-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.mapsearch-glass {
+  position: absolute;
+  left: 13px;
+  color: var(--c-ink-3);
+  pointer-events: none;
+}
+
+.mapsearch-input {
+  width: 100%;
+  height: var(--field-h);
+  padding: 0 14px 0 36px;
+  border: 1px solid var(--c-line-2);
+  border-radius: var(--r-pill);
+  background: var(--c-well);
+  box-shadow: var(--well-shadow);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: var(--fs-2);
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-3) var(--ease-out);
+}
+
+.mapsearch-input::placeholder {
+  color: var(--c-ink-3);
+  opacity: 1;
+}
+
+.mapsearch-input:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -1px;
+  border-color: transparent;
+  border-radius: var(--r-pill);
+  box-shadow: var(--well-shadow), var(--focus-glow);
+}
+
+.mapsearch-list {
+  display: grid;
+  gap: 1px;
+  max-height: 252px;
+  padding: 0 1px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mapsearch-list:empty {
+  display: none;
+}
+
+/* one place: a new one glides in, a few milliseconds after the one above it */
+.mapsearch-item {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-2);
+  color: var(--c-ink-2);
+  font-size: var(--fs-2);
+  cursor: pointer;
+  animation: mapsearch-in var(--dur-pop) var(--ease-glide) var(--enter, 0ms) backwards;
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+
+@keyframes mapsearch-in {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+.mapsearch-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the option in focus: lit, with a thin teal edge at its start */
+.mapsearch-item.is-active {
+  background: var(--c-accent-soft);
+  color: var(--c-ink);
+  box-shadow: inset 2px 0 0 var(--c-accent);
+}
+
+.mapsearch-check {
+  color: var(--c-accent-ink);
+}
+
+.mapsearch-note {
+  padding: 2px 10px 4px;
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.45;
+}
+
+@media (pointer: coarse), (max-width: 1023px) {
+  .mapsearch {
+    --field-h: 44px;
+  }
+
+  .mapsearch-item {
+    min-height: 44px;
+  }
+}

@@ -53,6 +53,35 @@ def months_since_1960(year: int, month: int) -> int:
     return (year - 1960) * 12 + (month - 1)
 
 
+def from_months_since_1960(t: int) -> tuple[int, int]:
+    return 1960 + t // 12, t % 12 + 1
+
+
+def add_months(year: int, month: int, k: int) -> tuple[int, int]:
+    return from_months_since_1960(months_since_1960(year, month) + k)
+
+
+def lead_months(issue: tuple[int, int], target: tuple[int, int]) -> int:
+    """Months from the issue month to the first month of the target season (December issue, January target: 1)."""
+    return months_since_1960(*target) - months_since_1960(*issue)
+
+
+MONTHS_ES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+             "noviembre", "diciembre")
+
+
+def ym(year: int, month: int) -> str:
+    return f"{year}-{month:02d}"
+
+
+def season_label(year: int, month: int) -> str:
+    """Spanish label of the 3-month season that starts in year-month (e.g. "enero–marzo de 2027")."""
+    y2, m2 = add_months(year, month, 2)
+    if y2 == year:
+        return f"{MONTHS_ES[month - 1]}–{MONTHS_ES[m2 - 1]} de {year}"
+    return f"{MONTHS_ES[month - 1]} de {year}–{MONTHS_ES[m2 - 1]} de {y2}"
+
+
 def variants(issue_year: int, issue_month: int) -> list[Variant]:
     ym = f"{issue_year}{issue_month:02d}"
     f_iri = months_since_1960(issue_year, issue_month) + 0.5
@@ -129,6 +158,29 @@ def _window(lat: np.ndarray, lon: np.ndarray):
     I = I[np.argsort(-lat[I])]          # latitude descending
     J = J[np.argsort(lon180[J])]        # longitude ascending
     return I, J, lat[I], lon180[J]
+
+
+def stored_targets(source: str, path: Path, issue: tuple[int, int]) -> list[tuple[int, int]]:
+    """Seasons (first month) present in a stored file whose first month is after the issue month (lead >= 1).
+    The file must belong to the expected issue: IRI's F and NMME's initial_time are checked."""
+    nc = open_nc3(path.read_bytes())
+    if source == "iri":
+        f = nc.read("F")
+        if f.size != 1 or not np.isclose(float(f[0]), months_since_1960(*issue) + 0.5):
+            raise ValueError(f"{path.name}: issue F={f.tolist()} is not {ym(*issue)}")
+        leads = nc.read("L")
+        if not np.allclose(leads, np.round(leads)):
+            raise ValueError(f"{path.name}: non-integer leads {leads.tolist()}")
+        found = [add_months(*issue, int(round(float(x)))) for x in leads]
+    else:
+        init = nc.read("initial_time")
+        if init.size != 1 or not np.isclose(float(init[0]), months_since_1960(*issue)):
+            raise ValueError(f"{path.name}: initial_time {init.tolist()} is not {ym(*issue)}")
+        target = nc.read("target")
+        if not np.allclose(target, np.round(target)):
+            raise ValueError(f"{path.name}: non-integer targets {target.tolist()}")
+        found = [from_months_since_1960(int(round(float(x)))) for x in target]
+    return sorted(t for t in set(found) if lead_months(issue, t) >= 1)
 
 
 def read_nmme(path: Path, target_year: int, target_month: int) -> Field:
@@ -238,8 +290,6 @@ SOURCE_META = {
         "resolution": "Malla de 1° (unos 110 km)",
         "licence": "No verificada. Las descargas no requieren sesión según el aviso del Data Library; las condiciones "
                    "de redistribución están pendientes de revisión.",
-        "lead_note": "Emisión de diciembre de 2026, plazo 1 = enero–marzo de 2027 (verificado por correspondencia con "
-                     "los trimestres de NMME).",
         "limitations": [
             "Una celda de 110 km mezcla zonas muy distintas: describe la región, no un municipio ni un departamento pequeño.",
             "El mar está enmascarado (sin pronóstico).",
@@ -258,8 +308,6 @@ SOURCE_META = {
         "resolution": "Malla de 1° (unos 110 km)",
         "licence": "Dominio público según el aviso general del Servicio Meteorológico Nacional de EE. UU.; la página de "
                    "NMME no indica una licencia propia.",
-        "lead_note": "Emisión de diciembre de 2026 (publicada el 7 dic), trimestre que empieza en enero de 2027 "
-                     "(rotulado por su primer mes, verificado con los datos).",
         "limitations": [
             "Probabilidades crudas del ensamble: al no estar calibradas pueden expresar más seguridad de la que "
             "justifica la habilidad real de los modelos.",
@@ -282,11 +330,40 @@ PENDING_SOURCES = [
 ]
 
 
-def build(regions: list[Region], issue: tuple[int, int] = (2026, 12), target: tuple[int, int] = (2027, 1),
-          log=print) -> dict | None:
-    """Return the outlook section of the package (JSON-ready) or None if no originals are stored."""
+# Evidence shown with seasons whose first month is April or May: a verified quote in
+# docs/research/2026-12-17-alertas-y-base-evidencia.md (T1). It is about El Niño forecasts, and is shown as such.
+PREDICTABILITY_NOTE = {
+    "first_months": [4, 5],
+    "text": "El disparador de El Niño del protocolo de acción temprana por sequía de la Cruz Roja Hondureña e IFRC "
+            "excluye los trimestres abril–junio y mayo–julio por la llamada barrera de predictibilidad.",
+    "source": "Cruz Roja Hondureña e IFRC, Early Action Protocol Honduras – Drought (resumen, 2023)",
+    "url": "https://go-api.ifrc.org/api/DownloadFile/83851/EAP2023HN02_EAPSummary",
+}
+
+LEAD_NOTE = ("El plazo es el número de meses entre el mes de emisión y el primer mes del trimestre. Estos archivos no "
+             "incluyen el acierto de cada fuente según el plazo, así que GCI no puede mostrar cuánto cambia la "
+             "confiabilidad entre un trimestre y otro.")
+
+
+def _lead_note(source: str, issue: tuple[int, int], targets: list[tuple[int, int]]) -> str:
+    first, last = targets[0], targets[-1]
+    head = f"Emisión de {MONTHS_ES[issue[1] - 1]} de {issue[0]}. "
+    span = (f"de {season_label(*first)} a {season_label(*last)}" if first != last else season_label(*first))
+    if source == "iri":
+        return (head + f"Plazos {lead_months(issue, first)} a {lead_months(issue, last)}: {span}. La correspondencia "
+                "entre plazo y trimestre se verificó comparando cada plazo con los trimestres de NMME.")
+    return (head + "Cada trimestre se rotula por su primer mes (verificado con los datos). GCI muestra los que "
+            f"empiezan después del mes de emisión: {span}.")
+
+
+def build(regions: list[Region], issue: tuple[int, int] = (2026, 12), log=print) -> dict | None:
+    """Return the outlook section of the package (JSON-ready) or None if no originals are stored.
+
+    Every season in the stored files whose first month is after the issue month is built, one file per source,
+    variable and season. Sources are never combined; a season lists only the sources that forecast it."""
     out_sources = []
     files: dict[str, object] = {}
+    targets_of: dict[str, set[tuple[int, int]]] = {}
     for v in variants(*issue):
         p = OUTLOOK_DIR / v.source / v.filename
         meta_p = p.with_suffix(p.suffix + ".json")
@@ -295,33 +372,55 @@ def build(regions: list[Region], issue: tuple[int, int] = (2026, 12), target: tu
         meta = json.loads(meta_p.read_text(encoding="utf-8"))
         if hashlib.sha256(p.read_bytes()).hexdigest() != meta["sha256"]:
             raise RuntimeError(f"{p.name}: stored file does not match its recorded SHA-256")
-        lead = (target[0] - issue[0]) * 12 + (target[1] - issue[1])
-        field = read_iri(p, lead) if v.source == "iri" else read_nmme(p, *target)
-        cells, regs = summarize(field, regions)
-        key = f"{v.source}_{v.variable}"
-        files[f"outlook/{key}.json"] = {"source": v.source, "variable": v.variable, "cells": cells, "regions": regs}
-        files.setdefault(f"outlook/cells_{v.source}.geojson", cells_geojson(cells))
         issued = email.utils.parsedate_to_datetime(meta["last_modified"]).date().isoformat() if meta.get("last_modified") else None
-        out_sources.append({"source": v.source, "variable": v.variable, "file": f"outlook/{key}.json",
-                            "url": v.url, "original_sha256": meta["sha256"], "published": issued,
-                            "retrieved_utc": meta["retrieved_utc"]})
-        log(f"outlook {key}: {len(cells)} cells; Honduras {regs['HN']['below']}/{regs['HN']['normal']}/{regs['HN']['above']}")
+        geo = f"outlook/cells_{v.source}.geojson"
+        for target in stored_targets(v.source, p, issue):
+            lead = lead_months(issue, target)
+            field = read_iri(p, lead) if v.source == "iri" else read_nmme(p, *target)
+            cells, regs = summarize(field, regions)
+            shape = cells_geojson(cells)
+            if geo in files and files[geo] != shape:
+                raise ValueError(f"{p.name}: the {ym(*target)} grid differs from the other seasons of {v.source}")
+            files.setdefault(geo, shape)
+            rel = f"outlook/{v.source}_{v.variable}_{ym(*target)}.json"
+            files[rel] = {"source": v.source, "variable": v.variable, "target": ym(*target), "lead_months": lead,
+                          "cells": cells, "regions": regs}
+            targets_of.setdefault(v.source, set()).add(target)
+            out_sources.append({"source": v.source, "variable": v.variable, "target": ym(*target),
+                                "lead_months": lead, "file": rel, "url": v.url, "original_sha256": meta["sha256"],
+                                "published": issued, "retrieved_utc": meta["retrieved_utc"]})
+            log(f"outlook {v.source}_{v.variable} {ym(*target)} (plazo {lead}): {len(cells)} cells; Honduras "
+                f"{regs['HN']['below']}/{regs['HN']['normal']}/{regs['HN']['above']}")
     if not out_sources:
         return None
+    seasons = []
+    for target in sorted(set().union(*targets_of.values())):
+        end = add_months(*target, 2)
+        season = {"target": ym(*target), "lead_months": lead_months(issue, target),
+                  "valid": {"from": ym(*target), "to": ym(*end), "label": season_label(*target)},
+                  "sources": [s for s in ("iri", "nmme") if target in targets_of.get(s, set())]}
+        if target[1] in PREDICTABILITY_NOTE["first_months"]:
+            season["predictability_note"] = True
+        seasons.append(season)
+    source_meta = {k: {**m, "lead_note": _lead_note(k, issue, sorted(targets_of[k]))} if k in targets_of else dict(m)
+                   for k, m in SOURCE_META.items()}
     return {
         "section": {
             "status": "available",
             "data_class": "seasonal_forecast_probabilistic",
-            "issue": f"{issue[0]}-{issue[1]:02d}",
-            "valid": {"from": f"{target[0]}-{target[1]:02d}", "to": f"{target[0]}-{target[1] + 2:02d}",
-                      "label": "enero–marzo de 2027" if target == (2027, 1) else f"{target[0]}-{target[1]:02d} (3 meses)"},
+            "issue": ym(*issue),
+            "seasons": seasons,
+            "default_target": seasons[0]["target"],
+            "lead_note": LEAD_NOTE,
+            "predictability_note": {k: v for k, v in PREDICTABILITY_NOTE.items() if k != "first_months"},
             "categories": {"below": "Por debajo de lo normal", "normal": "Cerca de lo normal", "above": "Por encima de lo normal"},
             "dominant_bins": list(DOMINANT_BINS),
             "region_method": "Promedio de las probabilidades de las celdas ponderado por el área de la región que cubre cada una.",
             "sources": out_sources,
-            "source_meta": SOURCE_META,
+            "source_meta": source_meta,
             "pending_sources": PENDING_SOURCES,
-            "note": "Cada fuente se muestra por separado; GCI no combina pronósticos.",
+            "note": "Cada fuente se muestra por separado; GCI no combina pronósticos. Cada trimestre es un pronóstico "
+                    "de tres meses, no del año completo.",
         },
         "files": files,
     }

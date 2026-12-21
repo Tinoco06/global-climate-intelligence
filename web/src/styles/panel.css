@@ -1,56 +1,170 @@
-/* Content of the analysis panel (and of the bottom sheet on compact screens). */
+/*
+ * Content of the analysis panel (and of the bottom sheet on compact screens). Everything here sits on the panel's
+ * glass: structure comes from hairlines, spacing and type, never from card fills of its own. No box sits inside
+ * another; a reading is a figure on the glass, not a card.
+ *
+ * Hierarchy of a reading: who it is about (a small-capital label, then the name), the headline figure with its class,
+ * a short context, then the details. Type roles, on the 1.2 scale: region name fs-7 · view title fs-6 · key figure
+ * fs-6 · section title fs-3 · lead fs-2 · prose and labels fs-1 · fine print fs-0 · small capitals and chart ticks
+ * fs-00. A section gets more space above its heading than below it.
+ *
+ * Motion (always on, ADR-0021): a view's parts rise in one after another when it opens; a newly selected region's
+ * header enters again; key figures count to their new value (CountUp). Only opacity and `translate` move.
+ */
+
+@import './panel-tools.css';
 
 .view {
   display: grid;
-  gap: var(--s-5);
-  animation: view-in var(--dur-4) var(--ease-out);
+  gap: var(--s-4);
+}
+
+.view > * {
+  animation: view-in var(--dur-5) var(--ease-glide) backwards;
+}
+
+.view > :nth-child(2) {
+  animation-delay: 50ms;
+}
+
+.view > :nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.view > :nth-child(4) {
+  animation-delay: 150ms;
+}
+
+.view > :nth-child(5) {
+  animation-delay: 200ms;
+}
+
+.view > :nth-child(n + 6) {
+  animation-delay: 250ms;
 }
 
 @keyframes view-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    translate: 0 10px;
   }
 }
 
+:root[data-motion='reduce'] .view > * {
+  animation: none;
+}
+
+/* ---------------------------------------------------------------- view header */
+
 .view-head {
   display: grid;
-  gap: 4px;
+  gap: var(--s-1);
 }
 
 .view-title {
   font-size: var(--fs-6);
   font-weight: var(--fw-semibold);
-  line-height: 1.15;
-  letter-spacing: -0.015em;
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-title);
 }
 
 .view-sub {
+  max-width: 60ch;
   color: var(--c-ink-2);
   font-size: var(--fs-2);
+  line-height: 1.45;
 }
 
+/* technical line: its parts run on one line and wrap as whole parts, split by a small dot */
 .view-tech {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s-2);
   color: var(--c-ink-3);
   font-size: var(--fs-0);
+}
+
+.view-tech > span + span::before {
+  content: '';
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin-right: var(--s-2);
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: middle;
+  opacity: 0.7;
 }
 
 .view-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding-top: 4px;
+  padding-top: var(--s-1);
 }
 
-.notmeasured {
-  padding-left: var(--s-3);
-  border-left: 2px solid var(--c-line-3);
+/*
+ * Who the reading is about: a small-capital label lit by a teal point (the level; for a department, its country),
+ * then the name, larger than any other title. A department carries its area in the technical line.
+ */
+.eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s-2);
   color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-caps);
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.eyebrow-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  box-shadow: 0 0 8px var(--c-accent-glow);
+}
+
+.eyebrow-sep::before {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 1px;
+  margin-right: var(--s-2);
+  background: currentColor;
+  vertical-align: middle;
+  opacity: 0.6;
+}
+
+.region-head {
+  gap: 6px;
+}
+
+.region-head .view-title {
+  font-size: var(--fs-7);
+  line-height: var(--lh-display);
+  letter-spacing: var(--tracking-display);
+}
+
+/* ---------------------------------------------------------------- prose */
+
+/* the fixed statement of what the indicator does not measure: quiet, always in view, a wash rather than a box */
+.notmeasured {
+  padding: var(--s-3) var(--s-3);
+  border-radius: var(--r-2);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--c-ink) 6%, transparent), color-mix(in srgb, var(--c-ink) 2%, transparent) 70%);
+  color: var(--c-ink-2);
   font-size: var(--fs-0);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .fineprint {
+  max-width: 66ch;
   color: var(--c-ink-3);
   font-size: var(--fs-0);
   line-height: 1.5;
@@ -68,12 +182,29 @@
   justify-items: start;
 }
 
-/* sections */
+/* ---------------------------------------------------------------- sections */
+
+/* a section opens under a hairline that thins out to the right, so the panel reads as one surface, not a stack of cards */
 .psec {
   display: grid;
   gap: var(--s-3);
+  margin-top: var(--s-3);
   padding-top: var(--s-5);
-  border-top: 1px solid var(--c-line);
+  background: linear-gradient(90deg, var(--glass-line), var(--glass-line) 60%, transparent) top / 100% 1px no-repeat;
+}
+
+/* controls and status marks keep their own width inside the section's grid */
+.psec > .btn,
+.psec > .chip,
+.psec > .tag {
+  justify-self: start;
+}
+
+/* a quiet button's label lines up with the text above it, not with its own padding */
+.psec > .btn-quiet,
+.dept-col > .btn-quiet,
+.results > .btn-quiet {
+  margin-inline-start: calc(var(--s-2) * -1);
 }
 
 .psec-head {
@@ -83,6 +214,13 @@
   gap: var(--s-2);
 }
 
+/* two info tips side by side in the head of a section */
+.psec-tips {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+
 .psec-title {
   display: inline-flex;
   align-items: center;
@@ -90,58 +228,171 @@
   gap: 4px;
   font-size: var(--fs-3);
   font-weight: var(--fw-semibold);
+  line-height: 1.3;
+  letter-spacing: var(--tracking-title);
 }
 
-/* the region's key reading */
+/* ---------------------------------------------------------------- the headline reading */
+
 .hero {
   display: grid;
-  gap: 6px;
+  gap: var(--s-2);
 }
 
 .hero-label {
   color: var(--c-ink-2);
   font-size: var(--fs-1);
+  font-weight: var(--fw-medium);
 }
 
 .hero-row {
-  display: flex;
+  padding: var(--s-1) 0 var(--s-1);
+}
+
+/*
+ * A drought indicator value with its class (ClassReading): a key in the class colour beside the figure, the class
+ * name under the figure. The key's glow is the class colour at low strength: it marks the real class, nothing else.
+ */
+.creading {
+  display: inline-grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'key value'
+    'key class';
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 12px;
+  column-gap: var(--s-3);
+  row-gap: 2px;
 }
 
-.hero-chip {
-  width: 14px;
-  height: 36px;
-  flex: none;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+.creading-key {
+  grid-area: key;
+  align-self: stretch;
+  width: 4px;
+  border-radius: var(--r-pill);
+  background: var(--cls);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.12),
+    0 0 14px color-mix(in srgb, var(--cls) 45%, transparent);
 }
 
-.hero-value {
-  font-size: var(--fs-8);
+.creading-value {
+  grid-area: value;
   font-weight: var(--fw-semibold);
+  font-variant-numeric: lining-nums proportional-nums;
   line-height: 1;
-  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
-.hero-class {
-  color: var(--c-ink-2);
+.creading-class {
+  grid-area: class;
+  color: var(--c-ink);
+  font-size: var(--fs-1);
+  font-weight: var(--fw-medium);
+  line-height: 1.35;
+}
+
+/* the one headline figure of a view: proportional numerals read tighter than tabular ones at this size */
+.creading-hero {
+  column-gap: var(--s-4);
+  row-gap: var(--s-1);
+}
+
+.creading-hero .creading-key {
+  width: 5px;
+}
+
+.creading-hero .creading-value {
+  font-size: calc(var(--fs-8) * 1.22);
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--tracking-display);
+}
+
+.creading-hero .creading-class {
   font-size: var(--fs-2);
-  line-height: 1.3;
 }
 
-/* value + class swatch */
-.valclass {
+.creading-column .creading-value {
+  font-size: var(--fs-6);
+  letter-spacing: var(--tracking-title);
+}
+
+/* no value: the words, quieter and smaller than a figure would be */
+.creading.is-empty .creading-value {
+  color: var(--c-ink-3);
+  font-size: var(--fs-3);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0;
+}
+
+/*
+ * Key figures with small units (the two shares of the territory in deficit): two figures side by side between
+ * hairlines, the label above, the figure under it, both figures on one line whatever the length of their labels.
+ */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-block: 1px solid var(--c-line);
+}
+
+.metric {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--s-2);
+  min-width: 0;
+  padding: var(--s-3) var(--s-4) var(--s-3) 0;
+}
+
+.metric + .metric {
+  padding-inline: var(--s-4) 0;
+  border-left: 1px solid var(--c-line);
+}
+
+.metric-label {
+  color: var(--c-ink-2);
+  font-size: var(--fs-0);
+  line-height: 1.4;
+}
+
+.metric-value {
+  font-size: var(--fs-6);
+  font-weight: var(--fw-medium);
+  line-height: 1.05;
+  letter-spacing: var(--tracking-title);
+}
+
+/* a share: the figure, then its unit set small; "no data" in words when there is no value */
+.share {
   display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: baseline;
+  gap: 0.14em;
+  white-space: nowrap;
 }
 
-.valclass-v {
-  font-size: var(--fs-5);
-  font-weight: var(--fw-semibold);
+.share-unit {
+  color: var(--c-ink-2);
+  font-size: 0.62em;
+  font-weight: var(--fw-medium);
+  letter-spacing: 0;
+}
+
+.kv .share-unit {
+  font-size: 0.86em;
+}
+
+/* no value: the words alone, quieter than a figure */
+.share-value:only-child {
+  color: var(--c-ink-3);
+  font-size: var(--fs-2);
+  font-weight: var(--fw-medium);
+}
+
+/* a figure on the move glows faintly in the accent, so the eye catches the change; at rest it is plain ink */
+.countup {
+  transition: text-shadow var(--dur-4) var(--ease-out);
+}
+
+:root[data-theme='dark'] .countup.is-counting {
+  text-shadow: 0 0 14px var(--c-accent-glow);
 }
 
 .pname {
@@ -161,67 +412,127 @@
   font-weight: var(--fw-semibold);
 }
 
-/* two columns side by side: departments of the corridor, or the two sources */
+/* ---------------------------------------------------------------- two readings side by side */
+
+/*
+ * Two departments of the corridor, or the two sources: columns on the panel's glass, split by one hairline.
+ * Each keeps its own heading and figures; nothing joins them. Below 320px of panel they stack.
+ */
+.view,
+.toolcard {
+  container-type: inline-size;
+}
+
 .dept-cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: var(--s-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .dept-col {
   display: grid;
   align-content: start;
   gap: var(--s-2);
-  padding: var(--s-3);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--c-raised) 55%, transparent);
+  min-width: 0;
+  padding: 0 var(--s-4);
+}
+
+.dept-col:first-child {
+  padding-left: 0;
+}
+
+.dept-col:last-child {
+  padding-right: 0;
+}
+
+.dept-col + .dept-col {
+  border-left: 1px solid var(--glass-line);
+}
+
+/* Compare: both source columns share five rows (name, label, reading, figures, coarse note), so a product
+   name that wraps to two lines does not push one source's reading below the other's. */
+.dept-cols-rows > .dept-col {
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+}
+
+@container (max-width: 320px) {
+  .dept-cols {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-4);
+  }
+
+  .dept-col {
+    padding: 0;
+  }
+
+  .dept-col + .dept-col {
+    padding-top: var(--s-4);
+    border-left: 0;
+    border-top: 1px solid var(--glass-line);
+  }
 }
 
 .dept-col-head {
   display: grid;
   justify-items: start;
-  gap: 4px;
-  font-size: var(--fs-3);
+  gap: var(--s-1);
+  font-size: var(--fs-4);
+  font-weight: var(--fw-semibold);
+  line-height: 1.25;
+  letter-spacing: var(--tracking-title);
 }
 
-.dept-col-value .valclass-v {
-  font-size: var(--fs-6);
-  letter-spacing: -0.01em;
+/* the reading: key and figure on one line, the class name under the figure, the same in both columns */
+.dept-col-value {
+  padding: var(--s-2) 0 var(--s-2);
 }
 
 .dept-col .kv > div {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2px;
-  padding: 6px 0;
+  padding: var(--s-2) 0;
+}
+
+.dept-col .kv > div:first-child {
+  border-top: 1px solid var(--c-line);
+}
+
+.dept-col .kv dt {
+  font-size: var(--fs-0);
 }
 
 .dept-col .kv dd {
-  font-size: var(--fs-2);
+  font-size: var(--fs-3);
   font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .dept-col-other {
   display: grid;
   gap: 2px;
   padding-top: var(--s-2);
-  border-top: 1px dashed var(--c-line-2);
+  border-top: 1px solid var(--c-line);
   color: var(--c-ink-2);
   font-size: var(--fs-0);
+  line-height: 1.45;
 }
 
-/* risk factors */
+.dept-col > .btn {
+  justify-self: start;
+}
+
+/* ---------------------------------------------------------------- risk factors */
+
 .factors {
   display: grid;
-  gap: 2px;
 }
 
 .factor {
   display: grid;
-  grid-template-columns: 22px 1fr auto;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--s-2);
-  padding: 7px 0;
+  padding: var(--s-2) 0;
   border-bottom: 1px solid var(--c-line);
 }
 
@@ -241,32 +552,38 @@
 
 .factor.is-ok .factor-mark {
   border-color: var(--c-accent-line);
-  color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent-ink);
+  box-shadow: 0 0 10px var(--c-accent-soft);
 }
 
 .factor-body {
   display: grid;
-  gap: 1px;
+  gap: 2px;
 }
 
 .factor-name {
   font-size: var(--fs-1);
   font-weight: var(--fw-semibold);
+  line-height: 1.35;
 }
 
 .factor-note {
   color: var(--c-ink-3);
   font-size: var(--fs-0);
+  line-height: 1.45;
 }
 
 .factor-state {
+  padding-top: 2px;
   color: var(--c-ink-3);
   font-size: var(--fs-00);
   font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-label);
 }
 
 .factor.is-ok .factor-state {
-  color: var(--c-accent);
+  color: var(--c-accent-ink);
 }
 
 .reading {
@@ -287,16 +604,14 @@
 .reading dd {
   color: var(--c-ink-2);
   font-size: var(--fs-1);
+  line-height: 1.45;
 }
 
 .reading-src {
   color: var(--c-ink-3);
 }
 
-/* outlook */
-.view-forecast .psec-title {
-  color: var(--c-ink);
-}
+/* ---------------------------------------------------------------- outlook */
 
 .controls-row {
   display: flex;
@@ -304,15 +619,17 @@
   gap: var(--s-3) var(--s-5);
 }
 
+/* each forecast source's headline: the source in the forecast ink, its most likely scenario under it */
 .ol-heads {
   display: grid;
-  gap: var(--s-2);
+  gap: var(--s-3);
 }
 
 .ol-heads > li {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   font-size: var(--fs-2);
+  line-height: 1.4;
 }
 
 .ol-src {
@@ -321,6 +638,7 @@
   color: var(--c-forecast);
   font-size: var(--fs-0);
   font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-label);
 }
 
 .ol-meta {
@@ -351,200 +669,31 @@
   font-weight: var(--fw-semibold);
 }
 
-/* intelligence workspace */
-.composer {
-  display: grid;
-  gap: var(--s-2);
-  padding: var(--s-3);
-  border: 1px solid var(--c-line-2);
-  border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--c-raised) 55%, transparent);
+/* ---------------------------------------------------------------- ENSO analog years (Perspectivas, below the outlooks) */
+
+/* history under the forecasts: set apart by its own space and the observed (not forecast) chip */
+.enso-block {
+  margin-top: var(--s-6);
 }
 
-.composer-box {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: var(--s-2);
-}
-
-.composer-box textarea:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.composer-off {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px var(--s-2);
-  color: var(--c-ink-2);
-  font-size: var(--fs-0);
-  line-height: 1.45;
-}
-
-.composer-context {
-  display: grid;
-  gap: 4px;
-}
-
-.context-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.suggestions {
-  display: grid;
-  gap: 6px;
-}
-
-.suggestion {
-  width: 100%;
-  padding: 9px 12px;
-  border: 1px solid var(--c-line-2);
-  border-radius: var(--r-2);
-  background: transparent;
-  color: var(--c-ink);
+.enso-lead {
+  max-width: 66ch;
   font-size: var(--fs-2);
-  text-align: left;
-  transition:
-    border-color var(--dur-2) var(--ease-out),
-    background var(--dur-2) var(--ease-out);
-}
-
-.suggestion:hover {
-  border-color: var(--c-accent-line);
-  background: var(--c-accent-soft);
-}
-
-.results {
-  display: grid;
-  gap: var(--s-4);
-  justify-items: stretch;
-}
-
-.results > .btn {
-  justify-self: start;
-}
-
-.result-batch {
-  display: grid;
-  gap: var(--s-3);
-  animation: rise-in var(--dur-3) var(--ease-out);
-}
-
-.result-q {
-  font-size: var(--fs-2);
-  font-weight: var(--fw-semibold);
-}
-
-.toolcard {
-  display: grid;
-  gap: var(--s-3);
-  padding: var(--s-3);
-  border: 1px solid var(--c-line);
-  border-radius: var(--r-3);
-  background: color-mix(in srgb, var(--c-raised) 55%, transparent);
-}
-
-.toolcard-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 2px var(--s-2);
-}
-
-.toolcard-head > .fineprint {
-  grid-column: 1 / -1;
-}
-
-.toolcard-title {
-  font-size: var(--fs-2);
-  font-weight: var(--fw-semibold);
-}
-
-.toolcard-tech {
-  grid-column: 2;
-  grid-row: 1;
-  color: var(--c-ink-3);
-  font-size: var(--fs-00);
-}
-
-.evidence {
-  display: grid;
-  gap: var(--s-2);
-}
-
-.evidence-list {
-  display: grid;
-  gap: var(--s-2);
-}
-
-.evid {
-  display: grid;
-  gap: 2px;
-  padding: var(--s-2);
-  border-radius: var(--r-2);
-  background: color-mix(in srgb, var(--c-void) 40%, transparent);
-  font-size: var(--fs-0);
-}
-
-.evid > div {
-  display: grid;
-  grid-template-columns: 96px 1fr;
-  gap: var(--s-2);
-}
-
-.evid dt {
-  color: var(--c-ink-3);
-}
-
-.toolform {
-  display: grid;
-  gap: var(--s-3);
-  padding-top: var(--s-2);
-}
-
-.toolform > .btn {
-  justify-self: start;
-}
-
-.tools-adv {
-  display: grid;
-  gap: var(--s-2);
-}
-
-/* sources */
-.srccard {
-  display: grid;
-  gap: var(--s-2);
-  padding: var(--s-3) 0;
-  border-bottom: 1px solid var(--c-line);
-}
-
-.srccard:last-child {
-  border-bottom: 0;
-}
-
-.srccard-title {
-  font-size: var(--fs-3);
-}
-
-.srccard-lead {
-  color: var(--c-ink-2);
-  font-size: var(--fs-1);
-}
-
-.citation {
-  max-height: 220px;
-  overflow: auto;
-  margin: 0;
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-2);
-  background: color-mix(in srgb, var(--c-void) 45%, transparent);
-  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
-  font-size: var(--fs-00);
   line-height: 1.5;
-  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.enso-notes {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+
+.enso-notes .fineprint {
+  overflow-wrap: anywhere;
+}
+
+.enso-limits-title {
+  font-weight: var(--fw-semibold);
+  color: var(--c-ink-2);
 }

@@ -1,7 +1,7 @@
 import type { CellProps, LoadedPackage, ProductId } from '../types';
 import { cellClass, cellValue } from '../domain/cellValues';
 import { classLabel } from '../domain/classes';
-import { fmtNum } from '../domain/format';
+import { fmtNum, fmtPct } from '../domain/format';
 import { formatDateLong } from '../domain/dates';
 import { productText } from '../domain/products';
 import { Icon } from '../components/Icon';
@@ -34,20 +34,22 @@ export function PinnedCell({ pkg, product, date, cellId, onClose }: Props) {
         </button>
       </div>
       <p className="pinned-value">
-        <span className="swatch" style={{ background: cls?.color ?? pkg.catalog.legend.no_data_color }} />
+        {/* no data keeps the hatch of the map, never a colour that could pass for a class */}
+        <span className={cls ? 'swatch' : 'swatch swatch-nodata'} style={cls ? { background: cls.color } : undefined} />
         <span className="num pinned-num">{fmtNum(value, 3) ?? t.common.noData}</span>
         <span className="pinned-class">{cls ? classLabel(cls, classNames, locale) : t.common.noData}</span>
       </p>
       <dl className="pinned-grid">
         <div>
           <dt>{t.cell.lonLat}</dt>
+          {/* the same minus sign as every other number on the map */}
           <dd className="num">
-            {props.lon.toFixed(3)}°, {props.lat.toFixed(3)}°
+            {fmtNum(props.lon, 3)}°, {fmtNum(props.lat, 3)}°
           </dd>
         </div>
         <div>
           <dt>{t.cell.inside}</dt>
-          <dd className="num">{(props.inside_fraction * 100).toFixed(1)} %</dd>
+          <dd className="num">{fmtPct(props.inside_fraction, 1)}</dd>
         </div>
       </dl>
       <p className="pinned-meta">

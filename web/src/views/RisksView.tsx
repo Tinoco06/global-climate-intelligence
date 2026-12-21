@@ -1,7 +1,7 @@
 import type { LoadedPackage, OutlookSourceId, OutlookVar, ProductId } from '../types';
 import { OUTLOOK_SOURCES, PRODUCT_IDS } from '../types';
 import type { Selection } from '../state';
-import { fileKey, mostLikely } from '../domain/outlook';
+import { fileKey, mostLikely, seasonOf } from '../domain/outlook';
 import { formatDateLong, formatSeason, lastDate, productDates } from '../domain/dates';
 import { rankDepartments, recordAt } from '../domain/stats';
 import { departmentHeatmap } from '../domain/heatmap';
@@ -23,7 +23,7 @@ const FACTORS: readonly FactorId[] = ['pastRain', 'futureRain', 'futureTemp', 'p
  * Which information exists to judge productive risk, and the selected region's facts side by side. Nothing is
  * combined into a score and no recommendation is produced (no curated evidence base yet).
  */
-function RiskFactors({ pkg, sel }: { pkg: LoadedPackage; sel: Selection }) {
+function RiskFactors({ pkg, sel, outlookTarget }: { pkg: LoadedPackage; sel: Selection; outlookTarget?: string }) {
   const { t, glossary, classNames, locale } = useI18n();
   const hasOutlook = pkg.outlook !== null;
   const available: Record<FactorId, boolean> = {
@@ -38,7 +38,8 @@ function RiskFactors({ pkg, sel }: { pkg: LoadedPackage; sel: Selection }) {
     advice: false,
   };
   const name = nameOf(pkg, sel.region);
-  const valid = pkg.catalog.outlook.valid;
+  const target = outlookTarget ?? pkg.outlook?.default_target ?? '';
+  const valid = seasonOf(pkg.outlook, target)?.valid;
   const season = valid ? formatSeason(valid.from, valid.to, locale) : '';
 
   const past = (p: ProductId) => {
@@ -49,7 +50,7 @@ function RiskFactors({ pkg, sel }: { pkg: LoadedPackage; sel: Selection }) {
     return t.risks.pastValue(className(cls, classNames), fmtNum(rec.mean) ?? '', productPlain(p, locale), formatDateLong(d, locale));
   };
   const future = (s: OutlookSourceId, v: OutlookVar) => {
-    const ml = mostLikely(pkg.outlook?.files[fileKey(s, v)]?.regions[sel.region]);
+    const ml = mostLikely(pkg.outlook?.files[fileKey(s, v, target)]?.regions[sel.region]);
     if (ml.prob === null) return t.outlook.noForecast;
     if (ml.scenario === null) return t.outlook.noTilt;
     return `${t.outlook.short[v][ml.scenario]} (${Math.round(ml.prob)} %)`;
@@ -111,7 +112,7 @@ function RiskFactors({ pkg, sel }: { pkg: LoadedPackage; sel: Selection }) {
 }
 
 /** Drought signals by department from the data that exists: ranking, the year department by department, and what is missing. */
-export function RisksView({ pkg, sel, onDate, onRegion, onProduct }: ViewProps) {
+export function RisksView({ pkg, sel, onDate, onRegion, onProduct, outlookTarget }: ViewProps) {
   const { t, locale } = useI18n();
   const { catalog } = pkg;
   const stats = pkg.stats[sel.product];
@@ -160,7 +161,7 @@ export function RisksView({ pkg, sel, onDate, onRegion, onProduct }: ViewProps) 
         />
       </Section>
 
-      <RiskFactors pkg={pkg} sel={sel} />
+      <RiskFactors pkg={pkg} sel={sel} outlookTarget={outlookTarget} />
 
       <Section title={t.risks.impactsTitle} id="rk-impacts" aside={<Tag>{t.risks.statusPending}</Tag>}>
         <Note>{t.risks.impactsBody}</Note>

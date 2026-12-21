@@ -1,0 +1,106 @@
+/*
+ * The opening, once per visit: Workspace sets .is-intro on the app for INTRO_MS and never again. The map lands first
+ * (MapEngine: camera, department lines, then the data); the instruments around it follow. Only opacity and the
+ * individual `translate` property move, so the opening never fights an element's own transform. It plays only with
+ * data-motion="full" (usePrefs), which is always set (ADR-0021).
+ *
+ * Each animation sits on the glass surface itself, never on a wrapper. Opacity below 1 on an ancestor makes it the
+ * backdrop root of the glass inside: the blur would find nothing to blur and the surface would snap from flat tint to
+ * glass when the opening ends. On the surface itself opacity simply fades the finished glass in.
+ * A surface with an entrance of its own (the phone sheet) keeps it: replacing it here would replay it when the
+ * opening ends.
+ */
+/* the top bar has no entrance of its own here: its brand, toolbar and buttons each animate in (shell.css) */
+
+:root[data-motion='full'] .app.is-intro .nav-vertical {
+  animation: intro-right 620ms var(--ease-glide) 220ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .maptools-group {
+  animation: intro-fade 520ms var(--ease-out) 520ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .maptools-group + .maptools-group {
+  animation-delay: 600ms;
+}
+
+:root[data-motion='full'] .app.is-intro .mlabels {
+  animation: intro-fade 900ms var(--ease-out) 1100ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .readout-slot > .readout,
+:root[data-motion='full'] .app.is-intro .legend-slot > .legend,
+:root[data-motion='full'] .app.is-intro .mapbar .source-switch {
+  animation: intro-up 660ms var(--ease-glide) 1050ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .dock > .timeline {
+  animation: intro-up 660ms var(--ease-glide) 1200ms backwards;
+}
+
+:root[data-motion='full'] .app.is-intro .panel {
+  animation: intro-left 720ms var(--ease-glide) 1300ms backwards;
+}
+
+@keyframes intro-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-up {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+@keyframes intro-right {
+  from {
+    opacity: 0;
+    translate: -10px 0;
+  }
+}
+
+@keyframes intro-left {
+  from {
+    opacity: 0;
+    translate: 14px 0;
+  }
+}
+
+/*
+ * Entrances for whatever appears on request: popovers, menus, tooltips, toasts. Written as tokens so a component
+ * takes one with a single line, `animation: var(--enter-pop);`, keeping its own transform-origin (the corner or edge
+ * it opens from). Only opacity, `scale` and `translate` move: an element centred with `transform` stays centred.
+ *  - --enter-pop: a popover or menu, a little smaller and lower, settling on a soft spring;
+ *  - --enter-tip: a tooltip, rising 4 px as it fades in, quick enough to follow the pointer;
+ *  - --enter-fade: anything that should only fade.
+ * Each answers an action; none loops (ADR-0018 §10: no decorative continuous animation).
+ */
+:root {
+  --enter-pop: gci-pop-in var(--dur-pop) var(--ease-spring-soft) both;
+  --enter-tip: gci-tip-in var(--dur-2) var(--ease-glide) both;
+  --enter-fade: gci-fade-in var(--dur-2) var(--ease-out) both;
+}
+
+@keyframes gci-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 6px;
+  }
+}
+
+@keyframes gci-tip-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@keyframes gci-fade-in {
+  from {
+    opacity: 0;
+  }
+}

@@ -40,6 +40,35 @@ export const glossaryEn: Readonly<Record<GlossaryId, GlossaryEntry>> = {
     limits:
       'It hides differences within the region. It is not an SPI computed for the region as a whole. The method is pending confirmation.',
   },
+  yearsBand: {
+    plain: 'Band of the earlier years',
+    term: 'Minimum, maximum and middle half (25 % and 75 % quantiles, linear method) of each full year’s regional average, by 10-day period',
+    means:
+      'For each 10-day period, the region’s averages of all the full reference years are taken. The light area runs from the lowest to the highest value. The dark area is the middle half of the years: those left after removing the highest quarter and the lowest quarter.',
+    tells: 'Shows between which values the region’s average moved, year after year, at that time of year.',
+    limits:
+      'It is a range and a count, not a forecast. Each source (CHIRPS or ERA5) has its own band and they are never mixed. Because the provider computes the indicator with 1991–2020 as its reference period, the averages tend to 0 in those years by construction.',
+  },
+  ensoAnalogs: {
+    plain: 'Years with a similar El Niño',
+    term: 'RONI (Relative Oceanic Niño Index), from NOAA CPC',
+    means:
+      'The RONI measures how much warmer or cooler than usual the sea surface of the tropical Pacific is, season by season. An El Niño episode is a run of {rachas} or more consecutive seasons with a RONI of {minimo} or higher. All the episodes of GCI’s record whose peak was {pico} or higher are shown here.',
+    tells:
+      'Shows, side by side, what happened to the region’s rainfall from July to June in each of those episodes, next to the current episode and the range of the reference years.',
+    limits:
+      'It is history, not a forecast: it does not anticipate the rain of any year to come. The episodes are few and differ from one another, and El Niño explains only part of the rainfall. No figure that sums up the episodes is calculated, and they are not ranked.',
+    source: 'NOAA, Climate Prediction Center (CPC): RONI index.',
+  },
+  yearsAtOrBelow: {
+    plain: 'How many years had an equal or lower average',
+    term: 'Count of full reference years whose regional average is ≤ the current year’s, in the same 10-day period',
+    means:
+      'Among the full reference years, it counts how many had, on that same date, an average equal to or lower than the current year’s. Years are listed by year, not by value.',
+    tells: 'Places the current year’s value among the earlier years with a count only: “none”, “1”, “12 of 35”.',
+    limits:
+      'It does not order the years or single any of them out. It is not a forecast. It uses one source at a time and only the years with data on that date. It does not indicate damage or losses.',
+  },
   shareDry: {
     plain: 'Territory with rain clearly below usual',
     term: 'Fraction of the valid area with SPI-3 ≤ −1',
@@ -70,10 +99,10 @@ export const glossaryEn: Readonly<Record<GlossaryId, GlossaryEntry>> = {
   },
   partial: {
     plain: 'Data available until {fecha}',
-    term: 'Partial coverage of 2026',
-    means: 'This package only holds 2026 data, up to the last date published by each source.',
+    term: 'Data coverage of the year',
+    means: 'A complete year has 36 ten-day periods. In the current year, data run up to the last date published by each source.',
     tells: 'Comparisons with the past come from the indicator itself, which already compares with 1991–2020.',
-    limits: 'There is no complete historical series in this version. Values may be revised by the provider.',
+    limits: 'Values may be revised by the provider. Each year is shown on its own: the interface computes no statistics between years.',
   },
   historical: {
     plain: 'What already happened, not a forecast',

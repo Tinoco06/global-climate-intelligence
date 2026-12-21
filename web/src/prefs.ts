@@ -1,6 +1,9 @@
 import { DEFAULT_LOCALE, isLocale, type Locale } from './i18n/locale';
 
-/** Interface preferences kept in the browser only (no account, no server). */
+/**
+ * Interface preferences kept in the browser only (no account, no server). There is no motion preference: the
+ * animations are always on, whatever the system asks (owner decision, ADR-0021); an old stored choice is ignored.
+ */
 export type Theme = 'dark' | 'light';
 
 export interface Prefs {

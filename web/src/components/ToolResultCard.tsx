@@ -319,7 +319,7 @@ export function ToolResultCard({ result, argsLabel, catalog }: { result: AnyTool
       <header className="toolcard-head">
         <h5 className="toolcard-title">{t.assistant.toolLabels[result.tool]}</h5>
         <span className="fineprint">{argsLabel}</span>
-        <code className="toolcard-tech" title={t.assistant.technicalName}>
+        <code className="toolcard-tech" title={t.assistant.technicalName} translate="no">
           {result.tool}
         </code>
       </header>

@@ -1,5 +1,7 @@
-import type { OutlookFile, OutlookSourceId, OutlookVar, Tercile, TercileProbs } from '../types';
+import type { LoadedOutlook, OutlookFile, OutlookSection, OutlookSeason, OutlookSourceId, OutlookSourceRef, OutlookVar, Tercile, TercileProbs } from '../types';
 import { TERCILES } from '../types';
+import { formatSeason, formatSeasonShort } from './dates';
+import type { Locale } from '../i18n/locale';
 
 export const DEFAULT_BINS = [40, 50, 60, 70] as const;
 export const NO_TILT = '#f7f7f4';
@@ -19,8 +21,73 @@ export const RAMPS: Record<OutlookVar, Record<Tercile, readonly string[]>> = {
   },
 };
 
-export function fileKey(source: OutlookSourceId, variable: OutlookVar): `${OutlookSourceId}_${OutlookVar}` {
-  return `${source}_${variable}`;
+/** Key of one outlook file: a source's forecast of a variable for the season that starts in `target` ("YYYY-MM"). */
+export function fileKey(source: OutlookSourceId, variable: OutlookVar, target: string): `${OutlookSourceId}_${OutlookVar}_${string}` {
+  return `${source}_${variable}_${target}`;
+}
+
+/** Whole months from one "YYYY-MM" to another; null when either is not one. */
+function monthsBetween(from: string | undefined, to: string): number | null {
+  const a = /^(\d{4})-(\d{2})/.exec(from ?? '');
+  const b = /^(\d{4})-(\d{2})/.exec(to);
+  if (!a || !b) return null;
+  return (Number(b[1]) - Number(a[1])) * 12 + (Number(b[2]) - Number(a[2]));
+}
+
+/**
+ * The seasons of an outlook section. Schema 2.1 lists them; a 2.0 package has a single `valid` period, which becomes
+ * one season whose target is `valid.from` (lead = months from the issue to it; the sources are those of its files).
+ */
+export function normalizeSeasons(section: Pick<OutlookSection, 'seasons' | 'valid' | 'issue' | 'sources'> | undefined): OutlookSeason[] {
+  if (!section) return [];
+  if (Array.isArray(section.seasons)) return section.seasons.map((s) => ({ ...s, sources: [...s.sources] }));
+  const v = section.valid;
+  if (!v) return [];
+  const sources = [...new Set((section.sources ?? []).map((r) => r.source))];
+  return [{ target: v.from, lead_months: monthsBetween(section.issue, v.from), valid: v, sources }];
+}
+
+/** The season a ref or file belongs to: its own target, or, in a 2.0 package, the only season. */
+export function refTarget(ref: Pick<OutlookSourceRef, 'target'>, seasons: readonly OutlookSeason[]): string | undefined {
+  return ref.target ?? (seasons.length === 1 ? seasons[0]?.target : undefined);
+}
+
+/** The first season shown: the package's default when it lists it, else the first season. */
+export function defaultTarget(seasons: readonly OutlookSeason[], wanted?: string): string {
+  return seasons.find((s) => s.target === wanted)?.target ?? seasons[0]?.target ?? '';
+}
+
+export function seasonOf(loaded: Pick<LoadedOutlook, 'seasons'> | null | undefined, target: string): OutlookSeason | undefined {
+  return loaded?.seasons.find((s) => s.target === target);
+}
+
+/** The season named in full and in short, for titles and for the timeline's forecast window. */
+export function seasonNames(season: OutlookSeason, locale: Locale): { long: string; short: string } {
+  return { long: formatSeason(season.valid.from, season.valid.to, locale), short: formatSeasonShort(season.valid.from, season.valid.to, locale) };
+}
+
+/** What the timeline draws apart from the observed year in the outlook view: the selected season, never played. */
+export function forecastWindow(season: OutlookSeason, locale: Locale, label: (season: string) => string): { label: string; short: string } {
+  const n = seasonNames(season, locale);
+  return { label: label(n.long), short: n.short };
+}
+
+/** True when the source forecasts the season; a season a source does not forecast has no file of it. */
+export function sourceAvailable(season: OutlookSeason | undefined, source: OutlookSourceId): boolean {
+  return season?.sources.includes(source) ?? false;
+}
+
+/**
+ * Keeps an outlook choice valid for a package: an unknown season becomes the default one, and a source that does not
+ * forecast the season is swapped for one that does (never shown as if it had a forecast). Returns the same object
+ * when nothing changes.
+ */
+export function resolveChoice<C extends { source: OutlookSourceId; variable: OutlookVar; target: string }>(choice: C, loaded: LoadedOutlook | null): C {
+  if (!loaded || loaded.seasons.length === 0) return choice;
+  const target = seasonOf(loaded, choice.target) ? choice.target : defaultTarget(loaded.seasons, loaded.default_target);
+  const season = seasonOf(loaded, target);
+  const source = sourceAvailable(season, choice.source) ? choice.source : (season?.sources[0] ?? choice.source);
+  return target === choice.target && source === choice.source ? choice : { ...choice, target, source };
 }
 
 /** Most likely scenario and its probability; null scenario when no category reaches the first bin (no clear tilt). */

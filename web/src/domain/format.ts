@@ -16,3 +16,12 @@ export function fmtPct(fraction: number | null | undefined, digits = 1): string 
 export function fmtKm2(v: number): string {
   return `${Math.round(v).toLocaleString('en-US').replace(/,/g, ' ')} km²`;
 }
+
+/** Length of one degree of latitude, km: the size of a grid cell is quoted from it. */
+const KM_PER_DEGREE = 111.2;
+
+/** Approximate side of a grid cell in km: one decimal below 10 km ("5.6"), whole above ("28"). */
+export function cellSizeKm(resolutionDeg: number): string {
+  const km = resolutionDeg * KM_PER_DEGREE;
+  return km < 10 ? km.toFixed(1) : String(Math.round(km));
+}

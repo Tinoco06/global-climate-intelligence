@@ -1,0 +1,344 @@
+/*
+ * The analysis panel's frame: the side panel on wide screens, the bottom sheet on compact ones.
+ * The material (glass fill, blur, sheen, shadow) comes from glass.css; this file sets geometry, hairlines, the light
+ * along the top edge, and how the panel opens and closes.
+ *
+ * Light: a thin line of teal along the top edge, brightest in the middle, with a faint glow falling from it. Both are
+ * pseudo-elements under the content (the panel isolates its own stack), so neither ever covers a word. The glow peaks
+ * at about 7 % of the accent: every ink keeps the AA margins of tokens.css beneath it.
+ */
+
+/* ---------------------------------------------------------------- analysis panel */
+
+.panel {
+  position: absolute;
+  right: var(--edge);
+  top: var(--inset-t);
+  bottom: var(--edge);
+  width: var(--panel-w);
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-4);
+  transform-origin: 100% 50%;
+  transition:
+    transform var(--dur-5) var(--ease-glide),
+    width var(--dur-4) var(--ease-glide),
+    opacity var(--dur-4) var(--ease-out),
+    visibility 0s linear 0s;
+}
+
+.panel::before,
+.panel::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.panel::before {
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(90% 150px at 50% 0%, color-mix(in srgb, var(--c-accent) 7%, transparent), transparent);
+}
+
+.panel::after {
+  top: -1px;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--c-accent-line), transparent);
+}
+
+.panel.is-wide {
+  width: var(--panel-w-wide);
+}
+
+/* closing: the panel slides out to the right edge, a touch smaller, faster than it arrives */
+.panel.is-closed {
+  transform: translateX(calc(100% + var(--edge) * 2)) scale(0.985);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    transform var(--dur-4) var(--ease-in-out),
+    opacity var(--dur-3) var(--ease-out) 60ms,
+    visibility 0s linear var(--dur-4);
+}
+
+.panel-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  min-height: 50px;
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-5);
+}
+
+/* a hairline that thins out towards both sides, not a rule across the glass */
+.panel-head::after,
+.panel-foot::before {
+  content: '';
+  position: absolute;
+  left: var(--s-5);
+  right: var(--s-5);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glass-line) 18%, var(--glass-line) 82%, transparent);
+  pointer-events: none;
+}
+
+.panel-head::after {
+  bottom: 0;
+}
+
+/* the panel names its section as a small-capital label lit by a teal point, like an instrument's channel */
+.panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--c-ink-2);
+  font-size: var(--fs-0);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.panel-title::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-accent);
+  box-shadow:
+    0 0 0 3px var(--c-accent-soft),
+    0 0 10px var(--c-accent-glow);
+}
+
+/* an open panel is the normal state: its hide button stays quiet until hovered */
+.panel-head .icon-btn[aria-expanded='true'] {
+  border-color: transparent;
+  background: transparent;
+  color: var(--c-ink-2);
+}
+
+.panel-head .icon-btn[aria-expanded='true']:hover {
+  background: var(--c-accent-soft);
+  color: var(--c-ink);
+}
+
+/* the body scrolls under soft edges: text fades out beneath the head and above the foot instead of being cut */
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--s-5) var(--s-5) var(--s-8);
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-line-2) transparent;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 var(--s-4), #000 calc(100% - var(--s-6)), transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 var(--s-4), #000 calc(100% - var(--s-6)), transparent);
+}
+
+/* the skip link lands here: the ring stays inside the rounded frame */
+.panel-body:focus-visible,
+.sheet-body:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
+}
+
+.panel-foot {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: var(--s-3) var(--s-5) var(--s-4);
+  color: var(--c-ink-3);
+  font-size: var(--fs-00);
+  line-height: 1.45;
+}
+
+.panel-foot::before {
+  top: 0;
+}
+
+.panel-tab {
+  position: absolute;
+  right: var(--edge);
+  top: var(--inset-t);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  width: 48px;
+  padding: var(--s-3) 0;
+  border: 1px solid var(--glass-line);
+  border-radius: var(--r-4);
+  color: var(--c-ink-2);
+  transition: color var(--dur-2) var(--ease-out);
+  animation: tab-in var(--dur-5) var(--ease-glide) 120ms backwards;
+}
+
+.panel-tab > span {
+  writing-mode: vertical-rl;
+  font-size: var(--fs-0);
+  font-weight: var(--fw-semibold);
+  letter-spacing: var(--tracking-label);
+}
+
+.panel-tab:hover {
+  color: var(--c-accent-ink);
+}
+
+/* the collapsed panel arrives from the edge it left by */
+@keyframes tab-in {
+  from {
+    opacity: 0;
+    translate: 18px 0;
+  }
+}
+
+:root[data-motion='reduce'] .panel-tab {
+  animation: none;
+}
+
+/* ---------------------------------------------------------------- compact: bottom sheet */
+
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  height: var(--sheet-peek);
+  border: 1px solid var(--glass-line);
+  border-bottom: 0;
+  border-radius: var(--r-4) var(--r-4) 0 0;
+  transition: height var(--dur-5) var(--ease-glide);
+}
+
+/* the same light as the side panel, along the sheet's top edge */
+.sheet::before,
+.sheet::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.sheet::before {
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(90% 130px at 50% 0%, color-mix(in srgb, var(--c-accent) 7%, transparent), transparent);
+}
+
+.sheet::after {
+  top: -1px;
+  left: 18%;
+  right: 18%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--c-accent-line), transparent);
+}
+
+.sheet.is-half {
+  height: 56%;
+}
+
+.sheet.is-full {
+  height: calc(100% - var(--topbar-h) - var(--s-2));
+}
+
+/* the whole top strip is the handle: a 28px target across the sheet's width, the grip only marks it */
+.sheet-handle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 100%;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-4) var(--r-4) 0 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sheet-handle:active {
+  cursor: grabbing;
+}
+
+.sheet-handle:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--r-4) var(--r-4) var(--r-1) var(--r-1);
+}
+
+.sheet-grip {
+  width: 36px;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--c-line-3);
+  transition:
+    width var(--dur-2) var(--ease-out),
+    background var(--dur-2) var(--ease-out);
+}
+
+.sheet-handle:hover .sheet-grip,
+.sheet-handle:focus-visible .sheet-grip {
+  width: 44px;
+  background: var(--c-ink-3);
+}
+
+/* peek and body share one 16px gutter, so the headline and the view start on the same edge */
+.sheet-peek {
+  flex: none;
+  display: grid;
+  /* minmax(0, …): the horizontal nav's row of labels must scroll, not widen the column and push the headline off-screen */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-2);
+  padding: 0 var(--s-4) var(--s-2);
+}
+
+/* the readout lives on the sheet's glass here: no second panel inside the first */
+.sheet-peek .readout {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.sheet.is-peek .readout-basis,
+.sheet.is-peek .readout-chips,
+.sheet.is-peek .readout-rows,
+.sheet.is-peek .readout-notice {
+  display: none;
+}
+
+.sheet .readout-headline {
+  font-size: var(--fs-3);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sheet-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--s-4) var(--s-4) 0;
+  border-top: 1px solid var(--glass-line);
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-line-2) transparent;
+}
+
+.sheet-body .panel-foot {
+  margin: var(--s-8) calc(var(--s-4) * -1) 0;
+  padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+}

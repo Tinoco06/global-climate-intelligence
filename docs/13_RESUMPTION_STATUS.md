@@ -119,6 +119,260 @@ Registro de asignación de modelos (regla D10 del propietario):
   - encuadre en teléfonos.
 - **Asignación de modelos:** `claude-opus-5-5`.
 
+### Render del mapa y relieve (2026-12-17, sexta entrega)
+
+- **Render (ADR-0019):**
+  - Una capa WebGL 2 propia dentro de MapLibre dibuja los campos, recortada al polígono de Honduras.
+  - Dos vistas de los mismos valores publicados:
+    - «Suavizado» (predeterminada): interpola valores entre celdas vecinas y los colorea con una rampa continua.
+    - «Celdas originales»: cada celda en la clase publicada, sin suavizar.
+  - Los campos que solo traen clases nunca se interpolan. Tooltips, lectura y estadísticas leen siempre el valor publicado de la celda.
+  - Paleta G de las siete clases SPI-3, con los mismos umbrales. Hace falta reconstruir el paquete para llevarla.
+  - CHIRPS y ERA5 nunca están juntos en pantalla: uno sale por completo antes de que entre el otro.
+  - Etiquetas de los 18 departamentos con control de colisiones, búsqueda en el mapa y calidad adaptativa.
+  - Sin WebGL 2, un mapa estático de departamentos con la clase de su media publicada, marcado como resumen.
+  - La ventana del contexto pasa a (−97, 6.5, −75.5, 23). Hace falta reconstruir `context.geojson`.
+- **Relieve (ADR-0020, decisión del propietario):**
+  - Elevación de dominio público (SRTM, GMTED2010 y ETOPO1) de los Terrain Tiles de AWS, descargada una sola vez.
+  - Se sirve desde `web/public/terrain/`. El navegador verifica el SHA-256 de cada tesela.
+  - Primera versión `hnd-dem-7854f43f1f`: 295 teselas, 12.10 MB publicados; 28.86 MB descargados.
+  - Comandos: `python -m gci_engine.terrain plan | fetch | build | publish | verify`.
+- **Rendimiento** (build de producción, navegador sin pantalla, CPU 6× más lenta, densidad 2; mediana de 3 corridas, antes → después; tiempo de cuadro p50 / p95 en ms):
+  - Desplazar: 16.6 / 38.9 → 13.9 / 44.5.
+  - Zoom: 16.7 / 44.5 → 36.1 / 64. Es el caso más débil, por el relieve.
+  - Pasar el puntero: 30.6 / 66.7 → 24.9 / 64.
+  - Reproducción: 2.8 / 11 → 2.8 / 19.5.
+  - La variación entre corridas es grande. «Antes» no tenía relieve. Hay que medir en hardware real.
+- **Pruebas:**
+  - Motor: 129 pytest (96 del relieve).
+  - Web: 224 Vitest y `tsc` sin errores.
+- **Pendiente:** secciones «Open» de ADR-0019 y ADR-0020:
+  - aprobar earcut como dependencia directa;
+  - confirmar el suavizado y el relieve como predeterminados;
+  - confirmar la convención en los bordes de clase;
+  - máscara de tierra para el relieve en el mar;
+  - 60 FPS en hardware real.
+- **Asignación de modelos:** `claude-opus-5-5`.
+
+### Diseño de interfaz, vidrio y movimiento (2026-12-17, séptima entrega)
+
+- **Vidrio (ADR-0021):**
+  - Dos densidades, según cuánto texto lleva la superficie.
+  - Texto AA en el peor caso, en los dos temas.
+  - Se vuelve sólido con calidad baja, sin `backdrop-filter`, con transparencia o contraste reducidos, y en la hoja del teléfono a pantalla completa.
+- **Movimiento:**
+  - Animaciones siempre activas, sin botón y sin seguir `prefers-reduced-motion`. Es decisión del propietario: «eliminame ese boton, esas animaciones siempre tienen que estar».
+  - Riesgo aceptado: quien sea sensible al movimiento no puede apagarlas. La entrada dura unos 2,6 s.
+  - Entrada: la cámara llega inclinada y se asienta sobre Honduras, y los datos aparecen desde el centro del país.
+  - Una sombra suave levanta a Honduras del mapa. La cuadrícula está apagada por defecto.
+- **Interfaz (4 agentes en paralelo):**
+  - Leyenda más compacta, con marcas que no chocan. El cambio «Suavizado / Celdas originales» pasó al menú de capas, a pedido del propietario.
+  - Tooltip más corto, que ya no queda debajo de la leyenda ni de las herramientas.
+  - Tarjeta de lectura y línea de tiempo más bajas.
+  - Riel y barra superior más limpios.
+  - Panel sin tarjetas anidadas ni bordes de color. Gráficas con trazos finos.
+- **En la máquina del propietario,** Windows tiene apagados los efectos de transparencia y de animación. Las animaciones se ven igual. El vidrio se ve sólido hasta activar los efectos de transparencia de Windows.
+- **Pruebas:** 250 Vitest, `tsc` sin errores y build de producción (1,564 kB; sigue el aviso de tamaño). En el navegador, la entrada se reproduce con el sistema en «reducir movimiento».
+- **Pendiente:**
+  - medir el costo del vidrio por cuadro;
+  - decidir si el vidrio también debe ignorar la transparencia reducida del sistema;
+  - auditoría manual de accesibilidad.
+
+### 3D como maqueta de Honduras (2026-12-18, novena entrega)
+
+- **Mapa (ADR-0023, decisión 13):**
+  - En 3D, Honduras es una maqueta: el relieve se exagera ×5 sobre una base de 2000 m, con un tablero plano alrededor. Los vecinos quedan en el tablero con su relieve impreso. El 2D no cambia.
+  - El navegador genera el suelo 3D (`gci-block://`) a partir de los mosaicos publicados y verificados.
+  - Paredes lisas en WebGL a lo largo del contorno exacto (`BlockWalls.ts`) tapan el escalonado de la malla de MapLibre. Llevan capas cada 500 m y, encima, el perfil del terreno en la frontera.
+  - Las curvas de nivel se desvanecen entre el zoom 9.6 y el 10.4.
+  - El chip «Relieve ×5 (exagerado)» ya no se despliega. El menú de capas conserva solo la línea de créditos de elevación (pedido del propietario).
+- **Revisión:** la salida a 2D funciona aunque la cámara no se mueva; la apertura ya no salta. También se corrigieron el imán sobre las ventanas del mapa y el indicador del control segmentado.
+- **Pruebas:** 344 Vitest y `tsc` sin errores. Capturas en tema oscuro y claro, de país y de departamento, sin errores de consola ni peticiones externas.
+- **Pendiente:**
+  - en el Golfo de Fonseca, el canal entre la Isla Zacate Grande y tierra firme muestra una franja rayada en la vista de Choluteca (ADR-0023, «Open»);
+  - decidir si el crédito de elevación se queda en el menú de capas;
+  - commit y push, con la aprobación del propietario.
+
+### Rediseño cinematográfico: 3D, vidrio y cuatro secciones (2026-12-17, octava entrega)
+
+- **Mapa (ADR-0023):**
+  - Abre en «3D Terreno» y recuerda la elección. «2D Científico» muestra los mismos datos, plano y con el norte arriba.
+  - Cámara inclinada a 55° sobre el país y a 60° sobre un departamento o el Corredor Seco. Encuadre propio (`tiltedFit.ts`), porque `fitBounds` de MapLibre ignora la inclinación.
+  - Luz: sombra neutra sobre Honduras, para no alterar el color del dato. Alrededor, tres luces que marcan las crestas. Cielo y bruma por tema.
+  - Curvas de nivel cada 250 m, con 1000 y 2000 m resaltadas. Las genera el motor desde los mosaicos publicados y se verifican con SHA-256. Solo se ven en 3D.
+  - Se queda en 2D sin paquete de relieve, al comparar fuentes y en calidad baja, y dice por qué.
+- **Interfaz (5 agentes en paralelo):**
+  - Paleta obsidiana del brief. El texto secundario sube a `#ADBCC6`: el `#8D9DA8` del brief no llega a AA sobre vidrio.
+  - Vidrio siempre, también con la transparencia del sistema reducida (decisión del propietario).
+  - Botones redondos de vidrio con brillo turquesa, control segmentado con píldora deslizante y un leve imán hacia el ratón.
+  - Cuatro secciones: Panorama, Monitoreo (Riesgos climáticos, Corredor Seco, Comparar fuentes), Perspectivas, Inteligencia. Fuentes y método queda al pie del riel.
+  - Sin la etiqueta «beta» en la barra superior. El menú de idioma sigue diciendo «English (beta)».
+  - Cifras que cuentan hasta su valor (el lector de pantalla oye solo el valor final), líneas que se dibujan y barras que crecen.
+- **Pruebas:**
+  - 328 Vitest y 195 pytest del motor.
+  - `tsc` sin errores y build de producción (1,587 kB; sigue el aviso de tamaño).
+  - Capturas en escritorio (tema oscuro y claro) y en teléfono, sin errores de consola ni peticiones externas.
+- **Pendiente:**
+  - sincronizar la entrada de la interfaz con el mapa listo;
+  - «Departamento» no cabe en teléfonos de 375 px;
+  - en inglés, las etiquetas de la tarjeta de lectura saltan a dos filas;
+  - volver a ejecutar `python -m gci_engine.terrain contours` después de cada publicación del relieve.
+
+### Logo GCI de isohietas (2026-12-17, ADR-0022)
+
+- **Marca:** tres isohietas abiertas forman una «G» alrededor de una barra y del punto de hoy. Es un SVG en línea con los colores del tema, así que funciona en los dos temas. El propietario la eligió entre tres conceptos («este es»).
+- **Pantalla de carga:**
+  - La marca se dibuja en unos 1,4 s: los arcos, la barra, el punto y una onda. La palabra GCI entra al lado.
+  - Si el paquete llega antes, el espacio de trabajo espera el dibujo, como mucho 1,5 s desde que aparece la pantalla.
+- **Vuelo:** con el paquete listo, la marca vuela a la barra superior en 600 ms con la API View Transitions. Un navegador sin esa API muestra el espacio de trabajo sin el vuelo.
+- **Barra superior:**
+  - Los primeros 5 s la marca está viva: un flujo recorre el arco exterior y el punto late. Después queda quieta.
+  - Mientras el mapa se prepara, los arcos giran. Cuando está listo, cada arco termina su vuelta y frena en 1,2 s como mucho, sin saltos.
+  - Al cambiar la fuente o la fecha, la marca da un pulso de 1,2 s. La reproducción de la línea de tiempo no pulsa en cada paso.
+  - Con el puntero encima, los arcos se abren un poco y vuelven con un rebote.
+- **Pestaña:** favicon SVG que sigue el tema claro u oscuro del sistema.
+- **Movimiento:**
+  - Como en ADR-0021, siempre activo, sin rama de movimiento reducido.
+  - El movimiento automático de la barra, vuelo incluido, dura como mucho 5 s (WCAG 2.2.2).
+  - El giro de carga dura lo que tarde el mapa en prepararse, más el frenado.
+- **En la máquina del propietario,** a su pedido, se activaron los efectos de animación y de transparencia de Windows, que estaban apagados (ver la entrega anterior).
+- **Pruebas:**
+  - 283 Vitest, `tsc` sin errores y build de producción.
+  - En el navegador (Playwright), con carga rápida, la transición empieza a los 1475 ms (tope de 1,5 s) y el vuelo dura 600 ms.
+  - Los estados de la barra van en orden: gira, viva, y quieta a los 5 s. La flecha de la línea de tiempo dispara el pulso.
+  - El frenado no salta: el ángulo sigue la curva prevista, con 1,5° de error como máximo.
+  - Se comprobaron el tema claro y la pantalla de 390 px sin desbordes. La consola no muestra errores.
+- **Revisión (typescript-reviewer):**
+  - Aprobada, sin hallazgos críticos ni altos.
+  - Se corrigieron cuatro puntos: el giro de carga paraba de golpe; el observador del mapa releía la página en cada cambio; el pulso dejaba un punto suelto; y el pulso saltaba en cada paso de la reproducción.
+- **Integración con el rediseño cinematográfico (2026-12-18):** la marca entra en la barra nueva, se quitaron de `shell.css` las reglas de la marca anterior y la caída de entrada afecta solo al texto de la marca, para no mover la marca durante su vuelo. Después de integrar: 377 Vitest, `tsc` y build sin errores, y en el navegador la marca nueva en la barra, sus estados en orden y la consola sin errores.
+- **Pendiente:** sigue abierto dónde se usa la marca fuera de la app: README, imagen para redes, informes impresos (ADR-0022).
+
+### Integración, relieve local e historial (2026-12-19, décima entrega)
+
+- **Integración (sin commit, por indicación del propietario):**
+  - `feat/map-gpu-terrain-glass` (que incluye `feat/brand-logo`) y `feat/fetch-hardening` se fusionaron en `main` sin conflictos, con `git merge --no-commit`. La fusión sigue abierta.
+  - Corrección en «Comparar fuentes»: el tirador del divisor se ubica en la zona del mapa que deja libre la interfaz (`MapEngine.clearArea`) y no puede quedar bajo los paneles.
+- **Relieve:** se descargó y publicó en esta máquina con `python -m gci_engine.terrain plan|fetch|build|publish|contours|verify`.
+  - Originales: 334 mosaicos, 28.86 MB. Solo fuentes SRTM, GMTED y ETOPO1.
+  - Publicado: `hnd-dem-7854f43f1f`, idéntico al de la primera construcción.
+  - La vista 3D funciona en el navegador sin peticiones externas.
+- **Historial (decisiones del propietario del 2026-12-19, doc 04 §10.3 y enmienda 2.0.0 de ADR-0015):**
+  - Piloto 2025: 201.5 MB y 83 peticiones en 7 min. Coherente con 2026 (malla, versión, licencia, fracción válida).
+  - `crosscheck`: 24/24 medias de 2025 coinciden con el script verbatim `gci_zonal.py`, |Δ| ≤ 5·10⁻⁷.
+  - Descarga 1991–2024 terminada el 2026-12-19 a las 23:46 UTC:
+    - 68/68 archivos, 0 fallos, 0 revisados en el servidor, en 4 tramos de 2 GB.
+    - Entre 18:48 y 21:32 UTC el servidor de Copernicus estuvo lento (tiempos agotados, conexiones cortadas). Los reintentos lo resolvieron sin perder datos.
+    - Registro en `data/original/gdo/runs/`.
+  - Paquete `hnd-1991-2026-0c74e8b858` (esquema 2.1.0, 58 MB):
+    - 1991–2025 completos (36 dekads por fuente); 2026 hasta la última dekad del proveedor.
+    - `verify` OK y goldens OK.
+    - `crosscheck --n 36`: 72/72 dentro de 10⁻⁶, en 35 años y las dos fuentes, |Δ| máx 4.9·10⁻⁷.
+    - Publicado en `web/public/data`.
+  - El atributo `29_SW_VERSION` de ERA5 1991–2022 trae literalmente el texto «None». La limitación lo cita «tal como figura en el archivo»; hay prueba.
+  - En el navegador:
+    - Al abrir se cargan 36 archivos (≈ 3 MB).
+    - Historial carga 35 `stats` más por fuente (≈ 5.3 MB; 0.1–0.2 s en local).
+    - La matriz muestra 36 años, y las curvas, hasta 4 años con colores fijos. «Misma fecha» funciona con 2015 y 1997.
+    - En el teléfono, la matriz se desplaza de lado dentro de su caja.
+  - Motor (F3): paquete con esquema 2.0.0, `build --years`, `crosscheck`, limitaciones generadas (`baseline_in_sample`, `software_versions_differ`, `no_cross_year_statistics`). 369 pytest.
+  - Web (F4–F5): carga por año verificada (`YearStore`), `yearView`, selector de año junto a la línea de tiempo, procedencia por año en Fuentes y pestaña «Historial» en Monitoreo:
+    - matriz año × dekad (% del territorio con SPI-3 ≤ −1);
+    - curvas anuales, cada año con un color fijo;
+    - «Misma fecha en otros años».
+  - Sin estadísticas entre años: una prueba bloquea textos de ranking o récord. 487 Vitest, `tsc` y build OK. Probado en el navegador con el paquete real 2025–2026.
+- **Pendiente:**
+  - serie larga 1991–2026 (opcional, no construida);
+  - medir la carga de Historial en una red real (en local, 0.1–0.2 s);
+  - revisión de redacción (DEC-42);
+  - commit y push con la aprobación del propietario.
+- **Asignación de modelos:** Opus 5.5 para la arquitectura, la enmienda y la verificación; Sonnet 5.5 para F3 (motor) y F4–F5 (web).
+
+### Perspectivas por trimestre (2026-12-19, undécima entrega)
+
+- **Pedido del propietario:** que la app diga más sobre 2027 para los productores. Se explicó por qué GCI no puede predecir 2027 con sus datos: el SPI-3 tiene poca memoria, no hay datos del océano, 36 temporadas son pocas y `05_NON_GOALS.md` excluye los pronósticos propios. El propietario aprobó la opción 1, mostrar todos los trimestres ya descargados («Sí, empieza»).
+- **Motor (enmienda de ADR-0017 y esquema 2.1.0, enmienda de ADR-0015):**
+  - `outlook.build` arma cada trimestre de los archivos de diciembre de 2026 con plazo ≥ 1. IRI cubre de enero–marzo a abril–junio de 2027; NMME, de enero–marzo a junio–agosto.
+  - Se comprueba la emisión de cada archivo (IRI `F`, NMME `initial_time`).
+  - Enero–marzo queda idéntico al paquete anterior.
+  - Un archivo por fuente, variable y trimestre: 20 en total, unos 124 KiB.
+  - Nota de plazo: los archivos no traen el acierto por plazo, y se dice así. Los trimestres que empiezan en abril y mayo llevan una nota de contexto citada (disparador de El Niño de Cruz Roja/IFRC, T1).
+  - Sin nombres de temporada agrícola, porque las fechas de Choluteca y Valle no están respaldadas.
+  - 374 pytest.
+  - Paquete `hnd-2025-2026-4a751369c8` verificado (golden OK) y publicado.
+- **Web (subagente Sonnet, revisado y probado en el navegador por Opus):**
+  - Selector de trimestre en Perspectivas, cada uno con su plazo.
+  - El título, el mapa, la tarjeta del mapa, la línea de tiempo, Riesgos y Fuentes siguen al trimestre elegido.
+  - Si una fuente no pronostica el trimestre (IRI en mayo–julio y junio–agosto), su opción queda desactivada, el mapa muestra NMME y se dice que no está calibrado. La fuente que eligió el lector vuelve cuando el trimestre la tiene.
+  - La tarjeta del mapa dice si la fuente está calibrada o no.
+  - Un paquete 2.0 se lee como un solo trimestre.
+  - `Segmented` admite opciones desactivadas.
+  - 526 Vitest, `tsc` y build OK. Probado en escritorio y en teléfono (375 px), sin peticiones externas.
+- **Opciones conversadas y no construidas:** años análogos por fase de ENSO (índice ONI de NOAA, necesita aprobación), enlace a la perspectiva oficial del Foro del Clima y de CENAOS, y un modelo estadístico experimental validado (iría contra `05_NON_GOALS.md` y necesitaría un ADR).
+
+### Compendio entre años (2026-12-19, duodécima entrega, ADR-0024)
+
+- **Pedido del propietario:** un compendio para comparar los años sin ir uno por uno, sin dejar de lado lo predictivo.
+- **Decisiones:**
+  - Se construyen la banda histórica y la posición de 2026.
+  - El orden se expresa solo con conteos, sin «récord».
+  - No se construyen la tabla resumen por año ni el mapa de frecuencia.
+  - De lo predictivo, solo se investigan los años análogos ENSO, sin construir nada.
+- **Motor (esquema 2.2.0, enmienda de ADR-0015):**
+  - `compendium.py` calcula, por producto, región y dekad, desde las medias publicadas, dos cosas:
+    - la banda de los años completos anteriores al último: mínimo, máximo y cuantiles 0.25 y 0.75 lineales;
+    - el conteo y la lista, por año, de los años con media igual o más baja que 2026.
+  - El compendio solo se calcula si hay al menos 30 años de referencia.
+  - En los archivos se escriben `compendium/<producto>.json` (≈ 0.3 MB en total) y la sección `compendium` del catálogo.
+  - La limitación `cross_year_scope` reemplaza a `no_cross_year_statistics`.
+  - `verify` recalcula el compendio y falla si no coincide.
+  - 385 pytest (10 nuevos).
+  - Paquete `hnd-1991-2026-1896cea26b`: verify OK, goldens OK, publicado.
+- **Web (subagente Sonnet, revisado y probado en el navegador por Opus):**
+  - Historial dibuja la banda detrás de las curvas, con su casilla, su leyenda y columnas en la tabla.
+  - La sección «2026 frente a 1991–2025» da el conteo de la región, el producto y la dekad elegidos. Los años listados son botones que los añaden a las curvas.
+  - La guarda de textos sigue prohibiendo «récord», «más seco desde», «peor año», «ranking» y «percentil».
+  - 567 Vitest, `tsc` y build OK.
+  - En el navegador, la app coincide con el motor:
+    - Honduras, CHIRPS, 21 de octubre: 2 de 35 años (2009 y 2019).
+    - Choluteca, ERA5: −1.91 y ninguno de los 35 años.
+    - Choluteca, CHIRPS: 1 de 35 años (2009).
+  - Sin peticiones externas. En teléfono (375 px) no hay desborde nuevo; queda el de 7 px de `.view`, que ya existía.
+- **Investigación de años análogos ENSO:** `docs/research/2026-12-19-analogos-enso.md`.
+  - Desde 2026-02 el índice oficial de CPC es el RONI.
+  - Según la discusión del 2026-12-10, El Niño es fuerte.
+  - CENAOS usó como años análogos 1982, 1997, 2015 y 2023.
+  - En 1991–2025 hay de 2 a 5 años análogos y su dispersión es grande.
+  - Hay 7 preguntas abiertas para el propietario. Si se aprueba, el ADR sería el 0025.
+
+### Años análogos ENSO (2026-12-19, decimotercera entrega, ADR-0025)
+
+- **Decisión:** el propietario aprobó el ADR-0025 tal como estaba («si»). Se enmendaron los docs 04, 05 §1–§2, 06 §10.3 y ADR-0015 (esquema 2.3.0).
+- **Motor:**
+  - `enso.py` lee la tabla RONI de forma estricta: cabecera exacta, trimestres en orden y año que cambia en DJF.
+  - Calcula los episodios con la regla de CPC (≥ +0.5 durante 5 trimestres o más), el episodio en curso y los análogos (pico ≥ 1.5, ventana de julio a junio dentro del historial).
+  - `gci-engine enso-fetch` es manual: guarda el archivo sin cambios, con SHA-256, y cada contenido nuevo es un archivo nuevo.
+  - El build solo lee lo guardado. `verify` recalcula los episodios y los análogos.
+  - Las pruebas nunca leen el archivo real: una fixture autouse en `conftest.py` lo impide.
+  - 402 pytest (17 nuevos).
+- **Datos:**
+  - Archivo RONI del 2026-12-03, SHA-256 `76abd371…769de61c`, en `data/original/enso/` (ignorado por Git).
+  - Análogos: 1991–92 (2.12), 1997–98 (2.28), 2009–10 (1.50) y 2015–16 (2.25). Episodio actual: 2026–27, 2.15 en SON.
+  - Paquete `hnd-1991-2026-5a3a5bd22c`: verify OK, goldens OK, publicado.
+- **Web (subagente Sonnet, revisado y probado en el navegador por Opus):**
+  - Sección «Años con un Niño parecido» al final de Perspectivas, con la etiqueta visible «Historia, no pronóstico».
+  - Una línea por episodio, de julio a junio, sobre la banda de ADR-0024, y la línea 2026–27 hasta el último dato de cada producto.
+  - Muestra la regla, las limitaciones del motor, CENAOS con enlace, y la fuente y la licencia con enlace.
+  - Sin promedio, sin conteos y sin mezclar productos. El asistente no tiene herramienta de análogos.
+  - Un segundo bloque de la guarda de textos prohíbe el futuro y los promedios.
+  - Opus cambió el texto para evitar paréntesis anidados.
+  - 619 Vitest, `tsc` y build OK.
+  - Revisado en el navegador:
+    - Los valores de la tabla coinciden con `stats/` y con el compendio.
+    - Choluteca ERA5 llega hasta el 1 de diciembre.
+    - Sin peticiones externas.
+    - En teléfono, solo el desborde de 7 px de `.view`, que ya existía.
+
 ## 1. Dónde se detuvo
 
 La sesión anterior ejecutaba el brief "GCI — Reorientación del producto e inicio de implementación" (fases 1 a 6). Se detuvo por el límite de uso de la API del workspace. Según el mensaje de error, el acceso vuelve el 2027-01-01 00:00 UTC.

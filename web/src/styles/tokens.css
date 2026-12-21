@@ -1,122 +1,301 @@
 /*
- * GCI design tokens (ADR-0018). Two selected themes, not an automatic inversion:
- *  - dark  "obsidian": deep-midnight surfaces, cyan instrument accent. Default.
- *  - light "survey paper": cool paper surfaces, deep-cyan accent.
+ * GCI design tokens (ADR-0018, ADR-0021). Two selected themes, not an automatic inversion:
+ *  - dark  "obsidian": obsidian ground, navy and petroleum surfaces, teal instrument light. Default.
+ *  - light "survey paper": cool paper surfaces, deep-teal accent.
  * Data colours (drought classes, outlook ramps) come from the data package and are identical in both themes.
- * Map colours live in src/map/palette.ts and follow the same values.
+ * Map colours live in src/map/palette.ts and follow the same values. The interface accents (teal, the second
+ * accent, amber) are never used for data, and the data colours are never used for the interface.
  */
 
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  /* surfaces */
-  --c-void: #04070b;
-  --c-base: #070c12;
-  --c-surface: #0b121a;
-  --c-raised: #121b25;
-  --c-raised-2: #182330;
-  --c-glass: rgba(8, 13, 20, 0.88);
-  --c-glass-solid: rgba(8, 13, 20, 0.96);
-  --c-scrim: rgba(2, 4, 7, 0.55);
+  /* surfaces: obsidian ground, navy secondary, petroleum elevation */
+  --c-void: #070d12;
+  --c-base: #09111a;
+  --c-surface: #0c151e;
+  --c-raised: #12212b;
+  --c-raised-2: #182b36;
+  --c-scrim: rgba(2, 6, 9, 0.58);
+
+  /*
+   * Glass, "petroleum smoke" (glass.css applies it). The map behind is blurred, its colour lifted a little and its
+   * light cut to 42 %, then tinted navy-petroleum: the data shows through as deep, quiet tones. Contrast is computed
+   * for the worst case, the brightest class ("normal", #e0dbcf, with the terrain's light on it) filling the backdrop,
+   * the top-left sheen included (sRGB filter maths, as browsers do):
+   *   thin chrome → #374044: ink 9.7, ink-2 5.5, ink-3 4.7, accent 5.9, forecast 5.7, warn 6.1, ok 6.1 (: 1)
+   *   text-dense  → #2d373c: ink 11.1, ink-2 6.3, ink-3 5.4, accent 6.8, forecast 6.6, warn 7.0, ok 7.0 (: 1)
+   * Each signal ink on its own soft tint over thin glass stays ≥ 4.5:1; chips carry ink-2, never ink-3.
+   * Solid is the fallback without blur: low-quality devices, no backdrop-filter, more contrast, forced colours (glass.css).
+   */
+  --c-glass: rgba(17, 32, 42, 0.66);
+  --c-glass-text: rgba(15, 29, 38, 0.78);
+  --c-glass-solid: rgba(12, 22, 30, 0.96);
+  /* the same tint at full strength: a surface that fills the screen, like the phone sheet opened all the way */
+  --c-glass-opaque: #0b151d;
+  --blur: blur(26px) saturate(1.5) brightness(0.42);
+  /* light falls from above: the top edge catches it, the bottom edge sits in the glass's own shade */
+  --glass-line: rgba(255, 255, 255, 0.09);
+  --glass-line-top: rgba(224, 246, 248, 0.17);
+  --glass-line-bottom: rgba(255, 255, 255, 0.05);
+  /* inside the glass: a soft reflection from the top left, and a breath of teal rising from the lower edge */
+  --glass-sheen:
+    linear-gradient(162deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.014) 32%, rgba(255, 255, 255, 0) 58%),
+    radial-gradient(120% 70% at 50% 128%, rgba(53, 214, 200, 0.055), rgba(53, 214, 200, 0) 64%);
+  --glass-edge:
+    inset 0 1px 0 rgba(255, 255, 255, 0.075), inset 0 0 0 1px rgba(255, 255, 255, 0.02),
+    inset 0 -1px 0 rgba(53, 214, 200, 0.05);
+  /* a dark rim just outside the hairline: the glass keeps its edge over the brightest map colours */
+  --glass-rim: 0 0 0 1px rgba(1, 5, 8, 0.3);
 
   /* hairlines */
-  --c-line: rgba(160, 190, 215, 0.12);
-  --c-line-2: rgba(160, 190, 215, 0.22);
-  --c-line-3: rgba(160, 190, 215, 0.38);
+  --c-line: rgba(196, 222, 232, 0.1);
+  --c-line-2: rgba(196, 222, 232, 0.18);
+  --c-line-3: rgba(196, 222, 232, 0.32);
 
-  /* ink */
-  --c-ink: #e8eef4;
-  --c-ink-2: #aab7c4;
-  --c-ink-3: #8a99a7;
-  --c-ink-inverse: #061018;
+  /*
+   * ink: the owner's secondary #8d9da8 is lifted for glass (3.6:1 there, under AA). ink-2 and ink-3 keep its hue and
+   * sit a step higher, so both stay AA over the worst case above.
+   */
+  --c-ink: #f0f5f7;
+  --c-ink-2: #adbcc6;
+  --c-ink-3: #9eaeb8;
+  --c-ink-inverse: #04151a;
 
-  /* instrument accent: focus, selection, playhead */
-  --c-accent: #62d3e6;
-  --c-accent-strong: #8fe3f1;
+  /* instrument accent, teal: focus, selection, playhead */
+  --c-accent: #35d6c8;
+  --c-accent-strong: #74e8dd;
   /* accent as text on its own soft tint (selected items): ≥ 4.5:1 in each theme */
-  --c-accent-ink: #62d3e6;
-  --c-accent-soft: rgba(98, 211, 230, 0.13);
-  --c-accent-line: rgba(98, 211, 230, 0.5);
-  --c-on-accent: #03141a;
+  --c-accent-ink: #4fdccf;
+  --c-accent-soft: rgba(53, 214, 200, 0.12);
+  --c-accent-line: rgba(53, 214, 200, 0.48);
+  --c-accent-glow: rgba(53, 214, 200, 0.34);
+  --c-on-accent: #032421;
+  /* second accent, deep cyan: gradients, secondary marks and fills, never text */
+  --c-accent-2: #159bb5;
+  --c-accent-2-soft: rgba(21, 155, 181, 0.14);
+  /* warm accent, amber: reserved for the selected state of a utility control */
+  --c-warm: #ffaa45;
+  --c-warm-strong: #ffbf6e;
+  --c-warm-deep: #f08f22;
+  --c-warm-soft: rgba(255, 170, 69, 0.14);
+  --c-warm-line: rgba(255, 196, 128, 0.62);
+  --c-warm-glow: rgba(255, 170, 69, 0.36);
+  --c-on-warm: #241400;
 
   /* signals: warnings, and the forecast marker that separates forecasts from observations */
   --c-warn: #ebbd66;
   --c-warn-soft: rgba(235, 189, 102, 0.11);
   --c-warn-line: rgba(235, 189, 102, 0.42);
-  --c-forecast: #bba6ff;
-  --c-forecast-soft: rgba(187, 166, 255, 0.12);
-  --c-forecast-line: rgba(187, 166, 255, 0.55);
+  --c-forecast: #c6b3ff;
+  --c-forecast-soft: rgba(198, 179, 255, 0.12);
+  --c-forecast-line: rgba(198, 179, 255, 0.55);
   --c-ok: #7fd6a4;
 
   /* charts: neutral inks on the panel surface; data keeps the catalog colours */
-  --chart-ink: #e8eef4;
-  --chart-grid: rgba(160, 190, 215, 0.1);
-  --chart-axis: rgba(160, 190, 215, 0.32);
-  --chart-ref: rgba(232, 238, 244, 0.55);
+  --chart-ink: #f0f5f7;
+  --chart-grid: rgba(196, 222, 232, 0.09);
+  --chart-axis: rgba(196, 222, 232, 0.3);
+  --chart-ref: rgba(240, 245, 247, 0.55);
   --chart-band-opacity: 0.22;
-  --chart-hatch: rgba(160, 190, 215, 0.3);
+  --chart-hatch: rgba(196, 222, 232, 0.28);
 
-  --shadow-1: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --shadow-2: 0 22px 60px rgba(0, 0, 0, 0.5);
-  --inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  /*
+   * The history views (validated with the dataviz palette checker, dark surface #0c151e).
+   * --hist-*: five bins of a share, one warm hue stepped in lightness (brighter = a larger share of the territory).
+   * --year-*: the years of the curves, in this fixed order: blue, orange, aqua, yellow.
+   */
+  --hist-1: #62431a;
+  --hist-2: #8d5a1c;
+  --hist-3: #bd7b20;
+  --hist-4: #eea335;
+  --hist-5: #ffc874;
+  --year-1: #338ced;
+  --year-2: #e76624;
+  --year-3: #00a888;
+  --year-4: #d28e05;
+  --year-other: rgba(196, 222, 232, 0.2);
+  /* the band of the reference years: two neutral greys (range of the means, then the middle half of the years), over the class colours */
+  --band-outer: rgba(196, 222, 232, 0.16);
+  --band-inner: rgba(196, 222, 232, 0.3);
+
+  /* depth: a tight contact shadow plus a wide soft one, both cast downwards; the sheet, docked at the bottom, casts up */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -8px rgba(0, 0, 0, 0.55);
+  --shadow-2: 0 2px 6px rgba(0, 0, 0, 0.28), 0 30px 64px -16px rgba(0, 0, 0, 0.68);
+  --shadow-up: 0 -1px 3px rgba(0, 0, 0, 0.22), 0 -20px 48px -16px rgba(0, 0, 0, 0.6);
+  --inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   --label-halo: rgba(248, 250, 251, 0.92);
   --label-ink: #08131c;
+
+  /*
+   * Controls on glass (controls.css). A control is a smaller, denser piece of the same glass: a raised fill, a sheen,
+   * the top-lit hairline. A well is the opposite: a recess for tracks and fields.
+   */
+  --c-ctl: rgba(24, 44, 56, 0.5);
+  --c-ctl-hover: rgba(30, 56, 70, 0.62);
+  --c-ctl-on: rgba(22, 74, 78, 0.62);
+  --c-well: rgba(3, 9, 13, 0.4);
+  --ctl-line-top: rgba(230, 248, 250, 0.16);
+  --ctl-line: rgba(255, 255, 255, 0.09);
+  --ctl-line-bottom: rgba(255, 255, 255, 0.05);
+  --ctl-line-hover: rgba(230, 248, 250, 0.26);
+  --ctl-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.012) 55%, rgba(255, 255, 255, 0));
+  --ctl-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 14px -8px rgba(0, 0, 0, 0.6);
+  --well-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  /* the lower-edge glow of an orb (icon button): its colour; the strength is set per state in controls.css */
+  --orb-glow-c: #35d6c8;
+  /* the arc of light that rises around a hovered orb's edge */
+  --orb-ring: rgba(120, 240, 228, 0.8);
+  /* the primary button: teal poured from the top, the second accent at the foot; the veil lightens it on hover */
+  --c-primary-top: #4fe3d5;
+  --c-primary-bottom: #1fb3b8;
+  --c-primary-veil: rgba(255, 255, 255, 0.1);
+  /* the chosen pill of a segmented control or a scope switch: teal light from below, held inside the pill */
+  --pill-bg: linear-gradient(180deg, rgba(64, 226, 212, 0.2), rgba(21, 155, 181, 0.14)), #15303a;
+  --pill-line: rgba(110, 236, 224, 0.42);
+  /* the second line of a chosen two-line option: light enough to hold AA where the teal glow reaches under it */
+  --pill-ink-2: #d5e2e8;
+  --pill-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -8px 10px -8px rgba(53, 214, 200, 0.5),
+    0 6px 16px -6px rgba(53, 214, 200, 0.3), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --focus-glow: 0 0 0 4px rgba(53, 214, 200, 0.16);
+  /* the closed select's chevron, drawn in ink-2 */
+  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23adbcc6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --c-void: #d9e1e8;
-  --c-base: #e6ecf0;
-  --c-surface: #f7f9fa;
+  --c-void: #dce4e9;
+  --c-base: #e7edf0;
+  --c-surface: #f6f9fa;
   --c-raised: #ffffff;
-  --c-raised-2: #eef2f5;
-  --c-glass: rgba(248, 250, 251, 0.9);
-  --c-glass-solid: rgba(248, 250, 251, 0.97);
+  --c-raised-2: #eef3f5;
   --c-scrim: rgba(13, 27, 39, 0.28);
 
-  --c-line: rgba(18, 42, 62, 0.11);
-  --c-line-2: rgba(18, 42, 62, 0.19);
-  --c-line-3: rgba(18, 42, 62, 0.34);
+  /*
+   * Glass, "drafting film": the matte film a surveyor lays over a map. Tuned on its own, not inverted from the dark:
+   * the backdrop is blurred, saturated, its tones gathered (contrast) and lifted (brightness), so the darkest class
+   * still reads as a soft tint. Worst case, the darkest class (#6a2810) filling the backdrop, below the sheen:
+   *   thin chrome → #f8ccc3: ink 12.0, ink-2 6.0, ink-3 5.0, accent-ink 5.6, forecast 5.3, warn 5.1, ok 4.7 (: 1)
+   *   text-dense  → #f8dad4: ink 13.2, ink-2 6.6, ink-3 5.5, accent-ink 6.1, forecast 5.9, warn 5.6, ok 5.2 (: 1)
+   * The same holds with the terrain's shade on that class. The accent itself (marks, rings) stays ≥ 3.7:1 there.
+   * Each signal ink on its own soft tint stays ≥ 4.6:1.
+   */
+  --c-glass: rgba(247, 250, 251, 0.66);
+  --c-glass-text: rgba(247, 250, 251, 0.76);
+  --c-glass-solid: rgba(248, 250, 251, 0.97);
+  --c-glass-opaque: #f8fafb;
+  --blur: blur(26px) saturate(2) contrast(0.6) brightness(1.7);
+  --glass-line: rgba(14, 40, 52, 0.12);
+  --glass-line-top: rgba(14, 40, 52, 0.08);
+  --glass-line-bottom: rgba(14, 40, 52, 0.17);
+  --glass-sheen:
+    linear-gradient(162deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.12) 34%, rgba(255, 255, 255, 0) 58%),
+    radial-gradient(120% 70% at 50% 128%, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 64%);
+  --glass-edge:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92), inset 0 0 0 1px rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(14, 40, 52, 0.04);
+  --glass-rim: 0 0 0 1px rgba(255, 255, 255, 0.22);
 
+  --c-line: rgba(14, 40, 52, 0.11);
+  --c-line-2: rgba(14, 40, 52, 0.19);
+  --c-line-3: rgba(14, 40, 52, 0.34);
+
+  /* ink: the quieter and the signal inks run a step deeper than on opaque paper, so they stay AA on the film */
   --c-ink: #0d1b27;
   --c-ink-2: #3a4d5d;
-  --c-ink-3: #52626f;
+  --c-ink-3: #4a5966;
   --c-ink-inverse: #ffffff;
 
-  --c-accent: #08778a;
-  --c-accent-strong: #055e6d;
-  /* #08778a on its 10 % tint reads 4.2:1; the deeper step reads ≈ 6:1 */
-  --c-accent-ink: #055e6d;
-  --c-accent-soft: rgba(8, 119, 138, 0.1);
-  --c-accent-line: rgba(8, 119, 138, 0.5);
+  --c-accent: #00766f;
+  --c-accent-strong: #005f59;
+  /* accent text on its 10 % tint, over the film: ≥ 4.8:1 */
+  --c-accent-ink: #005a55;
+  --c-accent-soft: rgba(0, 118, 111, 0.1);
+  --c-accent-line: rgba(0, 118, 111, 0.45);
+  --c-accent-glow: rgba(0, 150, 140, 0.26);
   --c-on-accent: #ffffff;
+  --c-accent-2: #0b7088;
+  --c-accent-2-soft: rgba(11, 112, 136, 0.1);
+  /* amber keeps its fill in both themes; on the film it needs a deeper edge to stand apart (3.9:1) */
+  --c-warm: #ffaa45;
+  --c-warm-strong: #ffb95f;
+  --c-warm-deep: #f08f22;
+  --c-warm-soft: rgba(230, 140, 30, 0.14);
+  --c-warm-line: #b5650a;
+  --c-warm-glow: rgba(240, 143, 34, 0.3);
+  --c-on-warm: #241400;
 
-  --c-warn: #845400;
+  --c-warn: #7a4b00;
   --c-warn-soft: rgba(196, 138, 26, 0.12);
   --c-warn-line: rgba(160, 110, 10, 0.45);
-  --c-forecast: #5a43c2;
-  --c-forecast-soft: rgba(90, 67, 194, 0.09);
-  --c-forecast-line: rgba(90, 67, 194, 0.5);
-  --c-ok: #1d7a4b;
+  --c-forecast: #533bbb;
+  --c-forecast-soft: rgba(83, 59, 187, 0.09);
+  --c-forecast-line: rgba(83, 59, 187, 0.5);
+  --c-ok: #0d683c;
 
   --chart-ink: #0d1b27;
-  --chart-grid: rgba(18, 42, 62, 0.09);
-  --chart-axis: rgba(18, 42, 62, 0.35);
+  --chart-grid: rgba(14, 40, 52, 0.09);
+  --chart-axis: rgba(14, 40, 52, 0.35);
   --chart-ref: rgba(13, 27, 39, 0.6);
   --chart-band-opacity: 0.3;
-  --chart-hatch: rgba(18, 42, 62, 0.28);
+  --chart-hatch: rgba(14, 40, 52, 0.28);
 
-  --shadow-1: 0 10px 28px rgba(16, 38, 56, 0.12);
-  --shadow-2: 0 22px 56px rgba(16, 38, 56, 0.18);
+  /* history views, light surface #f6f9fa (same checker): darker = a larger share; fixed year order blue, orange, aqua, yellow */
+  --hist-1: #dca255;
+  --hist-2: #cd8330;
+  --hist-3: #b36010;
+  --hist-4: #89400a;
+  --hist-5: #552604;
+  --year-1: #257de0;
+  --year-2: #d9541a;
+  --year-3: #00876c;
+  --year-4: #a87500;
+  --year-other: rgba(14, 40, 52, 0.18);
+  --band-outer: rgba(14, 40, 52, 0.12);
+  --band-inner: rgba(14, 40, 52, 0.24);
+
+  --shadow-1: 0 1px 2px rgba(16, 38, 56, 0.07), 0 10px 26px -8px rgba(16, 38, 56, 0.2);
+  --shadow-2: 0 2px 6px rgba(16, 38, 56, 0.06), 0 24px 52px -14px rgba(16, 38, 56, 0.26);
+  --shadow-up: 0 -1px 3px rgba(16, 38, 56, 0.05), 0 -16px 40px -14px rgba(16, 38, 56, 0.22);
   --inner-light: inset 0 1px 0 rgba(255, 255, 255, 0.7);
   --label-halo: rgba(255, 255, 255, 0.95);
   --label-ink: #08131c;
+
+  --c-ctl: rgba(255, 255, 255, 0.58);
+  --c-ctl-hover: rgba(255, 255, 255, 0.82);
+  --c-ctl-on: rgba(224, 242, 240, 0.9);
+  /* on the film a recess is a lighter pane with its shadow inside: a darker one would take ink-3 under AA */
+  --c-well: rgba(255, 255, 255, 0.4);
+  --ctl-line-top: rgba(14, 40, 52, 0.1);
+  --ctl-line: rgba(14, 40, 52, 0.14);
+  --ctl-line-bottom: rgba(14, 40, 52, 0.22);
+  --ctl-line-hover: rgba(14, 40, 52, 0.3);
+  --ctl-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.2) 60%, rgba(255, 255, 255, 0));
+  --ctl-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(16, 38, 56, 0.08), 0 6px 14px -8px rgba(16, 38, 56, 0.22);
+  --well-shadow: inset 0 1px 2px rgba(16, 38, 56, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.6);
+  --orb-glow-c: #00968c;
+  --orb-ring: rgba(0, 128, 120, 0.62);
+  --c-primary-top: #087a73;
+  --c-primary-bottom: #006a63;
+  --c-primary-veil: rgba(0, 20, 20, 0.08);
+  --pill-bg: linear-gradient(180deg, #ffffff, #f0f7f6);
+  --pill-line: rgba(0, 118, 111, 0.3);
+  --pill-ink-2: #005a55;
+  --pill-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 -8px 12px -10px rgba(0, 150, 140, 0.4),
+    0 4px 12px -5px rgba(0, 118, 111, 0.3), 0 1px 2px rgba(16, 38, 56, 0.12);
+  --focus-glow: 0 0 0 4px rgba(0, 118, 111, 0.14);
+  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%233a4d5d' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 :root {
-  /* type: one family, Public Sans, on a 1.2 scale */
+  /*
+   * type: one family, Public Sans (variable), on a 1.2 scale. Weights sit a little lighter than a print setting
+   * (light ink on dark glass reads heavier); large figures and titles close up, small capitals open out.
+   */
   --font: 'Public Sans Variable', 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --fs-00: 10.5px;
   --fs-0: 11.5px;
@@ -128,13 +307,20 @@
   --fs-6: 24px;
   --fs-7: 29px;
   --fs-8: 35px;
+  --lh-display: 1.06;
   --lh-tight: 1.14;
   --lh-snug: 1.3;
   --lh-body: 1.5;
-  --fw-regular: 420;
-  --fw-medium: 540;
-  --fw-semibold: 630;
-  --fw-bold: 720;
+  --fw-light: 340;
+  --fw-regular: 400;
+  --fw-medium: 520;
+  --fw-semibold: 610;
+  --fw-bold: 690;
+  /* tracking: display figures and titles close up; small labels and capitals open out */
+  --tracking-display: -0.026em;
+  --tracking-title: -0.014em;
+  --tracking-label: 0.012em;
+  --tracking-caps: 0.09em;
 
   /* space: 4px grid */
   --s-1: 4px;
@@ -147,11 +333,12 @@
   --s-8: 32px;
   --s-10: 40px;
 
-  /* shape: hierarchy by radius — floating instruments 14, cards 10, controls 8, chips pill */
-  --r-1: 6px;
-  --r-2: 8px;
-  --r-3: 10px;
-  --r-4: 14px;
+  /* shape: hierarchy by radius — large cards 26, floating instruments 20, cards 14, controls 10, chips and orbs round */
+  --r-1: 7px;
+  --r-2: 10px;
+  --r-3: 14px;
+  --r-4: 20px;
+  --r-5: 26px;
   --r-pill: 999px;
 
   /* workspace geometry */
@@ -166,13 +353,25 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-spring: cubic-bezier(0.32, 1.24, 0.56, 1);
+  /* entrances that glide to rest */
+  --ease-glide: cubic-bezier(0.16, 1, 0.3, 1);
+  /*
+   * Springs (a damped oscillator sampled for linear(), redefined below where linear() is supported):
+   *  - bounce: damping 0.5, 16 % overshoot. A control released after a press.
+   *  - soft: damping 0.68, 5 % overshoot. A sliding indicator, a control drawn towards the pointer, a popover.
+   */
+  --ease-spring-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring-soft: cubic-bezier(0.3, 1.18, 0.5, 1);
   --dur-1: 110ms;
   --dur-2: 180ms;
   --dur-3: 280ms;
   --dur-4: 420ms;
   --dur-5: 620ms;
+  --dur-press: 90ms;
+  --dur-pop: 300ms;
+  --dur-spring: 640ms;
+  --dur-spring-soft: 480ms;
 
-  --blur: blur(18px) saturate(1.25);
   --z-map: 0;
   --z-overlay: 10;
   --z-labels: 12;
@@ -182,13 +381,48 @@
   --z-toast: 70;
 }
 
-@media (prefers-reduced-motion: reduce) {
+@supports (transition-timing-function: linear(0, 1)) {
   :root {
+    --ease-spring-bounce: linear(
+      0, 0.064, 0.221, 0.421, 0.628, 0.814, 0.963, 1.069, 1.133, 1.16, 1.16, 1.14, 1.11, 1.076, 1.044, 1.017, 0.996,
+      0.982, 0.975, 0.973, 0.975, 0.98, 0.985, 0.99, 0.995, 0.999, 1.002, 1.004, 1.004, 1.004, 1.004, 1.003, 1.002,
+      1.001, 1, 1, 1
+    );
+    --ease-spring-soft: linear(
+      0, 0.049, 0.166, 0.316, 0.473, 0.619, 0.747, 0.85, 0.929, 0.985, 1.022, 1.043, 1.053, 1.054, 1.05, 1.043, 1.034,
+      1.026, 1.018, 1.012, 1.007, 1.003, 1, 0.998, 0.997, 0.997, 0.997, 0.997, 0.998, 0.998, 1
+    );
+  }
+}
+
+/*
+ * Reduced motion. The animations are always on (ADR-0021): usePrefs writes data-motion="full" before the first paint
+ * and nothing sets "reduce" today. The block stays so a motion choice can come back without rework. The media query
+ * only covers a document without the attribute.
+ */
+:root[data-motion='reduce'] {
+  --dur-1: 0.01ms;
+  --dur-2: 0.01ms;
+  --dur-3: 0.01ms;
+  --dur-4: 0.01ms;
+  --dur-5: 0.01ms;
+  --dur-press: 0.01ms;
+  --dur-pop: 0.01ms;
+  --dur-spring: 0.01ms;
+  --dur-spring-soft: 0.01ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) {
     --dur-1: 0.01ms;
     --dur-2: 0.01ms;
     --dur-3: 0.01ms;
     --dur-4: 0.01ms;
     --dur-5: 0.01ms;
+    --dur-press: 0.01ms;
+    --dur-pop: 0.01ms;
+    --dur-spring: 0.01ms;
+    --dur-spring-soft: 0.01ms;
   }
 }
 

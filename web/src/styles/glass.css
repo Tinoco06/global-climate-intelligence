@@ -1,0 +1,213 @@
+/*
+ * Glass: the one material of every instrument that floats over the map (ADR-0018, ADR-0021). Tokens live in tokens.css.
+ *
+ * One material at two densities:
+ *  - thin: chrome that carries little text (rail, map tool groups, timeline dock, panel tab, swipe handle, top bar);
+ *  - text: surfaces people read (panel, sheet, readout, legend, tooltips, pinned cell, popovers, swipe tags, glossary).
+ * Each density keeps every ink at WCAG AA over the brightest map colour (dark) or the darkest one (light); the sums are
+ * in tokens.css. Components never set the material themselves.
+ *
+ * The material, from the map up: the blurred and darkened map (backdrop-filter), the navy-petroleum tint, a soft
+ * reflection from the top left with a breath of teal at the foot (--glass-sheen), a hairline lit from above (brighter
+ * on top, in shade below), an inner highlight along the top, a dark rim that keeps the edge over bright data, and an
+ * ambient shadow. The panel and the popups float one step higher than the resting chrome.
+ *
+ * A new surface joins with a class instead of an edit here: .glass (thin), .glass-text (text), plus .glass-pop for the
+ * deeper shadow of something that pops up. Each brings a 1 px border and the instrument radius, which the component's
+ * own rules may change.
+ *
+ * The rules are written `:root :is(...)`, specificity 0-2-0. They beat a component's own single-class rule; a
+ * component's deliberate compound override, such as the readout flattened inside the sheet, still wins by coming later.
+ * An `:is()` list takes the weight of its heaviest entry, so compound selectors never go into these lists.
+ *
+ * backdrop-filter is redrawn on every frame the map moves: only these surfaces carry it, all at the same radius.
+ * Solid surfaces, and the cases that call for them, are gathered at the end of this file.
+ */
+
+/* ---------------------------------------------------------------- the material */
+
+:root :where(.glass, .glass-text) {
+  border: 1px solid;
+  border-radius: var(--r-4);
+}
+
+:root :is(.nav-vertical, .maptools-group, .timeline, .panel-tab, .glass) {
+  background-color: var(--c-glass);
+}
+
+:root
+  :is(
+    .panel,
+    .sheet,
+    .readout,
+    .legend,
+    .maptip,
+    .timeline-tip,
+    .pinned,
+    .mappop,
+    .scope-list,
+    .infotip-pop,
+    .swipe-tag,
+    .glass-text
+  ) {
+  background-color: var(--c-glass-text);
+}
+
+/* light falls from above: the sheen and the top hairline catch it, the bottom hairline sits in the glass's shade */
+:root
+  :is(
+    .nav-vertical,
+    .maptools-group,
+    .timeline,
+    .panel-tab,
+    .panel,
+    .sheet,
+    .readout,
+    .legend,
+    .maptip,
+    .timeline-tip,
+    .pinned,
+    .mappop,
+    .scope-list,
+    .infotip-pop,
+    .swipe-tag,
+    .glass,
+    .glass-text
+  ) {
+  border-color: var(--glass-line-top) var(--glass-line) var(--glass-line-bottom);
+  background-image: var(--glass-sheen);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--glass-edge), var(--glass-rim), var(--shadow-1);
+}
+
+/* depth: the panel and everything that pops up float higher than the resting instruments */
+:root :is(.panel, .maptip, .timeline-tip, .mappop, .scope-list, .infotip-pop, .glass-pop) {
+  box-shadow: var(--glass-edge), var(--glass-rim), var(--shadow-2);
+}
+
+/* the sheet is docked at the bottom edge of a phone: its shadow falls upwards, onto the map */
+:root .sheet {
+  box-shadow: var(--glass-edge), var(--shadow-up);
+}
+
+/*
+ * The top bar is a band across the window, not a card: no drop shadow, one hairline below. The tint doubles towards
+ * the window edge, so the band reads as a pane that begins at the frame and thins out over the map.
+ */
+:root .topbar {
+  background-color: var(--c-glass);
+  background-image: linear-gradient(180deg, var(--c-glass), transparent);
+  border-bottom-color: var(--glass-line);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: none;
+}
+
+/* the swipe handle keeps its ink ring around a disc of thin glass: ring and disc set the control apart from the map */
+:root .swipe-handle {
+  background-color: var(--c-glass);
+  background-image: var(--glass-sheen);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--glass-edge), var(--glass-rim), var(--shadow-1);
+}
+
+/* on compact screens the source switch leaves the top bar and floats on the map bar as its own piece of chrome */
+:root .mapbar .source-switch {
+  border-color: var(--glass-line-top) var(--glass-line) var(--glass-line-bottom);
+  background-color: var(--c-glass);
+  background-image: var(--glass-sheen);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: var(--glass-edge), var(--glass-rim), var(--shadow-1);
+}
+
+/*
+ * A popover inside another glass surface cannot see the map: that surface is its backdrop root, so its blur finds only
+ * the surface's own tint, and where it overhangs, the sharp map shows through. The scope list in the top bar and the
+ * timeline's tooltip are solid glass for that reason. The map tools' popovers open in the top layer (popover API) and
+ * the glossary at the root of the document: both see the map and are true glass.
+ */
+:root .topbar .scope-list,
+:root .timeline .timeline-tip {
+  background-color: var(--c-glass-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* without the popover API, a map tool's popover opens in place, inside its tool group: solid there too */
+@supports not selector(:popover-open) {
+  :root .maptools-group .mappop {
+    background-color: var(--c-glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ================================================================ SOLID SURFACES: every case in one place
+ *
+ * Glass turns into a solid surface, with no blur, only in these cases:
+ *  1. the phone sheet opened to full height;
+ *  2. a device at the lowest adaptive quality level (ADR-0019);
+ *  3. a browser without backdrop-filter;
+ *  4. a reader who asks for more contrast (prefers-contrast: more);
+ *  5. forced colours (Windows high contrast and the like).
+ * Reduced transparency is deliberately NOT one of them: by owner decision of 2026-12-17 the glass is always shown,
+ * even when the system asks for less transparency (Windows "Transparency effects" off), as the animations are.
+ * To bring the solid surface back for that preference, add a block like 4 for
+ * `@media (prefers-reduced-transparency: reduce)`.
+ * The theme blocks in tokens.css weigh 0-2-0; the token overrides below weigh the same and come later.
+ */
+
+/*
+ * 1. Opened all the way, the sheet is a page to read and the map behind it is out of use: an opaque fill, no blur.
+ * Glass here would ghost the map chrome (legend, tools, timeline, swipe labels) through long text, and even the 96 %
+ * solid fallback lets bright labels show. Peek and half stay glass.
+ */
+:root .sheet.is-full {
+  background-color: var(--c-glass-opaque);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* 2. A device that cannot keep up: no blur behind the glass, which would be redrawn on every frame of a map move. */
+:root[data-quality='low'] {
+  --blur: none;
+  --c-glass: var(--c-glass-solid);
+  --c-glass-text: var(--c-glass-solid);
+}
+
+/* 3. A browser without backdrop-filter: a translucent tint over a sharp map would be noise behind the text. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:root {
+    --blur: none;
+    --c-glass: var(--c-glass-solid);
+    --c-glass-text: var(--c-glass-solid);
+  }
+}
+
+/* 4. More contrast: solid surfaces, no sheen, and edges as strong as the strongest hairline. */
+@media (prefers-contrast: more) {
+  :root:root {
+    --blur: none;
+    --c-glass: var(--c-glass-solid);
+    --c-glass-text: var(--c-glass-solid);
+    --glass-sheen: none;
+    --glass-line: var(--c-line-3);
+    --glass-line-top: var(--c-line-3);
+    --glass-line-bottom: var(--c-line-3);
+  }
+}
+
+/* 5. Forced colours keep a background's alpha: give the system canvas full strength and drop the decoration. */
+@media (forced-colors: active) {
+  :root:root {
+    --blur: none;
+    --c-glass: Canvas;
+    --c-glass-text: Canvas;
+    --c-glass-solid: Canvas;
+    --c-glass-opaque: Canvas;
+    --glass-sheen: none;
+  }
+}

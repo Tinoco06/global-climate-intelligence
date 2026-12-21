@@ -9,17 +9,6 @@ export interface LineFeature {
 /** A closed ring of [lon, lat] positions, as in GeoJSON. */
 export type Ring = readonly (readonly [number, number])[];
 
-/** Shoelace signed area in degrees²: positive when the ring runs counter-clockwise (east right, north up). */
-export function signedArea(ring: Ring): number {
-  let a = 0;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const p = ring[j]!;
-    const q = ring[i]!;
-    a += p[0] * q[1] - q[0] * p[1];
-  }
-  return a / 2;
-}
-
 /** The outer ring of each polygon of a GeoJSON Polygon or MultiPolygon (inner rings are not needed); else none. */
 export function exteriorRings(geometry: unknown): Ring[] {
   if (!geometry || typeof geometry !== 'object') return [];
@@ -31,27 +20,6 @@ export function exteriorRings(geometry: unknown): Ring[] {
   }
   if (g.type === 'MultiPolygon') return (g.coordinates as Ring[][]).flatMap((poly) => (poly[0] ? [poly[0]] : []));
   return [];
-}
-
-/**
- * A polygon covering the box except the given rings: drawn over the data, it hides whatever a cell or a 1° outlook
- * cell shows beyond Honduras, without clipping any geometry. The outer ring runs counter-clockwise and the holes
- * clockwise, so the renderer reads them as holes whatever their original winding.
- */
-export function outsideVeil(
-  box: Bbox,
-  holes: readonly Ring[],
-): { type: 'Feature'; properties: Record<string, never>; geometry: { type: 'Polygon'; coordinates: Ring[] } } {
-  const [w, s, e, n] = box;
-  const outer: Ring = [
-    [w, s],
-    [e, s],
-    [e, n],
-    [w, n],
-    [w, s],
-  ];
-  const cw = holes.map((r) => (signedArea(r) > 0 ? [...r].reverse() : r));
-  return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [outer, ...cw] } };
 }
 
 /**

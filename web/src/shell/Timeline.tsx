@@ -1,19 +1,13 @@
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Legend } from '../types';
-import {
-  dateKey,
-  dekadSlot,
-  nearestDate,
-  PLAYBACK_SPEEDS,
-  rowShareParts,
-  type PlaybackSpeed,
-  type StripeColumn,
-} from '../domain/timeline';
+import { dateKey, dekadSlot, nearestDate, PLAYBACK_SPEEDS, rowShareParts, type PlaybackSpeed, type StripeColumn } from '../domain/timeline';
 import { formatDateLong, monthShort, yearSlots } from '../domain/dates';
 import { fmtPct } from '../domain/format';
 import { useElementWidth } from '../hooks/useElementWidth';
-import { Icon } from '../components/Icon';
+import { Segmented } from '../components/ui';
 import { useI18n } from '../i18n';
+import { YearSelect, type YearSelectProps } from './YearSelect';
+import { FORECAST_SLOTS, GAP_SLOTS, YEAR_SLOTS, observationSlots, slotAt, stripLayout, xOfSlot, type ForecastLabel, type StripLayout } from './timelineLayout';
 
 export interface TimelineRow {
   id: string;
@@ -47,272 +41,419 @@ interface Props {
   /** short note under the date (e.g. the common period in the compare view) */
   note?: string;
   compact: boolean;
+  /** the year selector (schema 2.x); absent when the package has one year only */
+  years?: YearSelectProps;
 }
 
-const FORECAST_SLOTS = 9;
-const GAP_SLOTS = 1;
+/** Play and pause as one glyph: the two halves of the triangle straighten into the two bars, and back. */
+function PlayGlyph({ playing }: { playing: boolean }) {
+  return (
+    <span className={`tl-glyph${playing ? ' is-pause' : ''}`} aria-hidden="true">
+      <span className="tl-glyph-a" />
+      <span className="tl-glyph-b" />
+    </span>
+  );
+}
+
+/** Playback speed: a radio group (the shared segmented control); arrow keys move the choice and the focus together. */
+function SpeedSwitch({ speed, onSpeed }: { speed: PlaybackSpeed; onSpeed: (s: PlaybackSpeed) => void }) {
+  const { t } = useI18n();
+  return (
+    <Segmented
+      label={t.timeline.speed}
+      className="timeline-speed"
+      options={PLAYBACK_SPEEDS.map((s) => ({ value: String(s), label: <span className="num">{s}×</span> }))}
+      value={String(speed)}
+      onChange={(v) => {
+        const s = PLAYBACK_SPEEDS.find((x) => String(x) === v);
+        if (s !== undefined) onSpeed(s);
+      }}
+    />
+  );
+}
+
+interface ControlsProps {
+  selected: string;
+  /** what the selected date is: the latest with data, an observed date, the common period, a forecast window */
+  note: string;
+  canPlay: boolean;
+  playing: boolean;
+  onPlaying: (p: boolean) => void;
+  speed: PlaybackSpeed;
+  onSpeed: (s: PlaybackSpeed) => void;
+  /** the outlook draws a forecast window that is never played: no speed to choose */
+  forecast: boolean;
+  compact: boolean;
+  years?: YearSelectProps;
+}
+
+/** Play or pause, the selected date and what it is, the year and the speed. */
+function TimelineControls(c: ControlsProps) {
+  const { t, locale } = useI18n();
+  const withSpeed = !c.compact && !c.forecast;
+  const label = c.playing ? t.timeline.pause : t.timeline.play;
+  return (
+    <div className={`timeline-controls${withSpeed ? '' : ' no-speed'}${c.years ? ' with-year' : ''}`}>
+      <button
+        type="button"
+        className={`timeline-play${c.playing ? ' is-playing' : ''}`}
+        onClick={() => c.onPlaying(!c.playing)}
+        disabled={!c.canPlay}
+        data-magnetic={c.canPlay ? 'on' : 'off'}
+        aria-label={label}
+        title={label}
+      >
+        <PlayGlyph playing={c.playing} />
+      </button>
+      <p className="timeline-date num" aria-live="polite">
+        {c.selected ? formatDateLong(c.selected, locale) : t.common.noData}
+      </p>
+      {c.years && <YearSelect {...c.years} />}
+      <p className="timeline-note">{c.note}</p>
+      {withSpeed && <SpeedSwitch speed={c.speed} onSpeed={c.onSpeed} />}
+    </div>
+  );
+}
+
+/** Month rules and names over the strip; a narrow strip names fewer months, and gives the last two up to a forecast word. */
+function MonthLane({ l, forecast, compact }: { l: StripLayout; forecast: boolean; compact: boolean }) {
+  const { locale } = useI18n();
+  const y = l.top - (compact ? 3 : 5);
+  const named = (m: number) => m % l.monthStep === 0 && !(forecast && l.forecastFit === 'above' && m >= 10);
+  return (
+    <g>
+      {Array.from({ length: 12 }, (_, m) => (
+        <g key={m}>
+          <line x1={xOfSlot(l, m * 3)} x2={xOfSlot(l, m * 3)} y1={y} y2={l.stripesBottom} className="timeline-month-rule" />
+          {named(m) && (
+            <text x={xOfSlot(l, m * 3) + 3} y={y} className="timeline-month">
+              {monthShort(m, locale)}
+            </text>
+          )}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** A column's place in the year, for the opening that fades the columns in from the first dekad to the last. */
+type Ordered = CSSProperties & { '--i': number };
+const inOrder = (i: number): Ordered => ({ '--i': i });
+
+interface StripeRowProps {
+  row: TimelineRow;
+  y0: number;
+  l: StripLayout;
+  slots: readonly string[];
+  available: ReadonlySet<string>;
+  legend: Legend;
+  hatch: string;
+}
 
 /**
- * The timeline is data: every column is one 10-day observation, split into the share of the territory in each
- * drought class (dry on top, wet below, no data at the bottom). Dates a source lacks are hatched and cannot be
- * selected; playback and scrubbing visit only available dates and never interpolate between them.
+ * One row of the strip: each column one 10-day observation, split into the share of the territory in each drought
+ * class (dry on top, wet below, no data at the bottom). A date the source lacks is hatched; nothing is filled in.
  */
-export function Timeline(p: Props) {
-  const { t, locale } = useI18n();
-  const uid = useId().replace(/:/g, '');
-  const [wrapRef, width] = useElementWidth<HTMLDivElement>();
-  const [hoverDate, setHoverDate] = useState<string | null>(null);
-  const dragging = useRef(false);
+function StripeRow({ row, y0, l, slots, available, legend, hatch }: StripeRowProps) {
+  const order = [...legend.classes.keys()]; // dry_3 … wet_3, as in the catalog
+  const w = Math.max(1, l.slotW - l.gap);
+  return (
+    <g className="timeline-row">
+      {slots.map((d, s) => {
+        const x = xOfSlot(l, s) + l.gap / 2;
+        const col = row.stripes.get(d);
+        const delay = inOrder(s);
+        if (!available.has(d) || !col) {
+          return <rect key={d} x={x} y={y0} width={w} height={l.stripeH} fill={`url(#${hatch})`} className="timeline-missing" style={delay} />;
+        }
+        if (!col.shares) {
+          return <rect key={d} x={x} y={y0} width={w} height={l.stripeH} fill={legend.no_data_color} rx={1} className="timeline-col" style={delay} />;
+        }
+        let y = y0;
+        const parts = order.map((ci) => {
+          const h = (col.shares?.[ci] ?? 0) * l.stripeH;
+          const rect = h > 0.01 ? <rect key={ci} x={x} y={y} width={w} height={h} fill={legend.classes[ci]?.color} /> : null;
+          y += h;
+          return rect;
+        });
+        const nd = col.nodata * l.stripeH;
+        return (
+          <g key={d} className="timeline-col" style={delay}>
+            {parts}
+            {nd > 0.01 && <rect x={x} y={y0 + l.stripeH - nd} width={w} height={nd} fill={legend.no_data_color} />}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
 
+/** A small tick under each dekad that has an observation, and under no other: playback visits exactly these. */
+function ObservationTicks({ dates, l }: { dates: readonly string[]; l: StripLayout }) {
+  return (
+    <g className="timeline-ticks">
+      {observationSlots(dates).map((s) => (
+        <rect key={s} x={xOfSlot(l, s) + l.slotW / 2 - 0.75} y={l.stripesBottom + 8} width={1.5} height={3} rx={0.75} />
+      ))}
+    </g>
+  );
+}
+
+/** Where the playhead stands: a CSS transform, so a change of date glides instead of jumping. */
+const at = (l: StripLayout, slot: number) => ({ transform: `translateX(${xOfSlot(l, slot)}px)` });
+
+/**
+ * The playhead's soft light, drawn behind the strip: it shows around the selected column and between its neighbours,
+ * never over the column, so the colours of the observation keep their exact values.
+ */
+function PlayheadGlow({ slot, l, glow }: { slot: number; l: StripLayout; glow: string }) {
+  return (
+    <g className="timeline-playhead" style={at(l, slot)}>
+      <rect className="timeline-playhead-glow" x={-3} y={l.top - 5} width={l.slotW + 6} height={l.stripesBottom - l.top + 10} rx={5} filter={`url(#${glow})`} />
+    </g>
+  );
+}
+
+/**
+ * The selected column, framed in the accent with a caret below. It glides from date to date; the strip under it
+ * shows only the observations themselves, so the glide passes over them without inventing any.
+ */
+function Playhead({ slot, l }: { slot: number; l: StripLayout }) {
+  const w = Math.max(2, l.slotW - 1);
+  return (
+    <g className="timeline-playhead" style={at(l, slot)}>
+      <rect className="timeline-playhead-frame" x={0.5} y={l.top - 2} width={w} height={l.stripesBottom - l.top + 4} rx={2.5} />
+      <path className="timeline-playhead-caret" d={`M${l.slotW / 2 - 4},${l.stripesBottom + 7} l4,-5 l4,5 z`} />
+    </g>
+  );
+}
+
+function PeakMarks({ markers, l }: { markers: readonly TimelineMarker[]; l: StripLayout }) {
+  return (
+    <g>
+      {markers.map((mk) => {
+        const s = dekadSlot(mk.date);
+        if (s < 0 || mk.kind !== 'peak') return null;
+        return (
+          <g key={`${mk.kind}-${mk.date}`} className="timeline-marker">
+            <circle cx={xOfSlot(l, s) + l.slotW / 2} cy={l.stripesBottom + 9.5} r={2.6} />
+            <title>{mk.label}</title>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+interface WindowProps {
+  l: StripLayout;
+  compact: boolean;
+  word: string;
+  forecast: { label: string; short: string };
+}
+
+/** The outlook's validity window after the observed year: dashed, in the forecast colour, and named as a forecast. */
+function ForecastWindow({ l, compact, word, forecast }: WindowProps) {
+  const x = xOfSlot(l, YEAR_SLOTS + GAP_SLOTS);
+  const width = FORECAST_SLOTS * l.slotW;
+  const mid = l.top + (l.stripesBottom - l.top) / 2;
+  const fit: ForecastLabel = l.forecastFit;
+  return (
+    <g className="timeline-forecast">
+      <title>{forecast.label}</title>
+      <rect x={x + 1} y={l.top - 1} width={Math.max(0, width - 2)} height={l.stripesBottom - l.top + 2} rx={4} />
+      {fit === 'two' && (
+        <text x={x + 7} y={mid - 2} className="timeline-forecast-label">
+          <tspan>{word}</tspan>
+          <tspan x={x + 7} dy={13} className="timeline-forecast-season">
+            {forecast.short}
+          </tspan>
+        </text>
+      )}
+      {fit === 'one' && (
+        <text x={x + 5} y={mid + 4} className="timeline-forecast-label">
+          {word}
+        </text>
+      )}
+      {fit === 'above' && (
+        <text x={x + width} y={l.top - (compact ? 3 : 5)} textAnchor="end" className="timeline-forecast-label">
+          {word}
+        </text>
+      )}
+    </g>
+  );
+}
+
+interface SvgProps {
+  p: Props;
+  l: StripLayout;
+  width: number;
+  uid: string;
+  hoverDate: string | null;
+}
+
+/** The strip itself: months, rows of observations, the observation ticks, the playhead, the peak and the forecast. */
+function TimelineSvg({ p, l, width, uid, hoverDate }: SvgProps) {
+  const { t } = useI18n();
   const slots = yearSlots(p.year);
-  const total = slots.length + (p.forecast ? GAP_SLOTS + FORECAST_SLOTS : 0);
-  const multi = p.rows.length > 1;
-  const gutter = multi ? (p.compact ? 0 : 84) : 0;
-  const plotW = Math.max(0, width - gutter);
-  const slotW = total > 0 ? plotW / total : 0;
-  const gap = slotW > 12 ? 2 : 1;
-  const top = p.compact ? 12 : 16;
-  const stripeH = p.compact ? (multi ? 13 : 26) : multi ? 21 : 42;
-  const rowGap = multi ? 3 : 0;
-  const stripesBottom = top + p.rows.length * stripeH + (p.rows.length - 1) * rowGap;
-  const height = stripesBottom + (p.compact ? 6 : 14);
-  const xOf = (slot: number) => gutter + slot * slotW;
   const available = new Set(p.dates);
   const selectedSlot = dekadSlot(p.selected);
-  const idx = p.dates.indexOf(p.selected);
-  const order = [...p.legend.classes.keys()]; // dry_3 … wet_3, as in the catalog
+  const hoverSlot = hoverDate ? dekadSlot(hoverDate) : -1;
+  const hatch = `tl-hatch-${uid}`;
+  const glow = `tl-glow-${uid}`;
+  const rowY = (ri: number) => l.top + ri * (l.stripeH + l.rowGap);
+  const head = selectedSlot >= 0 && available.has(p.selected);
+  return (
+    <svg width={width} height={l.height} className="timeline-svg" aria-hidden="true">
+      <defs>
+        <pattern id={hatch} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="5" className="timeline-hatch" strokeWidth="1.2" />
+        </pattern>
+        <filter id={glow} x="-100%" y="-30%" width="300%" height="160%">
+          <feGaussianBlur stdDeviation="2.6" />
+        </filter>
+      </defs>
+      <MonthLane l={l} forecast={p.forecast !== null} compact={p.compact} />
+      {head && <PlayheadGlow slot={selectedSlot} l={l} glow={glow} />}
+      {l.gutter > 0 &&
+        p.rows.map((r, ri) => (
+          <text key={r.id} x={0} y={rowY(ri) + l.stripeH / 2 + 4} className="timeline-rowlabel">
+            {r.label}
+          </text>
+        ))}
+      {p.rows.map((r, ri) => (
+        <StripeRow key={r.id} row={r} y0={rowY(ri)} l={l} slots={slots} available={available} legend={p.legend} hatch={hatch} />
+      ))}
+      {!p.compact && <ObservationTicks dates={p.dates} l={l} />}
+      {hoverSlot >= 0 && hoverSlot !== selectedSlot && (
+        <rect x={xOfSlot(l, hoverSlot)} y={l.top - 1} width={l.slotW} height={l.stripesBottom - l.top + 2} className="timeline-hover" rx={2} />
+      )}
+      {head && <Playhead slot={selectedSlot} l={l} />}
+      {!p.compact && <PeakMarks markers={p.markers} l={l} />}
+      {p.forecast && <ForecastWindow l={l} compact={p.compact} word={t.situation.forecast} forecast={p.forecast} />}
+    </svg>
+  );
+}
 
-  const valueText = (d: string) => {
+/** The spoken value of a date: its share of the territory with rain clearly below usual, per row when there are several. */
+function useValueText(rows: readonly TimelineRow[]): (d: string) => string {
+  const { t, locale } = useI18n();
+  return (d) => {
     const date = formatDateLong(d, locale);
-    if (multi) {
+    if (rows.length > 1) {
       const parts = rowShareParts(
-        p.rows.map((r) => ({ label: r.label, share: r.shareAt(d) })),
+        rows.map((r) => ({ label: r.label, share: r.shareAt(d) })),
         (s) => fmtPct(s, 0) ?? '',
         t.common.noData,
       );
       return t.timeline.valueTextRows(date, parts);
     }
-    const s = p.rows[0]?.shareAt(d) ?? null;
+    const s = rows[0]?.shareAt(d) ?? null;
     return s === null ? t.timeline.valueTextNone(date) : t.timeline.valueText(date, fmtPct(s, 0) ?? '');
   };
+}
 
-  const dateAt = (clientX: number, el: Element) => {
-    const r = el.getBoundingClientRect();
-    const slot = Math.floor((clientX - r.left - gutter) / Math.max(1, slotW));
-    return nearestDate(p.dates, Math.min(35, Math.max(0, slot)));
-  };
-
-  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (!p.dates.length) return;
-    dragging.current = true;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    if (p.playing) p.onPlaying(false);
-    const d = dateAt(e.clientX, e.currentTarget);
+/** Pointer and keyboard on the strip: scrubbing and the arrow keys visit only the available dates. */
+function useScrub(p: Props, l: StripLayout) {
+  const [hoverDate, setHoverDate] = useState<string | null>(null);
+  const [scrubbing, setScrubbing] = useState(false);
+  const dragging = useRef(false);
+  const dateAt = (clientX: number, el: Element) => nearestDate(p.dates, slotAt(l, clientX - el.getBoundingClientRect().left));
+  const select = (d: string | null) => {
     if (d && d !== p.selected) p.onSelect(d);
   };
-  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const d = dateAt(e.clientX, e.currentTarget);
-    if (e.pointerType === 'mouse') setHoverDate(d);
-    if (dragging.current && d && d !== p.selected) p.onSelect(d);
-  };
-  const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
+  const end = (e: PointerEvent<HTMLDivElement>) => {
     dragging.current = false;
+    setScrubbing(false);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const next = dateKey(p.dates, p.selected, e.key);
-    if (next === null) return;
-    e.preventDefault();
-    if (p.playing) p.onPlaying(false);
-    if (next !== p.selected) p.onSelect(next);
+  const handlers = {
+    onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+      if (!p.dates.length) return;
+      dragging.current = true;
+      setScrubbing(true);
+      e.currentTarget.setPointerCapture(e.pointerId);
+      if (p.playing) p.onPlaying(false);
+      select(dateAt(e.clientX, e.currentTarget));
+    },
+    onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+      const d = dateAt(e.clientX, e.currentTarget);
+      if (e.pointerType === 'mouse') setHoverDate(d);
+      if (dragging.current) select(d);
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+    onPointerLeave: () => setHoverDate(null),
+    onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
+      const next = dateKey(p.dates, p.selected, e.key);
+      if (next === null) return;
+      e.preventDefault();
+      if (p.playing) p.onPlaying(false);
+      select(next);
+    },
   };
+  return { hoverDate, scrubbing, handlers };
+}
 
-  const hatch = `tl-hatch-${uid}`;
-  const last = p.dates[p.dates.length - 1];
+/** The strip as one slider over the available dates, with its hover tip. */
+function TimelineTrack(p: Props) {
+  const { t } = useI18n();
+  const uid = useId().replace(/:/g, '');
+  const [wrapRef, width] = useElementWidth<HTMLDivElement>();
+  const l = stripLayout({ width, rows: p.rows.length, compact: p.compact, forecast: p.forecast !== null });
+  const { hoverDate, scrubbing, handlers } = useScrub(p, l);
+  const valueText = useValueText(p.rows);
   const hoverSlot = hoverDate ? dekadSlot(hoverDate) : -1;
-
   return (
-    <section className={`timeline${p.compact ? ' is-compact' : ''}`} aria-label={t.timeline.aria(p.year)} data-obstruct="bottom">
-      <div className="timeline-controls">
-        <button
-          type="button"
-          className="timeline-play"
-          onClick={() => p.onPlaying(!p.playing)}
-          disabled={p.dates.length < 2 || p.forecast !== null}
-          aria-label={p.playing ? t.timeline.pause : t.timeline.play}
-          title={p.playing ? t.timeline.pause : t.timeline.play}
-        >
-          <Icon name={p.playing ? 'pause' : 'play'} />
-        </button>
-        <div className="timeline-date">
-          <p className="timeline-date-main num" aria-live="polite">
-            {p.selected ? formatDateLong(p.selected, locale) : t.common.noData}
-          </p>
-          <p className="timeline-date-sub">
-            {p.note ?? (p.selected === last ? t.timeline.latest : t.timeline.observedSpan)}
-          </p>
-        </div>
-        {!p.compact && (
-          <div className="timeline-speed" role="radiogroup" aria-label={t.timeline.speed}>
-            {PLAYBACK_SPEEDS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={p.speed === s}
-                tabIndex={p.speed === s ? 0 : -1}
-                className="timeline-speed-opt num"
-                disabled={p.forecast !== null}
-                onClick={() => p.onSpeed(s)}
-                onKeyDown={(e) => {
-                  const i = PLAYBACK_SPEEDS.indexOf(p.speed);
-                  const n = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : null;
-                  if (n === null) return;
-                  e.preventDefault();
-                  const v = PLAYBACK_SPEEDS[(n + PLAYBACK_SPEEDS.length) % PLAYBACK_SPEEDS.length];
-                  if (v !== undefined) p.onSpeed(v);
-                }}
-              >
-                {s}×
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+    <div
+      ref={wrapRef}
+      className={`timeline-track${scrubbing ? ' is-scrubbing' : ''}`}
+      role="slider"
+      tabIndex={p.dates.length ? 0 : -1}
+      aria-label={t.timeline.sliderAria}
+      aria-describedby={`tl-desc-${uid}`}
+      aria-valuemin={1}
+      aria-valuemax={Math.max(1, p.dates.length)}
+      aria-valuenow={p.dates.indexOf(p.selected) + 1}
+      aria-valuetext={p.selected ? valueText(p.selected) : t.common.noData}
+      {...handlers}
+    >
+      <p id={`tl-desc-${uid}`} className="sr-only">
+        {t.timeline.legend} {t.timeline.noInterp}
+      </p>
+      {width > 0 && <TimelineSvg p={p} l={l} width={width} uid={uid} hoverDate={hoverDate} />}
+      {hoverDate && hoverSlot >= 0 && (
+        <span className="timeline-tip" style={{ left: Math.min(Math.max(xOfSlot(l, hoverSlot) + l.slotW / 2, 90), width - 90) }}>
+          {valueText(hoverDate)}
+        </span>
+      )}
+    </div>
+  );
+}
 
-      <div
-        ref={wrapRef}
-        className="timeline-track"
-        role="slider"
-        tabIndex={p.dates.length ? 0 : -1}
-        aria-label={t.timeline.sliderAria}
-        aria-describedby={`tl-desc-${uid}`}
-        aria-valuemin={1}
-        aria-valuemax={Math.max(1, p.dates.length)}
-        aria-valuenow={idx + 1}
-        aria-valuetext={p.selected ? valueText(p.selected) : t.common.noData}
-        onKeyDown={onKey}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onPointerLeave={() => setHoverDate(null)}
-      >
-        <p id={`tl-desc-${uid}`} className="sr-only">
-          {t.timeline.legend} {t.timeline.noInterp}
-        </p>
-        {width > 0 && (
-          <svg width={width} height={height} className="timeline-svg" aria-hidden="true">
-            <defs>
-              <pattern id={hatch} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <line x1="0" y1="0" x2="0" y2="5" className="timeline-hatch" strokeWidth="1.2" />
-              </pattern>
-            </defs>
-
-            {Array.from({ length: 12 }, (_, m) => (
-              <g key={m}>
-                <line x1={xOf(m * 3)} x2={xOf(m * 3)} y1={top - (p.compact ? 3 : 5)} y2={stripesBottom} className="timeline-month-rule" />
-                {(!p.compact || m % 2 === 0) && (
-                  <text x={xOf(m * 3) + 3} y={top - (p.compact ? 3 : 5)} className="timeline-month">
-                    {monthShort(m, locale)}
-                  </text>
-                )}
-              </g>
-            ))}
-
-            {multi &&
-              !p.compact &&
-              p.rows.map((r, ri) => (
-                <text key={r.id} x={0} y={top + ri * (stripeH + rowGap) + stripeH / 2 + 4} className="timeline-rowlabel">
-                  {r.label}
-                </text>
-              ))}
-
-            {p.rows.map((r, ri) => {
-              const y0 = top + ri * (stripeH + rowGap);
-              return slots.map((d, s) => {
-                const x = xOf(s) + gap / 2;
-                const w = Math.max(1, slotW - gap);
-                const col = r.stripes.get(d);
-                if (!available.has(d) || !col) {
-                  return <rect key={`${r.id}-${d}`} x={x} y={y0} width={w} height={stripeH} fill={`url(#${hatch})`} className="timeline-missing" />;
-                }
-                if (!col.shares) {
-                  return <rect key={`${r.id}-${d}`} x={x} y={y0} width={w} height={stripeH} fill={p.legend.no_data_color} rx={1} />;
-                }
-                let y = y0;
-                const parts = order.map((ci) => {
-                  const h = (col.shares?.[ci] ?? 0) * stripeH;
-                  const rect = h > 0.01 ? <rect key={ci} x={x} y={y} width={w} height={h} fill={p.legend.classes[ci]?.color} /> : null;
-                  y += h;
-                  return rect;
-                });
-                const nd = col.nodata * stripeH;
-                return (
-                  <g key={`${r.id}-${d}`}>
-                    {parts}
-                    {nd > 0.01 && <rect x={x} y={y0 + stripeH - nd} width={w} height={nd} fill={p.legend.no_data_color} />}
-                  </g>
-                );
-              });
-            })}
-
-            {hoverSlot >= 0 && hoverSlot !== selectedSlot && (
-              <rect x={xOf(hoverSlot)} y={top - 1} width={slotW} height={stripesBottom - top + 2} className="timeline-hover" rx={2} />
-            )}
-
-            {selectedSlot >= 0 && available.has(p.selected) && (
-              <g className="timeline-playhead">
-                <rect x={xOf(selectedSlot) + 0.5} y={top - 2} width={Math.max(2, slotW - 1)} height={stripesBottom - top + 4} rx={2.5} />
-                <path d={`M${xOf(selectedSlot) + slotW / 2 - 4},${stripesBottom + 7} l4,-5 l4,5 z`} />
-              </g>
-            )}
-
-            {!p.compact &&
-              p.markers.map((mk) => {
-                const s = dekadSlot(mk.date);
-                if (s < 0) return null;
-                const cx = xOf(s) + slotW / 2;
-                return mk.kind === 'peak' ? (
-                  <g key={`${mk.kind}-${mk.date}`} className="timeline-marker">
-                    <circle cx={cx} cy={stripesBottom + 10} r={2.6} />
-                    <title>{mk.label}</title>
-                  </g>
-                ) : null;
-              })}
-
-            {p.forecast && (
-              <g className="timeline-forecast">
-                <title>{p.forecast.label}</title>
-                <rect
-                  x={xOf(slots.length + GAP_SLOTS) + 1}
-                  y={top - 1}
-                  width={FORECAST_SLOTS * slotW - 2}
-                  height={stripesBottom - top + 2}
-                  rx={4}
-                />
-                {p.compact ? (
-                  <text x={xOf(slots.length + GAP_SLOTS) + 5} y={top + (stripesBottom - top) / 2 + 4} className="timeline-forecast-label">
-                    {t.situation.forecast}
-                  </text>
-                ) : (
-                  <text x={xOf(slots.length + GAP_SLOTS) + 7} y={top + (stripesBottom - top) / 2 - 2} className="timeline-forecast-label">
-                    <tspan>{t.situation.forecast}</tspan>
-                    <tspan x={xOf(slots.length + GAP_SLOTS) + 7} dy={13} className="timeline-forecast-season">
-                      {p.forecast.short}
-                    </tspan>
-                  </text>
-                )}
-              </g>
-            )}
-          </svg>
-        )}
-        {hoverDate && hoverSlot >= 0 && (
-          <span className="timeline-tip" style={{ left: Math.min(Math.max(xOf(hoverSlot) + slotW / 2, 90), width - 90) }}>
-            {valueText(hoverDate)}
-          </span>
-        )}
-      </div>
+/**
+ * The timeline is data: every column is one 10-day observation, split into the share of the territory in each
+ * drought class. Dates a source lacks are hatched and cannot be selected; playback and scrubbing visit only
+ * available dates and never interpolate between them.
+ */
+export function Timeline(p: Props) {
+  const { t } = useI18n();
+  const last = p.dates[p.dates.length - 1];
+  return (
+    <section className={`timeline${p.compact ? ' is-compact' : ''}`} aria-label={t.timeline.aria(p.year)} aria-busy={p.years?.loading != null} data-obstruct="bottom">
+      <TimelineControls
+        selected={p.selected}
+        note={p.years?.loading != null ? t.years.loading(p.years.loading) : (p.note ?? (p.selected === last ? t.timeline.latest : t.timeline.observedSpan(p.year)))}
+        canPlay={p.dates.length >= 2 && p.forecast === null}
+        playing={p.playing}
+        onPlaying={p.onPlaying}
+        speed={p.speed}
+        onSpeed={p.onSpeed}
+        forecast={p.forecast !== null}
+        compact={p.compact}
+        years={p.years}
+      />
+      <TimelineTrack {...p} />
     </section>
   );
 }

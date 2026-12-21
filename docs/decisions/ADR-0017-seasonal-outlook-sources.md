@@ -26,3 +26,30 @@ The owner asked for a real seasonal outlook for January–March 2027 over Hondur
 ## Consequences
 - Raw NMME probabilities can reach 100 % (temperature, Jan–Mar 2027). The interface explains that uncalibrated ensembles can overstate confidence, and shows the calibrated IRI probabilities beside them.
 - Open: IRI licence and reference climatology; owner decision before any public redistribution (alongside DEC-34). Monthly re-issue requires running `gci-engine outlook-fetch --issue-month N` and choosing the new target.
+
+## Amendment (2026-12-19): every stored season, schema 2.1.0
+**Context.** The owner asked how the app could say more about 2027 for Honduran producers. GCI does not make its own forecasts (`05_NON_GOALS.md`), and the stored December 2026 files already held more seasons than the app showed. The owner approved showing them ("Sí, empieza", 2026-12-19). No new download and no new provider.
+
+**What the stored files contain (checked on 2026-12-19).** IRI: one issue (`F` = December 2026) with leads 1–4, which are Jan–Mar, Feb–Apr, Mar–May and Apr–Jun 2027. NMME: `initial_time` = December 2026, with seasons that start from December 2026 through June 2027. The Dec–Feb season has lead 0 and is already under way, so it is left out.
+
+**Decision.**
+- The engine builds every season in the stored files with lead ≥ 1. It writes one file per source, variable and season: `outlook/<source>_<variable>_<YYYY-MM>.json`. YYYY-MM is the first month of the season.
+- Before reading, the engine checks that each file belongs to the expected issue (IRI `F`, NMME `initial_time`). Every season of a source must share that source's grid, which is stored once as `cells_<source>.geojson`.
+- `catalog.outlook` (schema 2.1.0):
+  - `seasons[]`: each has `target`, `lead_months`, `valid` and `sources`, where `sources` lists only the sources that forecast that season. A season may also have a `predictability_note` flag.
+  - `default_target`: the first season.
+  - Refs in `sources[]` gain `target` and `lead_months`.
+  - The top-level `valid` field is removed. The web reads a 2.0 package as a single season.
+- `source_meta[*].lead_note` is generated from the issue and the stored seasons. It is no longer fixed text for Jan–Mar.
+- **Lead time.**
+  - The interface shows each season's lead.
+  - It also states that these files carry no skill by lead, so GCI cannot show how reliability changes from one season to the next.
+  - Seasons starting in April or May carry a context note about El Niño forecasts, not about the skill of these products. The note quotes a verified source: the El Niño trigger of the Honduran Red Cross / IFRC drought Early Action Protocol (2023) excludes the Apr–Jun and May–Jul seasons because of the "predictability barrier" (`docs/research/2026-12-17-alertas-y-base-evidencia.md`, T1).
+- May–Jul and Jun–Aug 2027 exist only in NMME, which is raw and uncalibrated. The interface says so and never fills the IRI slot.
+- Each season is a 3-month forecast, never a forecast for the calendar year 2027. The interface does not attach agricultural season names (Primera, Postrera) to these months: the planting dates for Choluteca and Valle are not supported by verified evidence (same research note, §5.3).
+
+**Consequences.**
+- The package now has 20 outlook files instead of 4, about 124 KiB in total.
+- Jan–Mar 2027 values are unchanged: the cells, region summaries and grids are byte-for-byte equal to the 2.0 package.
+- `build()` no longer takes a `target` argument.
+- A monthly re-issue (`outlook-fetch --issue-month N`) extends the seasons on its own, with no code change.
