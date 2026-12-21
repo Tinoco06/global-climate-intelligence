@@ -25,3 +25,4 @@ packages = ["src/gci_engine"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+faulthandler_timeout = 60
