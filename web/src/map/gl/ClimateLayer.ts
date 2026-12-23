@@ -1,15 +1,19 @@
 import type * as maplibregl from 'maplibre-gl';
 import type { FieldData } from '../fields';
-import { colorStrip, parseColor, type Rgba } from './color';
-import { createMeshes, createProgram, createStrip, uploadField, type FieldTextures, type MeshRange, type MeshSet, type Program } from './gpu';
+import { ClimateGpu, type ClimateShapes, type Ramp } from './ClimateGpu';
+import { parseColor, type Rgba } from './color';
+import { groundFrame } from './ground';
 import type { Mesh } from './mesh';
-import { FLAT_FRAGMENT, FRAGMENT, HATCH_PERIOD, MAX_SLOTS, VERTEX } from './shaders';
-import { Eased, FieldTransition, type FieldView, type TransitionTiming } from './transition';
+import { HATCH_PERIOD } from './shaders';
+import { meshBox } from './surface';
+import { Eased, FieldTransition, type FieldView, type Slot, type TransitionTiming } from './transition';
 
 export type Pane = 'left' | 'right';
 
 /** Map colours the layer needs; the data's own colours always come from the field. */
 export interface ClimateColors {
+  /** the country's ground, under the data */
+  land: string;
   /** ground of a no-data area and the lines hatched over it */
   noData: string;
   noDataLine: string;
@@ -34,25 +38,14 @@ interface Options {
   departments: ReadonlyMap<string, Mesh>;
   field: (id: string) => FieldData | null;
   /** continuous ramp of the smooth view and the value range it covers */
-  ramp: { lut: Uint8Array; domain: readonly [number, number] };
+  ramp: Ramp;
   colors: ClimateColors;
   /** the layer cannot draw on this device; called once */
   onError: (e: Error) => void;
 }
 
-/** Everything that lives on the GPU. Dropped as a whole when the context is lost and rebuilt on the next frame. */
-interface Gpu {
-  climate: Program;
-  flat: Program;
-  meshes: MeshSet;
-  country: MeshRange;
-  departments: Map<string, MeshRange>;
-  ramp: WebGLTexture;
-  fields: Map<string, FieldTextures>;
-}
-
 /** One target to draw into: the screen, or one square of terrain. */
-interface Target {
+export interface Target {
   matrix: Float32Array;
   dpr: number;
   anchor: number;
@@ -61,8 +54,25 @@ interface Target {
   flat: boolean;
 }
 
-const UNIT = { values: 0, classes: 1, ramp: 2, palette: 3 } as const;
-const premultiplied = ([r, g, b, a]: Rgba, k: number): [number, number, number, number] => [r * a * k, g * a * k, b * a * k, a * k];
+/** What one side of the map shows at this instant: published dates of one dataset, and how visible they are. */
+export interface PaneState {
+  field: FieldData;
+  slots: readonly Slot[];
+  alpha: number;
+  /** the cell under the pointer, as column and row */
+  hover: readonly [number, number] | null;
+}
+
+/** How the data is drawn at this instant, whatever it is drawn on. */
+export interface Look {
+  smooth: number;
+  bicubic: boolean;
+  /** the opening's disc: centre and radius in degrees; a negative radius shows everything */
+  reveal: readonly [lon: number, lat: number, radius: number];
+  colors: Record<keyof ClimateColors, Rgba>;
+  /** strength of the veil over each department */
+  dim: ReadonlyMap<string, number>;
+}
 
 /** Matrix from normalised Web Mercator to the clip space of one tile (south-west corner at −1, −1). */
 export function tileMatrix({ z, x, y }: { z: number; x: number; y: number }): Float32Array {
@@ -75,7 +85,9 @@ export function tileMatrix({ z, x, y }: { z: number; x: number; y: number }): Fl
  * cell by cell in the engine's classes (native) or interpolated between neighbouring cells (smooth).
  *
  * Changing date, source, opacity or view only moves uniforms, so nothing is rebuilt while the map plays or is
- * dragged. With terrain on, the same drawing goes into the terrain's tiles.
+ * dragged. With terrain on, `surface` draws the same data straight onto the 3D ground, below every other layer, and
+ * this layer only cuts the country out of the terrain's textures: they hold what stays still, and are not drawn again
+ * when the data moves. Without `surface` in the map the same drawing goes into the terrain's textures.
  */
 export class ClimateLayer implements maplibregl.CustomLayerInterface {
   readonly id: string;
@@ -83,10 +95,17 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
   readonly renderingMode = '2d' as const;
   terrainTileRevision = 0;
 
+  /** The data on the 3D ground, as a layer of its own. To be added below every other layer while terrain is on. */
+  readonly surface: maplibregl.CustomLayerInterface;
+
   private map: maplibregl.Map | null = null;
-  private gpu: Gpu | null = null;
+  private gpu: ClimateGpu | null = null;
   private broken = false;
   private frame = 0;
+  /** the surface is in the map and draws the data: the terrain's textures leave the country to it */
+  private live = false;
+  /** the surface could not be drawn on this device: the terrain's textures hold the data from then on */
+  private surfaceFailed = false;
 
   private readonly panes: Record<Pane, FieldTransition> = { left: new FieldTransition(), right: new FieldTransition() };
   private readonly opacity = new Eased(1);
@@ -100,11 +119,22 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
   private hover: HoverCell | null = null;
   private colors: Record<keyof ClimateColors, Rgba>;
   private readonly matrix = new Float32Array(16);
+  private readonly shapes: ClimateShapes;
 
   constructor(private readonly options: Options) {
     this.id = options.id;
     this.dim = new Map([...options.departments.keys()].map((id) => [id, new Eased(0)]));
     this.colors = readColors(options.colors);
+    this.shapes = { country: options.country, departments: options.departments, box: meshBox(options.country) };
+    this.surface = {
+      id: `${options.id}-surface`,
+      type: 'custom',
+      renderingMode: '3d',
+      onAdd: () => this.setLive(!this.surfaceFailed),
+      onRemove: () => this.setLive(false),
+      prerender: (gl) => this.onSurface(gl, () => this.resources(gl).prepareSurface()),
+      render: (gl, input) => this.onSurface(gl, () => this.drawSurface(gl, input)),
+    };
   }
 
   // ---- what to show. Each call takes effect over `ms` (0: at once) and asks for the frames it needs.
@@ -127,11 +157,7 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
    */
   setFieldSource(field: (id: string) => FieldData | null): void {
     this.options.field = field;
-    const g = this.gpu;
-    if (g) {
-      for (const f of g.fields.values()) f.dispose();
-      g.fields.clear();
-    }
+    this.gpu?.forgetFields();
     this.refresh();
   }
 
@@ -201,10 +227,18 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
     for (const part of [this.panes.left, this.panes.right, this.opacity, this.smooth, this.reveal, ...this.dim.values()]) {
       moving = part.update(now) || moving;
     }
-    this.terrainTileRevision++;
+    if (!this.live) this.terrainTileRevision++;
     this.map.triggerRepaint();
     if (moving) this.refresh();
   };
+
+  /** The terrain's textures change once, between holding the data and leaving the country to the live surface. */
+  private setLive(live: boolean): void {
+    if (live === this.live) return;
+    this.live = live;
+    this.terrainTileRevision++;
+    this.map?.triggerRepaint();
+  }
 
   // ---- MapLibre custom layer
 
@@ -218,20 +252,18 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
     map.off('webglcontextlost', this.forget);
-    const g = this.gpu;
-    if (g) {
-      g.climate.dispose();
-      g.flat.dispose();
-      g.meshes.dispose();
-      for (const f of g.fields.values()) f.dispose();
-    }
+    this.gpu?.dispose();
     this.gpu = null;
     this.map = null;
   }
 
-  /** The browser took the context: its handles are gone and must not be used or freed. */
+  /**
+   * The browser took the context: its handles are gone and must not be used or freed. The map drops its custom layers
+   * at the same time, not always with a call to `onRemove`: until the surface is added again, there is none.
+   */
   private readonly forget = (): void => {
     this.gpu = null;
+    this.setLive(false);
   };
 
   render(gl: WebGL2RenderingContext, input: maplibregl.CustomRenderMethodInput): void {
@@ -244,28 +276,52 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
   }
 
   renderToTerrainTile(gl: WebGL2RenderingContext, input: maplibregl.CustomTerrainRenderInput): void {
-    this.draw(gl, { matrix: tileMatrix(input.tileID.canonical), dpr: 2, anchor: 0, width: input.width, height: input.height, flat: false });
+    const matrix = tileMatrix(input.tileID.canonical);
+    if (this.live) {
+      this.guard(gl, () => {
+        const g = this.resources(gl);
+        g.bind();
+        g.cutOut(matrix);
+        gl.bindVertexArray(null);
+      });
+      return;
+    }
+    this.draw(gl, { matrix, dpr: 2, anchor: 0, width: input.width, height: input.height, flat: false });
   }
 
   private draw(gl: WebGL2RenderingContext, target: Target): void {
-    if (this.broken) return;
-    try {
-      const g = (this.gpu ??= this.build(gl));
-      g.meshes.bind();
+    this.guard(gl, () => {
+      const g = this.resources(gl);
+      const look = this.look();
+      g.bind();
       if (this.divider === null || !target.flat) {
-        this.drawPane(gl, g, 'left', target);
+        g.drawPane(this.paneState('left', target.flat), look, target);
       } else {
         const x = Math.round(this.divider * target.width);
         gl.enable(gl.SCISSOR_TEST);
         gl.scissor(0, 0, x, target.height);
-        this.drawPane(gl, g, 'left', target);
+        g.drawPane(this.paneState('left', true), look, target);
         gl.scissor(x, 0, target.width - x, target.height);
-        this.drawPane(gl, g, 'right', target);
+        g.drawPane(this.paneState('right', true), look, target);
         gl.disable(gl.SCISSOR_TEST);
       }
-      this.drawVeil(gl, g, target);
+      g.drawVeil(look, target);
       gl.bindVertexArray(null);
+    });
+  }
+
+  private drawSurface(gl: WebGL2RenderingContext, input: maplibregl.CustomRenderMethodInput): void {
+    const frame = this.map && groundFrame(this.map, input, this.shapes.box);
+    if (frame) this.resources(gl).drawSurface(frame, this.paneState('left', false), this.look(), this.map?.getPixelRatio() ?? 1);
+  }
+
+  /** Run a drawing; what cannot be drawn ends the layer, once, and says why. */
+  private guard(gl: WebGL2RenderingContext, drawing: () => void): void {
+    if (this.broken) return;
+    try {
+      drawing();
     } catch (e) {
+      if (gl.isContextLost()) return; // nothing wrong with the drawing: it is done again on the next context
       this.broken = true;
       gl.disable(gl.SCISSOR_TEST);
       gl.bindVertexArray(null);
@@ -273,87 +329,40 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
     }
   }
 
-  private build(gl: WebGL2RenderingContext): Gpu {
-    const climate = createProgram(gl, VERTEX, FRAGMENT);
-    const flat = createProgram(gl, VERTEX, FLAT_FRAGMENT);
-    const ids = [...this.options.departments.keys()];
-    const meshes = createMeshes(gl, [this.options.country, ...this.options.departments.values()]);
-    climate.use();
-    gl.uniform1i(climate.at('u_values'), UNIT.values);
-    gl.uniform1i(climate.at('u_classes'), UNIT.classes);
-    gl.uniform1i(climate.at('u_ramp'), UNIT.ramp);
-    gl.uniform1i(climate.at('u_palette'), UNIT.palette);
-    return {
-      climate,
-      flat,
-      meshes,
-      country: meshes.ranges[0]!,
-      departments: new Map(ids.map((id, i) => [id, meshes.ranges[i + 1]!])),
-      ramp: createStrip(gl, this.options.ramp.lut, true),
-      fields: new Map(),
-    };
-  }
-
-  private textures(gl: WebGL2RenderingContext, g: Gpu, field: FieldData): FieldTextures {
-    let t = g.fields.get(field.id);
-    if (!t) {
-      t = uploadField(gl, field, colorStrip(field.colors));
-      g.fields.set(field.id, t);
+  /** Run a drawing of the live surface; where it cannot be done, the data goes back into the terrain's textures. */
+  private onSurface(gl: WebGL2RenderingContext, drawing: () => void): void {
+    if (!this.live || this.broken) return;
+    try {
+      drawing();
+    } catch (e) {
+      if (gl.isContextLost()) return;
+      console.warn('The data cannot be drawn straight onto the 3D ground here; it goes into the terrain textures instead.', e);
+      this.surfaceFailed = true;
+      this.setLive(false);
     }
-    return t;
   }
 
-  private drawPane(gl: WebGL2RenderingContext, g: Gpu, pane: Pane, target: Target): void {
+  private resources(gl: WebGL2RenderingContext): ClimateGpu {
+    return (this.gpu ??= new ClimateGpu(gl, this.shapes, this.options.ramp));
+  }
+
+  /** What a side shows now; null when there is nothing to draw. */
+  private paneState(pane: Pane, hover: boolean): PaneState | null {
     const state = this.panes[pane].state();
     const alpha = state.presence * this.opacity.value;
     const field = state.field === null || alpha <= 0 ? null : this.options.field(state.field);
-    if (!field) return;
-    const textures = this.textures(gl, g, field);
-    const bind = (unit: number, kind: number, texture: WebGLTexture) => {
-      gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(kind, texture);
-    };
-    bind(UNIT.values, gl.TEXTURE_2D_ARRAY, textures.values);
-    bind(UNIT.classes, gl.TEXTURE_2D_ARRAY, textures.classes);
-    bind(UNIT.ramp, gl.TEXTURE_2D, g.ramp);
-    bind(UNIT.palette, gl.TEXTURE_2D, textures.palette);
-
-    const u = g.climate;
-    u.use();
-    const layers = new Int32Array(MAX_SLOTS);
-    const weights = new Float32Array(MAX_SLOTS);
-    state.slots.forEach((s, i) => {
-      layers[i] = s.layer;
-      weights[i] = s.weight;
-    });
-    gl.uniformMatrix4fv(u.at('u_matrix'), false, target.matrix);
-    gl.uniform1iv(u.at('u_layers'), layers);
-    gl.uniform1fv(u.at('u_weights'), weights);
-    gl.uniform1f(u.at('u_alpha'), alpha);
-    const [revealLon, revealLat, revealRadius] = this.revealDisc;
-    gl.uniform3f(u.at('u_reveal'), revealLon, revealLat, this.reveal.value >= 1 ? -1 : this.reveal.value * revealRadius);
-    gl.uniform1f(u.at('u_dpr'), target.dpr);
-    gl.uniform1f(u.at('u_anchor'), target.anchor);
-    this.setFieldUniforms(gl, u, field, target.flat ? this.hoverTexel(pane, field) : null);
-    gl.drawElements(gl.TRIANGLES, g.country.count, gl.UNSIGNED_INT, g.country.offset);
+    return field && { field, slots: state.slots, alpha, hover: hover ? this.hoverTexel(pane, field) : null };
   }
 
-  private setFieldUniforms(gl: WebGL2RenderingContext, u: Program, field: FieldData, hover: readonly [number, number] | null): void {
-    const { grid } = field;
-    const { domain } = this.options.ramp;
-    const color = (name: string, c: Rgba) => gl.uniform4f(u.at(name), c[0], c[1], c[2], c[3]);
-    gl.uniform4f(u.at('u_grid'), grid.lon0, grid.lat0, grid.res, 0);
-    gl.uniform2i(u.at('u_size'), grid.nx, grid.ny);
-    gl.uniform2f(u.at('u_domain'), domain[0], domain[1]);
-    gl.uniform1f(u.at('u_smooth'), this.smooth.value);
-    gl.uniform1i(u.at('u_bicubic'), this.bicubic ? 1 : 0);
-    gl.uniform1i(u.at('u_hasValues'), field.values ? 1 : 0);
-    gl.uniform2i(u.at('u_hover'), hover ? hover[0] : -1, hover ? hover[1] : -1);
-    color('u_gapFill', this.colors.noData);
-    color('u_gapLine', this.colors.noDataLine);
-    color('u_cellLine', this.colors.cellLine);
-    color('u_hoverLine', this.colors.hoverCell);
-    color('u_hoverRing', this.colors.hoverCellRing);
+  private look(): Look {
+    const [lon, lat, radius] = this.revealDisc;
+    return {
+      smooth: this.smooth.value,
+      bicubic: this.bicubic,
+      reveal: [lon, lat, this.reveal.value >= 1 ? -1 : this.reveal.value * radius],
+      colors: this.colors,
+      dim: new Map([...this.dim].map(([id, dim]) => [id, dim.value])),
+    };
   }
 
   private hoverTexel(pane: Pane, { id, grid }: FieldData): readonly [number, number] | null {
@@ -361,25 +370,11 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
     const texel = h && h.pane === pane && h.field === id ? grid.cellToTexel[h.cell] : undefined;
     return texel === undefined ? null : [texel % grid.nx, Math.floor(texel / grid.nx)];
   }
-
-  private drawVeil(gl: WebGL2RenderingContext, g: Gpu, target: Target): void {
-    let ready = false;
-    for (const [id, dim] of this.dim) {
-      const range = g.departments.get(id);
-      if (!range || dim.value <= 0) continue;
-      if (!ready) {
-        ready = true;
-        g.flat.use();
-        gl.uniformMatrix4fv(g.flat.at('u_matrix'), false, target.matrix);
-      }
-      gl.uniform4fv(g.flat.at('u_color'), premultiplied(this.colors.mask, dim.value));
-      gl.drawElements(gl.TRIANGLES, range.count, gl.UNSIGNED_INT, range.offset);
-    }
-  }
 }
 
 function readColors(c: ClimateColors): Record<keyof ClimateColors, Rgba> {
   return {
+    land: parseColor(c.land),
     noData: parseColor(c.noData),
     noDataLine: parseColor(c.noDataLine),
     cellLine: parseColor(c.cellLine),

@@ -15,7 +15,7 @@ import { triangulate } from './gl/mesh';
 import { openingCenter, openingRadius } from './opening';
 import type { TransitionTiming } from './gl/transition';
 import type { HoverStore } from './hover';
-import { addGeography, applyPalette, baseStyle, CLIMATE_LAYER, FIRST_LINE_LAYER } from './layers';
+import { addClimate, addGeography, applyPalette, baseStyle, CLIMATE_LAYER } from './layers';
 import type { MapOptions } from './options';
 import { MAP_PALETTES, type MapPalette } from './palette';
 import { fieldOn, panesFor } from './panes';
@@ -76,6 +76,7 @@ export interface EngineOptions {
 }
 
 const climateColors = (p: MapPalette): ClimateColors => ({
+  land: p.land,
   noData: p.noData,
   noDataLine: p.noDataLine,
   cellLine: p.cellLine,
@@ -259,7 +260,11 @@ export class MapEngine {
     // the 3D view raises Honduras as a scale model of the country
     const block = this.pkg.boundaries.features.filter((f) => f.properties.level === 'country').flatMap((f) => exteriorRings(f.geometry));
     if (block.length) serveBlock(index, block);
-    const terrain = new TerrainView(this.map, index, this.palette, { fineMesh: this.quality.level === 'high', block: block.length ? block : null });
+    const terrain = new TerrainView(this.map, index, this.palette, {
+      fineMesh: this.quality.level === 'high',
+      block: block.length ? block : null,
+      surface: this.climate.surface,
+    });
     this.terrain = terrain;
     terrain.setRelief(this.reliefShown());
     this.apply3d();
@@ -557,7 +562,8 @@ export class MapEngine {
   private readonly onContextLost = (): void => {
     this.hovered = null;
     this.map.once('style.load', () => {
-      if (!this.map.getLayer(CLIMATE_LAYER)) this.map.addLayer(this.climate, FIRST_LINE_LAYER);
+      if (!this.map.getLayer(CLIMATE_LAYER)) addClimate(this.map, this.climate);
+      this.terrain?.restore();
     });
   };
 }

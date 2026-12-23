@@ -3,7 +3,7 @@ import type { ContourData } from './contours';
 import { BLOCK_SCHEME, groundSampler, PLINTH, ringsBox } from './blockDem';
 import type { Ring } from './geometry';
 import { BlockWalls, type WallColors } from './gl/BlockWalls';
-import { BLOCK_RELIEF_LAYER, BLOCK_WALLS_LAYER, CONTOUR_LAYERS, contextReliefAnchor, FIRST_LINE_LAYER, RELIEF_CONTEXT_LAYER, RELIEF_LAYER } from './layers';
+import { BLOCK_RELIEF_LAYER, BLOCK_WALLS_LAYER, CONTOUR_LAYERS, contextReliefAnchor, FIRST_LINE_LAYER, GROUND_LAYER, RELIEF_CONTEXT_LAYER, RELIEF_LAYER } from './layers';
 import type { MapPalette } from './palette';
 import { DEM_SCHEME, EXAGGERATION, type TerrainIndex } from './terrain';
 
@@ -50,6 +50,8 @@ export interface TerrainViewOptions {
   fineMesh: boolean;
   /** the outline of the country, to raise it as a scale model; null keeps the plain ground */
   block: readonly Ring[] | null;
+  /** the data drawn straight onto the raised ground: in the map only while the ground is raised */
+  surface: maplibregl.CustomLayerInterface;
 }
 
 export interface Tilt {
@@ -65,6 +67,7 @@ export class TerrainView {
   private relief = false;
   private contours = false;
   private readonly fineMesh: boolean;
+  private readonly surface: maplibregl.CustomLayerInterface;
   private readonly walls: BlockWalls | null;
 
   constructor(
@@ -74,6 +77,7 @@ export class TerrainView {
     options: TerrainViewOptions,
   ) {
     this.fineMesh = options.fineMesh;
+    this.surface = options.surface;
     const ground = options.block ? BLOCK_SCHEME : DEM_SCHEME;
     const sources: (readonly [string, string, number])[] = [
       [SHADE_SOURCE, DEM_SCHEME, SHADE_STRETCH],
@@ -257,11 +261,8 @@ export class TerrainView {
     this.showContours();
     if (on) {
       this.map.off('moveend', this.settle);
-      if (!this.map.getTerrain()) {
-        this.map.setTerrain({ source: GROUND_SOURCE, exaggeration: EXAGGERATION });
-        // read when the first tile is drawn, so it holds for this terrain; MapLibre's own default otherwise
-        if (this.fineMesh && this.map.terrain) this.map.terrain.meshSize = FINE_MESH;
-      }
+      if (!this.map.getTerrain()) this.map.setTerrain({ source: GROUND_SOURCE, exaggeration: EXAGGERATION });
+      this.furnish();
       this.map.setSky(sky(this.palette));
       this.grounded = true;
       this.showLayers();
@@ -276,6 +277,20 @@ export class TerrainView {
     return true;
   }
 
+  /** What the raised ground has beyond MapLibre's own terrain: a finer mesh, and the data drawn live on it. */
+  private furnish(): void {
+    // read when the first tile is drawn, so it holds for this terrain; MapLibre's own default otherwise
+    if (this.fineMesh && this.map.terrain) this.map.terrain.meshSize = FINE_MESH;
+    // under everything else: the terrain's textures, drawn over it, leave the country open
+    if (!this.map.getLayer(this.surface.id)) this.map.addLayer(this.surface, GROUND_LAYER);
+  }
+
+  /** The map has rebuilt its style and its terrain, which keeps neither custom layers nor the finer mesh. */
+  restore(): void {
+    if (this.map.getTerrain()) this.furnish();
+    if (this.walls && !this.map.getLayer(this.walls.id)) this.map.addLayer(this.walls);
+  }
+
   /** The ground goes flat only once the camera looks straight down, where the change cannot be seen. */
   private readonly settle = (): void => {
     if (this.map.getPitch() > 0.01 || Math.abs(this.map.getBearing()) > 0.01) {
@@ -284,6 +299,7 @@ export class TerrainView {
     }
     this.map.off('moveend', this.settle);
     this.map.setTerrain(null);
+    if (this.map.getLayer(this.surface.id)) this.map.removeLayer(this.surface.id);
     this.grounded = false;
     this.showLayers();
   };

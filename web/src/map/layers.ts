@@ -13,6 +13,10 @@ const x = (e: Expr): never => e as never;
 /** GeoJSON data handed to a source (already verified and typed by the loader). */
 const geo = (data: unknown): never => data as never;
 
+/** The bottom layer: the sea, under everything the map draws. */
+export const GROUND_LAYER = 'bg';
+/** Honduras' ground, under the data. */
+const LAND_LAYER = 'hn-land';
 export const CLIMATE_LAYER = 'climate';
 /** First layer drawn over the data: terrain shading goes right under it. */
 export const FIRST_LINE_LAYER = 'dept-line';
@@ -43,7 +47,7 @@ export function baseStyle(pal: MapPalette, fade: number): maplibregl.StyleSpecif
     version: 8,
     transition: { duration: fade, delay: 0 },
     sources: {},
-    layers: [{ id: 'bg', type: 'background', paint: { 'background-color': pal.ocean } }],
+    layers: [{ id: GROUND_LAYER, type: 'background', paint: { 'background-color': pal.ocean } }],
   };
 }
 
@@ -75,9 +79,15 @@ export function addGeography(map: maplibregl.Map, pkg: LoadedPackage, pal: MapPa
     filter: x(COUNTRY),
     paint: { 'line-color': pal.landShadow, 'line-width': 18, 'line-blur': 16, 'line-translate': [0, 7] },
   });
-  map.addLayer({ id: 'hn-land', type: 'fill', source: 'boundaries', filter: x(COUNTRY), paint: { 'fill-color': pal.land } });
-  map.addLayer(climate);
+  map.addLayer({ id: LAND_LAYER, type: 'fill', source: 'boundaries', filter: x(COUNTRY), paint: { 'fill-color': pal.land } });
+  addClimate(map, climate);
   addLines(map, pal);
+}
+
+/** The data goes right over Honduras' ground, under its shading and the lines. */
+export function addClimate(map: maplibregl.Map, climate: maplibregl.CustomLayerInterface): void {
+  const order = map.getLayersOrder();
+  map.addLayer(climate, order[order.indexOf(LAND_LAYER) + 1]);
 }
 
 function addLines(map: maplibregl.Map, pal: MapPalette): void {
@@ -137,11 +147,11 @@ export function applyPalette(map: maplibregl.Map, pal: MapPalette): void {
   const set = (layer: string, prop: 'background-color' | 'line-color' | 'fill-color', value: string) => {
     if (map.getLayer(layer)) map.setPaintProperty(layer, prop, value);
   };
-  set('bg', 'background-color', pal.ocean);
+  set(GROUND_LAYER, 'background-color', pal.ocean);
   set('graticule', 'line-color', pal.graticule);
   set('context-fill', 'fill-color', pal.context);
   set('context-line', 'line-color', pal.contextLine);
-  set('hn-land', 'fill-color', pal.land);
+  set(LAND_LAYER, 'fill-color', pal.land);
   set('dept-line', 'line-color', pal.deptLine);
   set('hn-halo', 'line-color', pal.outlineHalo);
   set('hn-shadow', 'line-color', pal.landShadow);

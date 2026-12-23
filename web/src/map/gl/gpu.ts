@@ -161,3 +161,23 @@ export function uploadField(gl: WebGL2RenderingContext, field: FieldData, palett
     },
   };
 }
+
+/** Textures of the right kinds with nothing in them, for a program that must run while there is no data. */
+export function emptyField(gl: WebGL2RenderingContext): FieldTextures {
+  const array = (format: number): WebGLTexture => {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, texture);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, format, 1, 1, 1);
+    nearest(gl, gl.TEXTURE_2D_ARRAY);
+    return texture;
+  };
+  const [values, classes, palette] = [array(gl.R32F), array(gl.R8UI), createStrip(gl, new Uint8Array(4), false)];
+  return {
+    values,
+    classes,
+    palette,
+    dispose: () => {
+      for (const t of [values, classes, palette]) gl.deleteTexture(t);
+    },
+  };
+}

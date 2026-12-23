@@ -29,7 +29,11 @@ void main() {
   gl_Position = u_matrix * vec4(a_pos, 0.0, 1.0);
 }`;
 
-export const FRAGMENT = `#version 300 es
+/**
+ * The data at a position, for every surface it is drawn on. A shader that includes it first sets g_hatch, the hatch
+ * of the areas without data, which each surface lays out in its own way.
+ */
+const DATA = `#version 300 es
 precision highp float;
 precision highp sampler2DArray;
 precision highp usampler2DArray;
@@ -52,7 +56,6 @@ uniform bool u_bicubic;
 uniform bool u_hasValues; // false for class-only fields, which are never interpolated
 uniform float u_alpha;
 uniform float u_dpr;
-uniform float u_anchor;   // phase of the hatch, so it stays fixed to the ground while the map moves
 uniform vec4 u_gapFill;   // no data: ground and hatch
 uniform vec4 u_gapLine;
 uniform vec4 u_cellLine;  // native grid lines once cells are large enough
@@ -65,6 +68,8 @@ const float PI = 3.141592653589793;
 const float MISSING = -9998.0;
 const uint NO_CLASS = 255u;
 const float REVEAL_FEATHER = ${REVEAL_FEATHER_DEG.toFixed(2)}; // soft edge of the opening disc, degrees
+
+float g_hatch; // 0 on a line of the no-data hatch, 1 between lines
 
 bool inside(ivec2 c) { return c.x >= 0 && c.y >= 0 && c.x < u_size.x && c.y < u_size.y; }
 float valueAt(ivec2 c, int layer) { return inside(c) ? texelFetch(u_values, ivec3(c, layer), 0).r : -9999.0; }
@@ -108,11 +113,7 @@ vec3 rampColor(float v) {
   return texture(u_ramp, vec2((clamp(t, 0.0, 1.0) * (n - 1.0) + 0.5) / n, 0.5)).rgb;
 }
 
-vec4 gap() {
-  float period = ${HATCH_PERIOD}.0 * u_dpr;
-  float d = abs(mod(gl_FragCoord.x + gl_FragCoord.y - u_anchor, period) - period * 0.5);
-  return mix(u_gapLine, u_gapFill, smoothstep(0.35 * u_dpr, 1.15 * u_dpr, d));
-}
+vec4 gap() { return mix(u_gapLine, u_gapFill, g_hatch); }
 
 vec4 classColor(ivec2 c, int layer) {
   uint k = classAt(c, layer);
@@ -150,7 +151,8 @@ vec4 colorFor(vec2 g, vec2 px, int layer) {
   return s >= 1.0 ? soft : mix(native, soft, s);
 }
 
-void main() {
+/** Premultiplied colour of the data here, with its opacity and the opening's disc. */
+vec4 dataHere() {
   float lon = v_merc.x * 360.0 - 180.0;
   float lat = degrees(atan(sinh(PI * (1.0 - 2.0 * v_merc.y))));
   vec2 g = (vec2(lon, lat) - u_grid.xy) / u_grid.z;
@@ -186,7 +188,64 @@ void main() {
   float shown = u_reveal.z < 0.0 ? 1.0 : 1.0 - smoothstep(u_reveal.z - REVEAL_FEATHER, u_reveal.z, distance(vec2(lon, lat), u_reveal.xy));
 
   float a = color.a * u_alpha * shown;
-  o_color = vec4(color.rgb * a, a);
+  return vec4(color.rgb * a, a);
+}
+`;
+
+/** The data on the flat map, inside the country polygon, and in the terrain's textures. */
+export const FRAGMENT = `${DATA}
+uniform float u_anchor;   // phase of the hatch, so it stays fixed to the ground while the map moves
+
+void main() {
+  float period = ${HATCH_PERIOD}.0 * u_dpr;
+  float d = abs(mod(gl_FragCoord.x + gl_FragCoord.y - u_anchor, period) - period * 0.5);
+  g_hatch = smoothstep(0.35 * u_dpr, 1.15 * u_dpr, d);
+  o_color = dataHere();
+}`;
+
+/** Side of a map tile in CSS pixels at its own zoom, which the hatch on the 3D ground is measured in. */
+const TILE_PIXELS = 512;
+
+/**
+ * Honduras on the 3D ground (GROUND_VERTEX): its land, the data over it and the veil over the departments out of focus.
+ * Always opaque: the map's own textures, drawn over it, are cut out where the country is.
+ */
+export const surfaceFragment = (departments: number): string => `${DATA}
+in highp vec2 v_tile;
+uniform vec3 u_land;
+uniform sampler2D u_departments;  // which department each texel is in, 0 for none
+uniform vec4 u_departmentsAt;     // left and top of that map, and texels per mercator unit in x and y
+uniform vec4 u_veil;              // colour and opacity of the veil at full strength
+uniform float u_dim[${departments + 1}]; // how much of the veil each department has now
+
+/** Strength of the veil here, softened over one texel along a border between departments. */
+float veilHere() {
+  vec2 p = (v_merc - u_departmentsAt.xy) * u_departmentsAt.zw - 0.5;
+  ivec2 c = ivec2(floor(p));
+  vec2 f = p - floor(p);
+  ivec2 last = textureSize(u_departments, 0) - 1;
+  float sum = 0.0;
+  float total = 0.0;
+  for (int i = 0; i < 4; i++) {
+    ivec2 o = ivec2(i & 1, i >> 1);
+    int id = int(texelFetch(u_departments, clamp(c + o, ivec2(0), last), 0).r * 255.0 + 0.5);
+    if (id == 0) continue; // beyond the border: the veil keeps its strength up to the coast
+    float w = mix(1.0 - f.x, f.x, float(o.x)) * mix(1.0 - f.y, f.y, float(o.y));
+    sum += w * u_dim[id];
+    total += w;
+  }
+  return total > 0.0 ? sum / total : 0.0;
+}
+
+void main() {
+  // the hatch belongs to the ground: the same lines in every tile, blurred where they get smaller than the pixels
+  float along = (v_tile.x + 1.0 - v_tile.y) * ${TILE_PIXELS}.0;
+  float blur = 0.5 * fwidth(along);
+  float d = abs(mod(along, ${HATCH_PERIOD}.0) - ${HATCH_PERIOD / 2}.0);
+  g_hatch = smoothstep(min(0.35 - blur, 0.3), 1.15 + blur, d);
+  vec4 data = dataHere();
+  vec3 color = u_land * (1.0 - data.a) + data.rgb;
+  o_color = vec4(mix(color, u_veil.rgb, u_veil.a * veilHere()), 1.0);
 }`;
 
 /** One flat colour over a mesh, for dimming the departments out of focus. */
