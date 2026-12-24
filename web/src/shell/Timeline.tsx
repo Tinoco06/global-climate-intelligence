@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useId, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Legend } from '../types';
 import { dateKey, dekadSlot, nearestDate, PLAYBACK_SPEEDS, rowShareParts, type PlaybackSpeed, type StripeColumn } from '../domain/timeline';
 import { formatDateLong, monthShort, yearSlots } from '../domain/dates';
@@ -384,6 +384,8 @@ function useScrub(p: Props, l: StripLayout) {
     onPointerUp: end,
     onPointerCancel: end,
     onPointerLeave: () => setHoverDate(null),
+    // the browser's own drag, which starts when the press falls on selected text, would end the scrubbing
+    onDragStart: (e: DragEvent<HTMLDivElement>) => e.preventDefault(),
     onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
       const next = dateKey(p.dates, p.selected, e.key);
       if (next === null) return;

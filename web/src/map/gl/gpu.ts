@@ -4,6 +4,7 @@ import type { Mesh } from './mesh';
 /** Thin helpers over WebGL 2: every call that can fail says what failed. */
 
 export interface Program {
+  /** Draw with this program from now on. Throws, each time, when it did not compile. */
   use: () => void;
   /** location of a uniform; null when the compiler removed it, which WebGL ignores */
   at: (name: string) => WebGLUniformLocation | null;
@@ -13,42 +14,53 @@ export interface Program {
 /** Attribute slot of the positions, shared by every program so one vertex array serves them all. */
 const POSITION = 0;
 
-function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
+function shaderOf(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
   const shader = gl.createShader(type);
   if (!shader) throw new Error('The browser could not create a shader');
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    const log = gl.getShaderInfoLog(shader);
-    gl.deleteShader(shader);
-    throw new Error(`Shader did not compile: ${log ?? 'no details'}`);
-  }
   return shader;
 }
 
-export function createProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string): Program {
+function whyNotLinked(gl: WebGL2RenderingContext, handle: WebGLProgram, shaders: readonly WebGLShader[]): string {
+  const bad = shaders.find((s) => !gl.getShaderParameter(s, gl.COMPILE_STATUS));
+  return bad
+    ? `Shader did not compile: ${gl.getShaderInfoLog(bad) ?? 'no details'}`
+    : `Program did not link: ${gl.getProgramInfoLog(handle) ?? 'no details'}`;
+}
+
+/**
+ * A program for the GPU, whose `samplers` read the given texture units. Making one only hands it to the browser, which
+ * compiles it on its own time; asking how that went would wait for the end, so it is asked when the program is first
+ * used. Made well before that, a program costs the first drawing nothing.
+ */
+export function createProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string, samplers: Readonly<Record<string, number>> = {}): Program {
   const handle = gl.createProgram();
-  const vs = compile(gl, gl.VERTEX_SHADER, vertex);
-  const fs = compile(gl, gl.FRAGMENT_SHADER, fragment);
-  gl.attachShader(handle, vs);
-  gl.attachShader(handle, fs);
+  const shaders = [shaderOf(gl, gl.VERTEX_SHADER, vertex), shaderOf(gl, gl.FRAGMENT_SHADER, fragment)];
+  for (const s of shaders) gl.attachShader(handle, s);
   gl.bindAttribLocation(handle, POSITION, 'a_pos');
   gl.linkProgram(handle);
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-  if (!gl.getProgramParameter(handle, gl.LINK_STATUS)) {
-    const log = gl.getProgramInfoLog(handle);
-    gl.deleteProgram(handle);
-    throw new Error(`Program did not link: ${log ?? 'no details'}`);
-  }
   const locations = new Map<string, WebGLUniformLocation | null>();
+  const at = (name: string): WebGLUniformLocation | null => {
+    if (!locations.has(name)) locations.set(name, gl.getUniformLocation(handle, name));
+    return locations.get(name) ?? null;
+  };
+  const release = (): void => shaders.splice(0).forEach((s) => gl.deleteShader(s));
+  let ready = false;
   return {
-    use: () => gl.useProgram(handle),
-    at: (name) => {
-      if (!locations.has(name)) locations.set(name, gl.getUniformLocation(handle, name));
-      return locations.get(name) ?? null;
+    use: () => {
+      if (!ready && !gl.getProgramParameter(handle, gl.LINK_STATUS)) throw new Error(whyNotLinked(gl, handle, shaders));
+      gl.useProgram(handle);
+      if (ready) return;
+      ready = true;
+      release();
+      for (const [name, unit] of Object.entries(samplers)) gl.uniform1i(at(name), unit);
     },
-    dispose: () => gl.deleteProgram(handle),
+    at,
+    dispose: () => {
+      release();
+      gl.deleteProgram(handle);
+    },
   };
 }
 
@@ -122,6 +134,20 @@ export function createStrip(gl: WebGL2RenderingContext, rgba: Uint8Array, smooth
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, rgba.length / 4, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
   nearest(gl, gl.TEXTURE_2D, smooth ? gl.LINEAR : gl.NEAREST);
+  return texture;
+}
+
+/** A texture read texel by texel, never filtered: numbers for a shader to look up. */
+export function createTable(gl: WebGL2RenderingContext, internal: number, width: number, height: number, format: number, type: number, data: ArrayBufferView): WebGLTexture {
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  // rows of any length, and every number as it is
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, internal, width, height, 0, format, type, data);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  nearest(gl, gl.TEXTURE_2D);
   return texture;
 }
 

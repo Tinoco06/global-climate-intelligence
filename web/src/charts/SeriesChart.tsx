@@ -4,6 +4,7 @@ import { dateToMs, formatDateLong, monthShort } from '../domain/dates';
 import { classOf } from '../domain/legend';
 import { classLabel } from '../domain/classes';
 import { fmtNum } from '../domain/format';
+import { markUnseen } from '../hooks/unseen';
 import { useElementWidth } from '../hooks/useElementWidth';
 import { useI18n } from '../i18n';
 import type { Locale } from '../i18n/locale';
@@ -271,7 +272,7 @@ export function SeriesChart({ title, description, series, legend, year, domain, 
   const dates = [...new Set(series.flatMap((s) => s.points.map((p) => p.date)))].sort();
   const hoverDate = hover === null ? null : (dates[hover] ?? null);
   return (
-    <figure className="chart chart-series">
+    <figure ref={markUnseen} className="chart chart-series">
       <ChartHead title={title} series={series} legend={legend} />
       <div className="chart-plot" ref={ref}>
         {width > 0 && (

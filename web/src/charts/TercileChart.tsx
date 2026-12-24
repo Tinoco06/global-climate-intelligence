@@ -2,6 +2,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import type { OutlookSourceId, OutlookVar, TercileProbs } from '../types';
 import { TERCILES } from '../types';
 import { RAMPS, mostLikely } from '../domain/outlook';
+import { markUnseen } from '../hooks/unseen';
 import { useT } from '../i18n';
 import { ChartTable } from './ChartTable';
 
@@ -70,7 +71,7 @@ function SourceBlock({ row, variable, index }: { row: TercileRow; variable: Outl
 export function TercileChart({ rows, variable, title, caption }: Props): ReactElement {
   const t = useT();
   return (
-    <figure className="chart terc">
+    <figure ref={markUnseen} className="chart terc">
       <figcaption className="chart-title">{title}</figcaption>
       {rows.map((r, i) => (
         <SourceBlock key={r.source} row={r} variable={variable} index={i} />

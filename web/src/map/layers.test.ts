@@ -1,37 +1,91 @@
 import { describe, expect, it, vi } from 'vitest';
 import type * as maplibregl from 'maplibre-gl';
-import type { BoundaryProps, FeatureCollection } from '../types';
-import { addClimate, outlines, traceGradient } from './layers';
+import type { LoadedPackage } from '../types';
+import { addClimate, addGeography, markCell } from './layers';
+import { MAP_PALETTES } from './palette';
 
-const ring = (w: number) => [[w, 0], [w + 1, 0], [w + 1, 1], [w, 0]];
-const feature = (id: string, level: string, type: string, coordinates: unknown) => ({
-  type: 'Feature' as const,
-  properties: { id, name: id, level, area_km2: 1, demo: false },
-  geometry: { type, coordinates },
-});
-const boundaries: FeatureCollection<BoundaryProps> = {
-  type: 'FeatureCollection',
-  features: [feature('HN', 'country', 'Polygon', [ring(0)]), feature('A', 'department', 'Polygon', [ring(1)]), feature('B', 'department', 'MultiPolygon', [[ring(2)], [ring(5)]])],
+interface Layer {
+  id: string;
+  type: string;
+  source?: string;
+  filter?: unknown;
+  layout?: { visibility?: string };
+}
+
+/** The sources and layers of the geography, as the map is told to make them. */
+const geography = (context: string[]) => {
+  const sources = new Map<string, { data: { features: { properties: { level: string } }[] } }>();
+  const layers: Layer[] = [];
+  const map = {
+    addSource: (id: string, source: never) => sources.set(id, source),
+    addLayer: (layer: Layer) => layers.push(layer),
+    getLayersOrder: () => [],
+  } as unknown as maplibregl.Map;
+  const collection = (levels: string[]) => ({ type: 'FeatureCollection', features: levels.map((level) => ({ properties: { level }, geometry: { type: 'Polygon', coordinates: [] } })) });
+  const custom = { id: 'custom', type: 'custom', render: vi.fn() } as unknown as maplibregl.CustomLayerInterface;
+  const pkg = { boundaries: collection(['country', 'department']), context: context.length ? collection(context) : null };
+  addGeography(map, pkg as unknown as LoadedPackage, MAP_PALETTES.dark, custom, custom);
+  return { sources, layers };
 };
 
-describe('outlines', () => {
-  it('gives one line per ring of the chosen departments, islands included', () => {
-    const { features } = outlines(boundaries, ['B']);
-    expect(features.map((f) => [f.properties.id, f.geometry.type])).toEqual([['B', 'LineString'], ['B', 'LineString']]);
-    expect(features[1]!.geometry.coordinates).toEqual(ring(5));
+describe('addGeography', () => {
+  it('keeps the neighbours with the boundaries: every source with something to show takes its time in every frame', () => {
+    const { sources, layers } = geography(['context']);
+    expect([...sources.keys()]).toEqual(['boundaries', 'graticule', 'cell-sel']);
+    expect(sources.get('boundaries')!.data.features.map((f) => f.properties.level)).toEqual(['country', 'department', 'context']);
+    const shown = (level: string) => layers.filter((l) => l.source === 'boundaries' && JSON.stringify(l.filter) === JSON.stringify(['==', ['get', 'level'], level])).map((l) => l.id);
+    expect(shown('context')).toEqual(['context-fill', 'context-line']);
+    expect(shown('department')).toEqual(['dept-line']);
+    expect(shown('country')).toEqual(['hn-shadow', 'hn-land', 'hn-halo', 'hn-line']);
+    expect(layers.filter((l) => l.source === 'boundaries')).toHaveLength(7);
   });
 
-  it('is empty without a selection and never includes the country', () => {
-    expect(outlines(boundaries, []).features).toEqual([]);
-    expect(outlines(boundaries, ['HN']).features).toEqual([]);
+  it('draws no neighbours when the package has none', () => {
+    const { sources, layers } = geography([]);
+    expect(sources.get('boundaries')!.data.features).toHaveLength(2);
+    expect(layers.map((l) => l.id)).not.toContain('context-fill');
+  });
+
+  it('has no symbols or circles: the 3D view leaves out the depth pass that hides them behind the ground', () => {
+    const types: string[] = [];
+    const map = {
+      addSource: vi.fn(),
+      addLayer: ({ type }: { type: string }) => types.push(type),
+      getLayersOrder: () => [],
+    } as unknown as maplibregl.Map;
+    const boundaries = { type: 'FeatureCollection', features: [] };
+    const custom = { id: 'custom', type: 'custom', render: vi.fn() } as unknown as maplibregl.CustomLayerInterface;
+    addGeography(map, { boundaries, context: boundaries } as unknown as LoadedPackage, MAP_PALETTES.dark, custom, custom);
+    expect(types.length).toBeGreaterThan(5);
+    expect(types.filter((t) => t === 'symbol' || t === 'circle')).toEqual([]);
   });
 });
 
-describe('traceGradient', () => {
-  it('runs from nothing to the whole line, always with a valid stop', () => {
-    expect(traceGradient('#fff', 0)).toEqual(['step', ['line-progress'], 'rgba(0, 0, 0, 0)', 1, 'rgba(0, 0, 0, 0)']);
-    expect(traceGradient('#fff', 0.4)).toEqual(['step', ['line-progress'], '#fff', 0.4, 'rgba(0, 0, 0, 0)']);
-    expect(traceGradient('#fff', 1)).toEqual(['step', ['line-progress'], '#fff', 1, '#fff']);
+describe('markCell', () => {
+  const setData = vi.fn();
+  const visibility = new Map<string, string>();
+  const map = {
+    getSource: () => ({ setData }),
+    setLayoutProperty: (id: string, _: string, value: string) => visibility.set(id, value),
+  } as unknown as maplibregl.Map;
+  const cell = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [] } } as const;
+
+  it('has nothing to show until a cell is pinned', () => {
+    const marks = geography([]).layers.filter((l) => l.source === 'cell-sel');
+    expect(marks.map((l) => l.layout?.visibility)).toEqual(['none', 'none']);
+  });
+
+  it('shows the footprint of the pinned cell, and hides it with the pin', () => {
+    markCell(map, cell);
+    expect(setData.mock.lastCall![0].features).toEqual([cell]);
+    expect([...visibility.values()]).toEqual(['visible', 'visible']);
+    markCell(map, null);
+    expect(setData.mock.lastCall![0].features).toEqual([]);
+    expect([...visibility.values()]).toEqual(['none', 'none']);
+  });
+
+  it('waits for the map to have its layers', () => {
+    expect(() => markCell({ getSource: () => undefined } as unknown as maplibregl.Map, cell)).not.toThrow();
   });
 });
 

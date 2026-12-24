@@ -1,6 +1,6 @@
-import { addProtocol } from 'maplibre-gl';
 import type { Ring } from './geometry';
 import type { GroundSampler } from './gl/walls';
+import { recent } from './recent';
 import { readTerrainTile, type TerrainIndex } from './terrain';
 
 /**
@@ -22,6 +22,8 @@ export const PLINTH = 2000;
 const OFFSET = 32768;
 /** Zoom of the tiles the model's sides read the ground from: pixels of about 600 m over Honduras. */
 const SIDE_ZOOM = 8;
+/** Raised tiles kept at hand, a quarter of a megabyte each. */
+const KEPT_TILES = 24;
 
 export interface TileId {
   z: number;
@@ -118,9 +120,12 @@ function canvas2d(size: number): OffscreenCanvasRenderingContext2D {
   return ctx;
 }
 
-/** The pixels of a PNG, exactly as stored: no colour management, no premultiplied alpha. */
+/** An image with its bytes as they are stored: no colour management, no premultiplied alpha. */
+export const EXACT: ImageBitmapOptions = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+
+/** The pixels of a PNG, exactly as stored. */
 async function pixelsOf(png: ArrayBuffer, size: number): Promise<Uint8ClampedArray> {
-  const bitmap = await createImageBitmap(new Blob([png], { type: 'image/png' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+  const bitmap = await createImageBitmap(new Blob([png], { type: 'image/png' }), EXACT);
   const ctx = canvas2d(size);
   ctx.drawImage(bitmap, 0, 0);
   bitmap.close();
@@ -142,14 +147,6 @@ function insideOf(rings: readonly Ring[], t: TileId, size: number): Uint8Clamped
   ctx.fillStyle = '#fff';
   ctx.fill('evenodd');
   return ctx.getImageData(0, 0, size, size).data;
-}
-
-async function pngOf(rgba: Uint8ClampedArray<ArrayBuffer>, size: number): Promise<ArrayBuffer> {
-  const canvas = new OffscreenCanvas(size, size);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('The 3D ground needs a 2D canvas');
-  ctx.putImageData(new ImageData(rgba, size, size), 0, 0);
-  return (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer();
 }
 
 const isMissing = (e: unknown): boolean => (e as { status?: unknown } | null)?.status === 404;
@@ -186,24 +183,29 @@ export async function groundSampler(index: TerrainIndex, box: LonLatBox, zoom: n
   return (x, y) => bilinear(at, x * n * size - 0.5, y * n * size - 0.5);
 }
 
+function tileOf(key: string): TileId {
+  const tile = parseTileKey(key);
+  if (!tile) throw new Error(`No 3D ground tile ${key}`);
+  return tile;
+}
+
 /**
- * Let the map ask for the block's tiles by `gci-block://z/x/y`. Tiles away from the country are the bare table; the
- * others are made from the published tile (open sea, which is not published, counts as 0 m).
+ * Makes the block's tiles, `z/x/y`, as terrarium pixels. Tiles away from the country are the bare table; the others
+ * are made from the published tile (open sea, which is not published, counts as 0 m) and the last ones are kept: the
+ * 3D ground and its shading ask for many of the same.
  */
-export function serveBlock(index: TerrainIndex, rings: readonly Ring[], plinth: number = PLINTH): void {
+export function blockPixels(
+  index: TerrainIndex,
+  rings: readonly Ring[],
+  plinth: number = PLINTH,
+): (key: string, signal?: AbortSignal) => Promise<Uint8ClampedArray<ArrayBuffer>> {
   const box = ringsBox(rings);
   const size = index.tileSize;
-  let table: Promise<ArrayBuffer> | null = null;
-  addProtocol(BLOCK_SCHEME, async ({ url }, abort) => {
-    const key = url.slice(BLOCK_SCHEME.length + 3);
-    const tile = parseTileKey(key);
-    if (!tile) throw new Error(`No 3D ground tile ${key}`);
-    if (!tileMeets(box, tile)) {
-      table ??= pngOf(raiseBlock(null, new Uint8ClampedArray(size * size * 4), plinth), size);
-      return { data: (await table).slice(0) }; // the map may hand the buffer to a worker: never the same one twice
-    }
-    const original = await readOrSea(index, key, abort.signal);
+  const table = raiseBlock(null, new Uint8ClampedArray(size * size * 4), plinth);
+  const raised = recent(KEPT_TILES, async (key, signal) => {
+    const original = await readOrSea(index, key, signal);
     const rgba = original ? await pixelsOf(original, size) : null;
-    return { data: await pngOf(raiseBlock(rgba, insideOf(rings, tile, size), plinth), size) };
+    return raiseBlock(rgba, insideOf(rings, tileOf(key), size), plinth);
   });
+  return async (key, signal) => (tileMeets(box, tileOf(key)) ? raised(key, signal) : table);
 }

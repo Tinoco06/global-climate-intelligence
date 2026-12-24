@@ -741,6 +741,20 @@
   border-left: 1.5px dashed var(--chart-ref);
 }
 
+/* ---------------------------------------------------------------- out of view (hooks/unseen.ts) */
+
+/*
+ * A chart nobody sees takes its new values at once: on every frame, these motions lay out and paint the panel, or have
+ * the page put together again, time the map needs. The entrance ends at once instead of being dropped, or it would play
+ * anew on scrolling to the chart.
+ */
+[data-unseen]
+  :is(.chart-marks, .chart-area, .chart-endlabel, .chart-sel > *, .heat-cells, .heat-selcol, .dist-seg, .rank-fill, .terc-fill) {
+  transition-duration: 0s;
+  animation-delay: 0s;
+  animation-duration: 0s;
+}
+
 /* ---------------------------------------------------------------- a motion choice, if one returns (ADR-0021) */
 
 :root[data-motion='reduce'] :is(.chart-marks, .chart-area, .chart-endlabel, .chart-tip, .heat-cells, .dist-seg, .rank-fill, .terc-fill) {

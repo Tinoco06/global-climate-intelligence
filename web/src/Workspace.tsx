@@ -124,6 +124,7 @@ export function Workspace({ base, store, prefs, onTheme, onLocale }: Props) {
   const [options, setOptionsState] = useState<MapOptions>(() => readMapOptions(browserStore()));
   const [hover] = useState(() => new HoverStore());
   const [intro, setIntro] = useState(true);
+  const [mapReady, setMapReady] = useState(false);
   const [panelOpen, setPanelOpen] = useState(true);
   const [sheet, setSheet] = useState<SheetState>('peek');
 
@@ -133,11 +134,13 @@ export function Workspace({ base, store, prefs, onTheme, onLocale }: Props) {
     setOptionsState(o);
     writeMapOptions(browserStore(), o);
   }, []);
-  // the opening plays once per visit: the class goes away and nothing replays it
+  // the opening plays once per visit, from the moment the map is ready: the class goes away and nothing replays it
+  const startOpening = useCallback(() => setMapReady(true), []);
   useEffect(() => {
+    if (!mapReady) return;
     const id = window.setTimeout(() => setIntro(false), INTRO_MS);
     return () => window.clearTimeout(id);
-  }, []);
+  }, [mapReady]);
 
   // The compare divider starts in the middle of the map the chrome leaves clear: from the rail (the dock may run
   // under it) to the dock's right end, which stops at the panel. Neither side is animated, so both are measured once
@@ -389,6 +392,7 @@ export function Workspace({ base, store, prefs, onTheme, onLocale }: Props) {
           dateFade={dateFadeMs(playing ? playbackStepMs(speed) : null)}
           hover={hover}
           chromeRoot={chromeRef}
+          onReady={startOpening}
         />
       </main>
       <div className="chrome" ref={chromeRef}>

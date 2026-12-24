@@ -5,6 +5,7 @@ import { dekadSlot } from '../domain/timeline';
 import { formatDateLong, formatDayMonth, monthShort } from '../domain/dates';
 import { classLabel } from '../domain/classes';
 import { fmtNum } from '../domain/format';
+import { markUnseen } from '../hooks/unseen';
 import { useElementWidth } from '../hooks/useElementWidth';
 import { useI18n } from '../i18n';
 import { valuesKey } from './scale';
@@ -140,7 +141,7 @@ function Names({ data, selectedRegion, selectedDate, onSelect }: Pick<Props, 'da
 export function Heatmap({ data, legend, selectedDate, selectedRegion, onSelect, title, description, caption }: Props): ReactElement {
   const { t, locale } = useI18n();
   return (
-    <figure className="chart heat">
+    <figure ref={markUnseen} className="chart heat">
       <figcaption className="chart-title">{title}</figcaption>
       <div className="heat-grid">
         <Names data={data} selectedRegion={selectedRegion} selectedDate={selectedDate} onSelect={onSelect} />

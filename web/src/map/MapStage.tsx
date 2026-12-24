@@ -44,6 +44,8 @@ interface Props {
   hover: HoverStore;
   /** element holding the floating chrome, marked with data-obstruct="top|bottom|left|right" */
   chromeRoot: RefObject<HTMLElement | null>;
+  /** the map has everything it shows, or has waited long enough, and its opening starts; or it cannot run here and the fallback is shown */
+  onReady: () => void;
 }
 
 /** How strongly the departments out of focus are veiled. Their data stays readable under it. */
@@ -58,8 +60,11 @@ export function MapStage(props: Props) {
   const reduced = useReducedMotion();
   const container = useRef<HTMLDivElement | null>(null);
   const [engine, setEngine] = useState<MapEngine | null>(null);
+  const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [terrain, setTerrain] = useState<TerrainIndex | null>(null);
+  // undefined until it is known whether this copy of GCI has elevation
+  const [dem, setDem] = useState<TerrainIndex | null | undefined>(undefined);
+  const terrain = dem ?? null;
   const [quality, setQuality] = useState<QualityLevel | null>(null);
   const { pkg, theme, mode, product, date, region, corridorIds, cellId, options, camera, divider, dateFade, hover } = props;
   const { source, variable, target } = props.outlook;
@@ -81,7 +86,7 @@ export function MapStage(props: Props) {
   useEffect(() => {
     let live = true;
     void loadTerrainIndex().then((index) => {
-      if (live) setTerrain(index);
+      if (live) setDem(index);
     });
     return () => {
       live = false;
@@ -103,6 +108,10 @@ export function MapStage(props: Props) {
       setFailed(true);
       setEngine(null);
     };
+    const start = () => {
+      setReady(true);
+      latest.current.onReady();
+    };
     try {
       made = new MapEngine({
         container: el,
@@ -118,7 +127,8 @@ export function MapStage(props: Props) {
         padding: () => measurePadding(el, [latest.current.chromeRoot.current, el.parentElement]),
         hover: p.hover,
         onPick: (hit) => pickRef.current(hit),
-        onReady: () => setEngine(made),
+        onLoaded: () => setEngine(made),
+        onReady: start,
         onQuality: (level) => {
           document.documentElement.dataset.quality = level;
           setQuality(level);
@@ -132,6 +142,7 @@ export function MapStage(props: Props) {
     }
     return () => {
       setEngine(null);
+      setReady(false);
       made?.dispose();
     };
     // the year changes `pkg` (its values and statistics), not these: the engine stays and is handed the new data
@@ -147,7 +158,9 @@ export function MapStage(props: Props) {
   useEffect(() => engine?.setDateFade(dateFade), [engine, dateFade]);
   useEffect(() => engine?.setDivider(divider), [engine, divider]);
   useEffect(() => engine?.setView(view), [engine, view, pkg]);
-  useEffect(() => engine?.setTerrain(terrain), [engine, terrain]);
+  useEffect(() => {
+    if (dem !== undefined) engine?.setTerrain(dem);
+  }, [engine, dem]);
   useEffect(() => {
     if (!engine) return;
     engine.setCorridor(corridorIds);
@@ -158,12 +171,16 @@ export function MapStage(props: Props) {
     if (camera.n > 0) engine?.fly(camera.target);
   }, [engine, camera]);
 
+  useEffect(() => {
+    if (failed) latest.current.onReady();
+  }, [failed]);
+
   if (failed) {
     return <MapFallback pkg={pkg} view={view} region={region} onSelectRegion={props.onSelectRegion} />;
   }
   return (
-    <div className="mapstage" data-map={engine ? 'ready' : 'loading'}>
-      <div ref={container} className="mapstage-canvas" />
+    <div className="mapstage" data-map={ready ? 'ready' : 'loading'}>
+      <div ref={container} className="mapstage-canvas" inert={!ready} />
       <p className="sr-only">{t.map.keyboardHint}</p>
       {mode === 'compare' && engine && (
         <CompareSwipe pkg={pkg} divider={divider} onDivider={props.onDivider} room={() => engine.clearArea()} chromeRoot={props.chromeRoot} />
@@ -180,6 +197,7 @@ export function MapStage(props: Props) {
           veil={veil}
           divider={divider}
           hover={hover}
+          shown={ready}
           onSelect={props.onSelectRegion}
         />
       )}

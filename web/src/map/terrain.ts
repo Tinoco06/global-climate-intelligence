@@ -1,4 +1,3 @@
-import { addProtocol } from 'maplibre-gl';
 import { sha256Hex } from '../data/integrity';
 import type { Bbox } from '../domain/scope';
 import { parseContourEntry, type ContourEntry } from './contours';
@@ -95,9 +94,4 @@ export async function readTerrainTile(index: TerrainIndex, key: string, signal?:
   const data = await res.arrayBuffer();
   if (data.byteLength !== record.bytes || (await sha256Hex(data)) !== record.sha256) throw new Error(`Terrain tile ${key} does not match its checksum`);
   return data;
-}
-
-/** Let the map ask for elevation tiles by `gci-dem://z/x/y`. */
-export function serveTerrain(index: TerrainIndex): void {
-  addProtocol(DEM_SCHEME, async ({ url }, abort) => ({ data: await readTerrainTile(index, url.slice(DEM_SCHEME.length + 3), abort.signal) }));
 }

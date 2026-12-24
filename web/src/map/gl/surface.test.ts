@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { meshBox, tilePlace, tileTouches } from './surface';
+import { meshBox, shapeTouches, tilePlace, tileTouches } from './surface';
 
 describe('tilePlace', () => {
   it('puts a tile in the mercator square, world copies included', () => {
@@ -28,5 +28,28 @@ describe('tileTouches', () => {
 
   it('knows the tile of another world copy is somewhere else', () => {
     expect(tileTouches({ z: 6, x: 17, y: 29 }, box, 1)).toBe(false);
+  });
+});
+
+describe('shapeTouches', () => {
+  /** A triangle and, apart from it, a small square. */
+  const shape = [
+    [[0.2, 0.2], [0.6, 0.2], [0.2, 0.6]],
+    [[0.8, 0.8], [0.9, 0.8], [0.9, 0.9], [0.8, 0.9]],
+  ] as const;
+
+  it('sees a box that the border crosses, one inside the shape and one around part of it', () => {
+    expect(shapeTouches(shape, [0.1, 0.1, 0.3, 0.3])).toBe(true);
+    expect(shapeTouches(shape, [0.25, 0.25, 0.3, 0.3])).toBe(true);
+    expect(shapeTouches(shape, [0.7, 0.7, 1, 1])).toBe(true);
+  });
+
+  it('sees a border that crosses a box without a corner in it', () => {
+    expect(shapeTouches(shape, [0.35, 0.1, 0.4, 0.9])).toBe(true);
+  });
+
+  it('is not misled by the box around the shape', () => {
+    expect(shapeTouches(shape, [0.5, 0.5, 0.6, 0.6])).toBe(false); // beyond the slanting side
+    expect(shapeTouches(shape, [0.65, 0.1, 0.75, 0.95])).toBe(false); // between the two parts
   });
 });

@@ -1,8 +1,9 @@
 import type * as maplibregl from 'maplibre-gl';
 import type { FieldData } from '../fields';
 import { ClimateGpu, type ClimateShapes, type Ramp } from './ClimateGpu';
-import { parseColor, type Rgba } from './color';
+import { mixColor, parseColor, type Rgba } from './color';
 import { groundFrame } from './ground';
+import { claimGround, releaseGround } from './groundMesh';
 import type { Mesh } from './mesh';
 import { HATCH_PERIOD } from './shaders';
 import { meshBox } from './surface';
@@ -85,9 +86,9 @@ export function tileMatrix({ z, x, y }: { z: number; x: number; y: number }): Fl
  * cell by cell in the engine's classes (native) or interpolated between neighbouring cells (smooth).
  *
  * Changing date, source, opacity or view only moves uniforms, so nothing is rebuilt while the map plays or is
- * dragged. With terrain on, `surface` draws the same data straight onto the 3D ground, below every other layer, and
- * this layer only cuts the country out of the terrain's textures: they hold what stays still, and are not drawn again
- * when the data moves. Without `surface` in the map the same drawing goes into the terrain's textures.
+ * dragged. With terrain on, this layer only cuts the country out of the terrain's textures: they hold what stays still,
+ * and are not drawn again when the data moves. `surface` then draws the 3D ground of the country, once, in the map's
+ * place: the data, and the textures over it. Without `surface` in the map the data goes into the terrain's textures.
  */
 export class ClimateLayer implements maplibregl.CustomLayerInterface {
   readonly id: string;
@@ -95,7 +96,7 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
   readonly renderingMode = '2d' as const;
   terrainTileRevision = 0;
 
-  /** The data on the 3D ground, as a layer of its own. To be added below every other layer while terrain is on. */
+  /** The data on the 3D ground, as a layer of its own. To be added right over all that lies on the ground, with terrain on. */
   readonly surface: maplibregl.CustomLayerInterface;
 
   private map: maplibregl.Map | null = null;
@@ -118,6 +119,9 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
   private bicubic = false;
   private hover: HoverCell | null = null;
   private colors: Record<keyof ClimateColors, Rgba>;
+  /** from the land of one theme to that of the other */
+  private landFrom: Rgba;
+  private readonly landFade = new Eased(1);
   private readonly matrix = new Float32Array(16);
   private readonly shapes: ClimateShapes;
 
@@ -125,6 +129,7 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
     this.id = options.id;
     this.dim = new Map([...options.departments.keys()].map((id) => [id, new Eased(0)]));
     this.colors = readColors(options.colors);
+    this.landFrom = this.colors.land;
     this.shapes = { country: options.country, departments: options.departments, box: meshBox(options.country) };
     this.surface = {
       id: `${options.id}-surface`,
@@ -132,8 +137,16 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
       renderingMode: '3d',
       onAdd: () => this.setLive(!this.surfaceFailed),
       onRemove: () => this.setLive(false),
-      prerender: (gl) => this.onSurface(gl, () => this.resources(gl).prepareSurface()),
-      render: (gl, input) => this.onSurface(gl, () => this.drawSurface(gl, input)),
+      // before the map draws its ground: it leaves out the country only when all is there to draw it here
+      prerender: (gl) =>
+        this.onSurface(gl, () => {
+          this.resources(gl).prepareSurface();
+          if (this.map?.terrain) claimGround(this.map.terrain);
+        }),
+      render: (gl, input) => {
+        if (this.map?.terrain) releaseGround(this.map.terrain);
+        this.onSurface(gl, () => this.drawSurface(gl, input));
+      },
     };
   }
 
@@ -199,7 +212,7 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
     this.refresh();
   }
 
-  /** Outline the cell under the pointer. Not drawn on terrain, where it would redraw every tile. */
+  /** Outline the cell under the pointer. Only the flat map draws it. */
   setHover(cell: HoverCell | null): void {
     const h = this.hover;
     if (cell === h || (cell && h && cell.pane === h.pane && cell.field === h.field && cell.cell === h.cell)) return;
@@ -207,9 +220,18 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
     if (!this.map?.getTerrain()) this.refresh();
   }
 
-  setColors(colors: ClimateColors): void {
+  /** The colours of another theme. The land takes `ms` to get there, like the rest of the map around the data. */
+  setColors(colors: ClimateColors, ms: number): void {
+    const now = performance.now();
+    this.landFrom = this.landNow();
     this.colors = readColors(colors);
+    this.landFade.set(0, now, 0);
+    this.landFade.set(1, now, ms);
     this.refresh();
+  }
+
+  private landNow(): Rgba {
+    return mixColor(this.landFrom, this.colors.land, this.landFade.value);
   }
 
   // ---- frame clock
@@ -224,7 +246,7 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
     // the same clock as the setters: a frame's own timestamp can be earlier than the event that started the motion
     const now = performance.now();
     let moving = false;
-    for (const part of [this.panes.left, this.panes.right, this.opacity, this.smooth, this.reveal, ...this.dim.values()]) {
+    for (const part of [this.panes.left, this.panes.right, this.opacity, this.smooth, this.reveal, this.landFade, ...this.dim.values()]) {
       moving = part.update(now) || moving;
     }
     if (!this.live) this.terrainTileRevision++;
@@ -258,10 +280,12 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
   }
 
   /**
-   * The browser took the context: its handles are gone and must not be used or freed. The map drops its custom layers
-   * at the same time, not always with a call to `onRemove`: until the surface is added again, there is none.
+   * The map says that its context is lost, also when it only starts its workers anew. In that case it drops its custom
+   * layers without a call to `onRemove`: what was made is still there to be freed, and there is no surface until it is
+   * added again. When the browser did take the context, `onRemove` has come before this.
    */
   private readonly forget = (): void => {
+    this.gpu?.dispose();
     this.gpu = null;
     this.setLive(false);
   };
@@ -311,7 +335,7 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
   }
 
   private drawSurface(gl: WebGL2RenderingContext, input: maplibregl.CustomRenderMethodInput): void {
-    const frame = this.map && groundFrame(this.map, input, this.shapes.box);
+    const frame = this.map && groundFrame(this.map, input, null);
     if (frame) this.resources(gl).drawSurface(frame, this.paneState('left', false), this.look(), this.map?.getPixelRatio() ?? 1);
   }
 
@@ -360,7 +384,7 @@ export class ClimateLayer implements maplibregl.CustomLayerInterface {
       smooth: this.smooth.value,
       bicubic: this.bicubic,
       reveal: [lon, lat, this.reveal.value >= 1 ? -1 : this.reveal.value * radius],
-      colors: this.colors,
+      colors: { ...this.colors, land: this.landNow() },
       dim: new Map([...this.dim].map(([id, dim]) => [id, dim.value])),
     };
   }

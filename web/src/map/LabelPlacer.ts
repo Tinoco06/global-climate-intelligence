@@ -41,7 +41,8 @@ interface Written {
 
 /**
  * Keeps the names in place while the map moves, writing straight to their elements: no React render per frame. A
- * camera move is followed in the map's own frame, so the names never trail the drawing.
+ * camera move is followed in the map's own frame, so the names never trail the drawing. What moves is the bare box
+ * around each name: the browser would work out the whole style of the name again, in every frame.
  */
 export class LabelPlacer {
   private readonly elements = new Map<string, HTMLElement>();
@@ -190,7 +191,7 @@ export class LabelPlacer {
     // fractions of a pixel while moving, whole pixels at rest: smooth motion, then sharp text
     const at = this.map.isMoving() ? (v: number) => v.toFixed(2) : (v: number) => String(Math.round(v));
     const transform = `translate3d(${at(p.x - w / 2)}px, ${at(p.y - h / 2)}px, 0)`;
-    if (was?.transform !== transform) el.style.transform = transform;
+    if (was?.transform !== transform && el.parentElement) el.parentElement.style.transform = transform;
     const inks = this.rules.inks.get(id);
     const { divider } = this.rules;
     const ink = inks ? inks[divider !== null && p.x > divider * width ? 'right' : 'left'] : null;

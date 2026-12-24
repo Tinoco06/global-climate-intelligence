@@ -1,4 +1,8 @@
 import type { Bbox } from '../domain/scope';
+import type { GeoFeature } from '../types';
+
+/** Side of a map tile in CSS pixels at its own zoom: the whole world is this wide at zoom 0. */
+export const TILE_PIXELS = 512;
 
 export interface LineFeature {
   type: 'Feature';
@@ -20,6 +24,11 @@ export function exteriorRings(geometry: unknown): Ring[] {
   }
   if (g.type === 'MultiPolygon') return (g.coordinates as Ring[][]).flatMap((poly) => (poly[0] ? [poly[0]] : []));
   return [];
+}
+
+/** The outer rings of the country among the features of a package. */
+export function countryRings(features: readonly GeoFeature<{ level: string }>[]): Ring[] {
+  return features.filter((f) => f.properties.level === 'country').flatMap((f) => exteriorRings(f.geometry));
 }
 
 /**

@@ -27,27 +27,33 @@ function ringArea(ring: Ring): number {
   return Math.abs(a) / 2;
 }
 
-function inside(x: number, y: number, rings: Ring[]): boolean {
+/** The edges of a polygon as plain numbers, x and y of both ends of each: the search below reads them many times. */
+function edgesOf(rings: Ring[]): Float64Array {
+  return Float64Array.from(
+    rings.flatMap((ring) => ring.flatMap(([x, y], i) => [x, y, ...(ring[(i + ring.length - 1) % ring.length] as Position)])),
+  );
+}
+
+function inside(x: number, y: number, edges: Float64Array): boolean {
   let hit = false;
-  for (const ring of rings) {
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [xi, yi] = ring[i] as Position;
-      const [xj, yj] = ring[j] as Position;
-      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
-    }
+  for (let i = 0; i < edges.length; i += 4) {
+    const [yi, yj] = [edges[i + 1]!, edges[i + 3]!];
+    if (yi > y !== yj > y && x < ((edges[i + 2]! - edges[i]!) * (y - yi)) / (yj - yi) + edges[i]!) hit = !hit;
   }
   return hit;
 }
 
-function segDist2(px: number, py: number, a: Position, b: Position): number {
-  let [x, y] = a;
-  let dx = b[0] - x;
-  let dy = b[1] - y;
+/** Squared distance from a point to the edge that starts at index `i`. */
+function edgeDist2(px: number, py: number, edges: Float64Array, i: number): number {
+  let x = edges[i]!;
+  let y = edges[i + 1]!;
+  let dx = edges[i + 2]! - x;
+  let dy = edges[i + 3]! - y;
   if (dx !== 0 || dy !== 0) {
     const t = ((px - x) * dx + (py - y) * dy) / (dx * dx + dy * dy);
     if (t > 1) {
-      x = b[0];
-      y = b[1];
+      x = edges[i + 2]!;
+      y = edges[i + 3]!;
     } else if (t > 0) {
       x += dx * t;
       y += dy * t;
@@ -58,16 +64,29 @@ function segDist2(px: number, py: number, a: Position, b: Position): number {
   return dx * dx + dy * dy;
 }
 
-/** Signed distance to the polygon edge: positive inside, negative outside. */
-function signedDistance(x: number, y: number, rings: Ring[]): number {
-  let min = Infinity;
-  for (const ring of rings) {
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      min = Math.min(min, segDist2(x, y, ring[i] as Position, ring[j] as Position));
+/**
+ * Measures how deep points lie in a polygon: the distance to its edge, positive inside and negative outside. A point
+ * that lies no deeper than `known` gives -Infinity as soon as one edge shows it; the edge that settled one point is
+ * tried first on the next, which usually lies beside it.
+ */
+function depthMeter(rings: Ring[]): (x: number, y: number, known: number) => number {
+  const edges = edgesOf(rings);
+  let first = 0;
+  return (x, y, known) => {
+    // a hair under, so that rounding never turns away a point that is deeper
+    const enough = known > 0 ? known * known * (1 - 1e-12) : -1;
+    let min = edgeDist2(x, y, edges, first);
+    for (let i = 0; i < edges.length && min > enough; i += 4) {
+      const d2 = edgeDist2(x, y, edges, i);
+      if (d2 < min) {
+        min = d2;
+        first = i;
+      }
     }
-  }
-  const d = Math.sqrt(min);
-  return inside(x, y, rings) ? d : -d;
+    if (min <= enough) return -Infinity;
+    const d = Math.sqrt(min);
+    return inside(x, y, edges) ? d : -d;
+  };
 }
 
 /**
@@ -97,20 +116,20 @@ export function labelPoint(polygons: PolygonRings[], steps = 24, refinements = 3
     n = Math.max(n, lat);
   }
   const k = Math.cos((((s + n) / 2) * Math.PI) / 180);
-  const rings: Ring[] = best.map((r) => r.map(([lon, lat]) => [lon * k, lat] as Position));
+  const depth = depthMeter(best.map((r) => r.map(([lon, lat]) => [lon * k, lat] as Position)));
   let cx = ((w + e) / 2) * k;
   let cy = (s + n) / 2;
   let halfW = ((e - w) / 2) * k;
   let halfH = (n - s) / 2;
   let bx = cx;
   let by = cy;
-  let bd = signedDistance(bx, by, rings);
+  let bd = depth(bx, by, -Infinity);
   for (let r = 0; r <= refinements; r++) {
     for (let i = 0; i <= steps; i++) {
       for (let j = 0; j <= steps; j++) {
         const x = cx - halfW + (2 * halfW * i) / steps;
         const y = cy - halfH + (2 * halfH * j) / steps;
-        const d = signedDistance(x, y, rings);
+        const d = depth(x, y, bd);
         if (d > bd) {
           bd = d;
           bx = x;

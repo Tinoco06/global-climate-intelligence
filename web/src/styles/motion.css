@@ -28,6 +28,11 @@
   animation: intro-fade 900ms var(--ease-out) 1100ms backwards;
 }
 
+/* the names come over the land, so they count from the moment the map appears */
+:root[data-motion='full'] .app.is-intro .mapstage[data-map='loading'] .mlabels {
+  animation-play-state: paused;
+}
+
 :root[data-motion='full'] .app.is-intro .readout-slot > .readout,
 :root[data-motion='full'] .app.is-intro .legend-slot > .legend,
 :root[data-motion='full'] .app.is-intro .mapbar .source-switch {

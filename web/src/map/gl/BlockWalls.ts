@@ -35,6 +35,12 @@ const DIRECT = 0.8;
  * show only where each layer is several pixels tall: from a department's view inwards.
  */
 const STRATUM = 500;
+/**
+ * Longest stretch of a wall between two points where it takes the ground's elevation, in mercator units: one pixel of
+ * that elevation (SIDE_ZOOM in blockDem.ts), about 600 m. Points of the border lie up to 25 km apart; along a straight
+ * edge between them, the ground would stick out above the walls.
+ */
+const STRETCH = 1 / 2 ** 16;
 /** Metres in mercator units at the equator: 2π times MapLibre's earth radius. */
 const CIRCUMFERENCE = 2 * Math.PI * 6371008.8;
 
@@ -122,6 +128,8 @@ export class BlockWalls implements maplibregl.CustomLayerInterface {
   private count = 0;
   private colors: { wall: Rgba; foot: Rgba; rim: Rgba };
   private visible = false;
+  /** width of the ground's step at the border, in elevation samples */
+  private step = 1;
 
   constructor(
     readonly id: string,
@@ -135,7 +143,7 @@ export class BlockWalls implements maplibregl.CustomLayerInterface {
 
   /** Stand the walls on the ground: its true elevation along the border, which the raised tiles also carry. */
   setGround(ground: GroundSampler): void {
-    const { vertices, indices } = wallGeometry(this.rings, ground);
+    const { vertices, indices } = wallGeometry(this.rings, ground, STRETCH);
     this.geometry = { vertices, indices };
     this.upload();
     this.map?.triggerRepaint();
@@ -146,16 +154,36 @@ export class BlockWalls implements maplibregl.CustomLayerInterface {
     this.map?.triggerRepaint();
   }
 
+  /** The ground follows every elevation sample, or only every `samples`: the step to hide is that much wider. */
+  setStep(samples: number): void {
+    this.step = samples;
+    this.map?.triggerRepaint();
+  }
+
   setColors(colors: WallColors): void {
     this.colors = parse(colors);
     this.map?.triggerRepaint();
   }
 
   onAdd(map: maplibregl.Map, context: WebGLRenderingContext | WebGL2RenderingContext): void {
+    this.dispose(); // the map does not always say when it has let go of its layers
+    const gl = (this.gl = context as WebGL2RenderingContext);
     this.map = map;
-    this.gl = context as WebGL2RenderingContext;
-    this.program = createProgram(this.gl, VERTEX, FRAGMENT);
-    this.upload();
+    this.attempt(gl, () => {
+      this.program = createProgram(gl, VERTEX, FRAGMENT);
+      this.upload();
+    });
+  }
+
+  /** Do something on the graphics card; where that cannot be done, the model goes on without its sides, and says why. */
+  private attempt(gl: WebGL2RenderingContext, work: () => void): void {
+    try {
+      work();
+    } catch (e) {
+      if (gl.isContextLost()) return; // done again on the next context
+      this.dispose();
+      console.warn('The sides of the scale model cannot be drawn here; the map goes on without them.', e);
+    }
   }
 
   /** The walls into GPU buffers, once both the context and the ground are there. */
@@ -196,20 +224,28 @@ export class BlockWalls implements maplibregl.CustomLayerInterface {
     this.vao = null;
   }
 
-  onRemove(): void {
+  private dispose(): void {
     this.release();
     this.program?.dispose();
-    [this.program, this.gl, this.map] = [null, null, null];
+    this.program = null;
+  }
+
+  onRemove(): void {
+    this.dispose();
+    [this.gl, this.map] = [null, null];
   }
 
   render(gl: WebGL2RenderingContext, args: maplibregl.CustomRenderMethodInput): void {
     const { map, program, vao } = this;
     if (!this.visible || !map || !program || !vao || !map.getTerrain()) return;
-    const matrix = args.defaultProjectionData.mainMatrix;
+    this.attempt(gl, () => this.draw(gl, map, program, vao, args.defaultProjectionData.mainMatrix));
+  }
+
+  private draw(gl: WebGL2RenderingContext, map: maplibregl.Map, program: Program, vao: WebGLVertexArrayObject, matrix: ArrayLike<number>): void {
     const eye = eyeOf(matrix);
     if (!eye) return;
-    // a cell of the terrain mesh at this zoom, rounded up: the step at the border is at most one cell wide
-    const cell = 2 / (2 ** map.getZoom() * (map.terrain?.meshSize ?? 128));
+    // about the width of the step at the border, at this zoom
+    const cell = this.step / (120 * 2 ** map.getZoom());
     program.use();
     gl.uniformMatrix4fv(program.at('u_matrix'), false, new Float32Array(matrix));
     gl.uniform3f(program.at('u_eye'), eye[0], eye[1], eye[2]);

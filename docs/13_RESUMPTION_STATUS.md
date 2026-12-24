@@ -373,6 +373,50 @@ Registro de asignación de modelos (regla D10 del propietario):
     - Sin peticiones externas.
     - En teléfono, solo el desborde de 7 px de `.view`, que ya existía.
 
+### Mapa e interfaz más fluidos (2026-12-23, decimoquinta entrega, ADR-0027 propuesto)
+
+- **Pedido:** que el proyecto y todas sus texturas rindan bien y se vean fluidos siempre. Solo cambia la web; el motor queda igual. Los datos, los colores, las clases y el aspecto son los mismos.
+- **Qué cambia para quien lo usa:**
+  - Arrastrar, acercar, girar, volar a un departamento, señalar, elegir y reproducir fechas es más fluido, sobre todo en 3D y en equipos lentos.
+  - El mapa se prepara antes de mostrarse, 4 s como máximo, y el vuelo inicial ya no se traba. Hasta entonces, ni el mapa ni sus nombres reciben el foco del teclado.
+  - Un equipo que no alcanza pierde primero nitidez y detalle del relieve. Solo en el último nivel el mapa queda plano, con el aviso «3D en pausa en este equipo».
+  - Los datos aparecen desde el centro del país en todos los niveles. Antes, en 3D, solo en el mejor.
+- **Errores corregidos, presentes también en `main`:**
+  - La línea de tiempo dejaba de seguir el puntero desde el segundo arrastre.
+  - Si el navegador perdía el contexto gráfico en 3D, el mapa quedaba roto. Ahora se recupera.
+  - Al cambiar de tema en 3D, el mar y los países vecinos quedaban con los colores anteriores.
+  - La tira de fechas cambiaba de ancho con algunas fechas, como el 11 y el 21 de mayo.
+- **Cómo funciona ahora:**
+  - En 3D, el suelo de Honduras se dibuja en una sola pasada con los datos, el velo y lo impreso encima (`ClimateLayer.ts`, `ground.ts`). Mover el puntero o cambiar la fecha, la opacidad o la selección ya no repinta las texturas del terreno.
+  - Los contornos del puntero y de la selección son una capa propia (`OutlineLayer.ts`), que reemplaza a `SelectionOutline.ts`.
+  - La malla del suelo pasa por las muestras de elevación y usa menos de un tercio de los triángulos (`groundMesh.ts`).
+  - Un Web Worker propio prepara los mosaicos de elevación, comprueba su SHA-256 y cancela los que el mapa ya no necesita (`dem.worker.ts`).
+  - Las cifras y gráficas que no están a la vista toman su valor nuevo sin animarse (`unseen.ts`).
+  - Parte del código depende del interior de MapLibre 6.22.0. `maplibre.test.ts` falla si cambia la versión.
+- **Niveles de calidad (`quality.ts`):** pasan de tres a cuatro. El nuevo, `modest`, sigue en 3D con menos nitidez. Solo `low` deja el mapa plano, sin sombreado del relieve y con vidrio sólido. El mapa mide sus cuadros antes del vuelo inicial y en cada movimiento, baja de nivel si el equipo no alcanza y no vuelve a subir en la misma visita.
+- **Rendimiento** (`main` → esta rama; builds de producción en el mismo equipo, en Chrome sin pantalla y sin límite de 60 cuadros por segundo, en una ventana de unos 1440×900, con el paquete de 2026; corridas sueltas durante el trabajo, con 10–20 % de ruido):
+  - Vuelo inicial, cuadro más largo: de 479 ms en la primera visita y 78 ms en la segunda a 12–27 ms; una corrida dio 115 ms. Los cuadros de más de 33 ms pasan de 8 a 0, salvo en esa corrida.
+  - Señalar y reproducir en 3D: las texturas del terreno repintadas por cuadro pasan de 18 a 0. El cuadro mediano baja de 10 a 4.8 ms y de 9.5 a 6.1 ms.
+  - Arrastrar en 3D: de 2.8 a 0.2 millones de triángulos por cuadro. Divisor de la comparación: el cuadro más largo baja de 344 a 8 ms.
+  - Con el procesador frenado 4 veces, en cuadros por segundo: vuelo inicial, 11.6 → 50–58; opacidad, 48 → 91; primer arrastre de la línea de tiempo, 17 → 32; desplazar el panel, 160 → 283. El caso más débil es volar a un departamento: 19 → 27–30.
+  - Con una tarjeta gráfica muy débil, imitada por software (WARP), en cuadros por segundo: vuelo inicial, 2.5 → 65–77; arrastrar, 11.7 → 48–53; volar a un departamento, 2.3 → 45–47. Termina con el mapa plano (`low`). En una ventana de 640×420 se queda en 3D (`modest`): 59, 44 y 31.
+  - Repetido con un build casi final y el equipo de pruebas muy ocupado. Las cifras absolutas no se comparan con las anteriores, pero la mejora se mantiene:
+    - vuelo inicial, cuadro más largo de los primeros 3 s: 521 → 72 ms en la primera visita y 151 → 19 ms en la segunda;
+    - volar a un departamento, en cuadros por segundo: 43–61 → 68–120; con el procesador frenado 4 veces, 3–6 → 10–19.
+- **Pruebas:**
+  - 805 Vitest en 96 archivos, `tsc` y build de producción sin errores (1,704 kB; sigue el aviso de tamaño).
+  - De 28 fallos puestos a propósito en el código del mapa, las pruebas detectaron 26. Se ajustaron dos pruebas para detectar los otros.
+  - En el navegador, con guiones que no están en el repositorio: 17 vistas comparadas píxel a píxel con `main` (diferencia media de 0 a 1.3 sobre 255), pérdida del contexto gráfico y foco del teclado. Sin errores de consola ni peticiones externas.
+  - Revisiones de código sin hallazgos críticos ni altos. Los dos medios se corrigieron.
+- **Pendiente** (más en la sección «Open» de ADR-0027):
+  - aprobar ADR-0027: los cuatro niveles de calidad y, sobre todo, no animar lo que no está a la vista, que acota la decisión «esas animaciones siempre tienen que estar» (ADR-0021);
+  - decidir si se acepta la espera antes del vuelo inicial, que ahora es algo más larga: 3.3 → 4.1–4.7 s en la primera visita, 2.1 → 2.4–2.5 s en la segunda y 2.9 → 5.2 s con la tarjeta imitada por software. REQ-NFR-004 propone un LCP de 2.5 s como máximo; aquí no se midió;
+  - repetir las medidas con el build que se integre, con el equipo en calma, y medir en equipos débiles reales; el perfil de referencia sigue abierto (DEC-21);
+  - el repositorio no tiene una prueba de navegador para la pérdida del contexto gráfico;
+  - integrar la rama `perf/fluid-map` en `main` por medio de un PR, que todavía no existe;
+  - al integrar la rama `docs/readme-open-source` (decimocuarta entrega, ADR-0026), su sección va en este mismo lugar del documento: conservar las dos.
+- **Asignación de modelos:** `claude-opus-5-6`.
+
 ## 1. Dónde se detuvo
 
 La sesión anterior ejecutaba el brief "GCI — Reorientación del producto e inicio de implementación" (fases 1 a 6). Se detuvo por el límite de uso de la API del workspace. Según el mensaje de error, el acceso vuelve el 2027-01-01 00:00 UTC.

@@ -71,20 +71,36 @@ function outwardNormals(ring: MercatorRing): [number, number][] {
 }
 
 /**
+ * The points a wall stands on, each with its normal: those of the ring, and more between two that are further apart
+ * than `stretch`. The normals run evenly from one point of the ring to the next, however many lie in between.
+ */
+function wallPoints(ring: MercatorRing, stretch: number): (readonly [x: number, y: number, nx: number, ny: number])[] {
+  const normals = outwardNormals(ring);
+  return ring.flatMap((a, i) => {
+    const j = (i + 1) % ring.length;
+    const [b, from, to] = [ring[j]!, normals[i]!, normals[j]!];
+    const pieces = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / stretch));
+    return Array.from({ length: pieces }, (_, k) => {
+      const along = (p: number, q: number) => p + ((q - p) * k) / pieces;
+      return [along(a[0], b[0]), along(a[1], b[1]), along(from[0], to[0]), along(from[1], to[1])] as const;
+    });
+  });
+}
+
+/**
  * The sides of the 3D model: one vertical wall along every ring, from the table up to the ground, whose true elevation
  * at each point `ground` gives (the shader adds the model's base and the exaggeration). Two vertices per point, two
- * triangles per edge.
+ * triangles per edge; an edge longer than `stretch` (mercator units) is divided, so that its top follows the ground.
  */
-export function wallGeometry(cleaned: readonly MercatorRing[], ground: GroundSampler): WallGeometry {
-  const points = cleaned.reduce((n, r) => n + r.length, 0);
+export function wallGeometry(cleaned: readonly MercatorRing[], ground: GroundSampler, stretch = Infinity): WallGeometry {
+  const walls = cleaned.map((ring) => wallPoints(ring, stretch));
+  const points = walls.reduce((n, w) => n + w.length, 0);
   const vertices = new Float32Array(points * 2 * WALL_STRIDE);
   const indices = new Uint32Array(points * 6);
   const bounds: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
   let [v, k, base] = [0, 0, 0];
-  for (const ring of cleaned) {
-    const normals = outwardNormals(ring);
-    ring.forEach(([x, y], i) => {
-      const [nx, ny] = normals[i]!;
+  for (const wall of walls) {
+    wall.forEach(([x, y, nx, ny], i) => {
       const metres = Math.max(0, ground(x, y));
       for (const top of [0, 1]) vertices.set([x, y, nx, ny, top, metres], (v++) * WALL_STRIDE);
       bounds[0] = Math.min(bounds[0], x);
@@ -92,12 +108,12 @@ export function wallGeometry(cleaned: readonly MercatorRing[], ground: GroundSam
       bounds[2] = Math.max(bounds[2], x);
       bounds[3] = Math.max(bounds[3], y);
       const [bi, ti] = [base + 2 * i, base + 2 * i + 1];
-      const j = (i + 1) % ring.length;
+      const j = (i + 1) % wall.length;
       const [bj, tj] = [base + 2 * j, base + 2 * j + 1];
       indices.set([bi, bj, tj, bi, tj, ti], k);
       k += 6;
     });
-    base += ring.length * 2;
+    base += wall.length * 2;
   }
   return { vertices, indices, bounds };
 }

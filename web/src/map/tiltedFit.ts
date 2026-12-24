@@ -1,3 +1,5 @@
+import { TILE_PIXELS } from './geometry';
+
 /**
  * Framing a place in the tilted 3D view. MapLibre's fitBounds frames a place as if the camera looked straight down; once
  * the camera leans in, the far side shrinks, the near side grows and the place ends up small in the middle of the
@@ -34,8 +36,6 @@ interface Box {
   bottom: number;
 }
 
-/** Map tile size at zoom 0, px: the world is 512 · 2^zoom pixels wide. */
-const TILE = 512;
 const STEPS = 40;
 const CENTRING = 8;
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -51,7 +51,7 @@ export function lngLat([x, y]: Mercator): [lon: number, lat: number] {
 
 /** Where a point on the ground falls on screen, px from the top-left corner; null when it is behind the camera. */
 export function projectTilted(p: Mercator, cam: Camera, view: Viewport): [number, number] | null {
-  const size = TILE * 2 ** cam.zoom;
+  const size = TILE_PIXELS * 2 ** cam.zoom;
   const dx = (p[0] - cam.center[0]) * size;
   const dy = (p[1] - cam.center[1]) * size;
   // the map turned by the bearing: the camera looks towards the top of the screen
@@ -69,14 +69,15 @@ export function projectTilted(p: Mercator, cam: Camera, view: Viewport): [number
 export function fitTilted(points: readonly Mercator[], tilt: Tilt, view: Viewport, maxZoom: number): Camera | null {
   const area: Box = { left: view.padding.left, right: view.width - view.padding.right, top: view.padding.top, bottom: view.height - view.padding.bottom };
   if (!points.length || area.right - area.left < 1 || area.bottom - area.top < 1) return null;
-  let center = middle(points);
+  const outline = hull(points);
+  let center = middle(outline);
   let best: Camera | null = null;
   let lo = 0;
   let hi = maxZoom;
   for (let i = 0; i < STEPS; i++) {
     const zoom = (lo + hi) / 2;
-    const cam = centre({ center, zoom, ...tilt }, points, view, area);
-    const box = cam && screenBox(cam, points, view);
+    const cam = centre({ center, zoom, ...tilt }, outline, view, area);
+    const box = cam && screenBox(cam, outline, view);
     if (cam && box && inside(box, area)) {
       best = cam;
       center = cam.center;
@@ -87,6 +88,32 @@ export function fitTilted(points: readonly Mercator[], tilt: Tilt, view: Viewpor
   }
   return best;
 }
+
+/**
+ * The corners of the smallest convex shape around the points (Andrew's monotone chain). A camera draws straight lines
+ * straight, so the rest of the points never reach further on screen than these: a border of thousands of points is
+ * framed by a few dozen.
+ */
+export function hull(points: readonly Mercator[]): Mercator[] {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const lower = chain(sorted);
+  const upper = chain(sorted.reverse());
+  // each chain ends where the other starts
+  return sorted.length < 2 ? sorted : [...lower.slice(0, -1), ...upper.slice(0, -1)];
+}
+
+/** One side of the hull: the points, taken in order, that keep turning the same way. */
+function chain(sorted: readonly Mercator[]): Mercator[] {
+  const side: Mercator[] = [];
+  for (const p of sorted) {
+    while (side.length > 1 && turn(side[side.length - 2]!, side[side.length - 1]!, p) <= 0) side.pop();
+    side.push(p);
+  }
+  return side;
+}
+
+/** Positive when the way from `a` over `b` to `c` turns left, zero when it goes straight on. */
+const turn = (a: Mercator, b: Mercator, c: Mercator) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 
 const distance = (view: Viewport) => (0.5 * view.height) / Math.tan(rad(view.fov) / 2);
 
@@ -131,7 +158,7 @@ function centre(cam: Camera, points: readonly Mercator[], view: Viewport, area: 
  * other way, sideways by dx and forwards by dy / cos(pitch). Repeated, this converges on the off-centre parts too.
  */
 function shifted(cam: Camera, dx: number, dy: number): Mercator {
-  const size = TILE * 2 ** cam.zoom;
+  const size = TILE_PIXELS * 2 ** cam.zoom;
   const b = rad(cam.bearing);
   const side = -dx;
   const ahead = dy / Math.cos(rad(cam.pitch));

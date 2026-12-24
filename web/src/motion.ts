@@ -49,6 +49,8 @@ export const MOTION = {
   tilt: 1100,
   /** first camera move: from a tilted view over Central America down onto Honduras */
   intro: 2600,
+  /** the longest that move waits for the map to have everything it shows, so that it runs without a hitch */
+  prepare: 4000,
   /** opening: department lines, then the data, each starting this long after the camera */
   introLines: 350,
   introData: 800,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MAP_PALETTES } from '../palette';
-import { colorStrip, parseColor } from './color';
+import { colorStrip, mixColor, parseColor, premultiplied } from './color';
 
 describe('parseColor', () => {
   it('reads the two forms used by the map', () => {
@@ -17,6 +17,22 @@ describe('parseColor', () => {
     for (const palette of Object.values(MAP_PALETTES)) {
       for (const value of Object.values(palette)) if (typeof value === 'string') expect(() => parseColor(value)).not.toThrow();
     }
+  });
+});
+
+describe('mixColor', () => {
+  it('goes from one colour to another, opacity included', () => {
+    const [from, to] = [parseColor('rgba(0, 51, 102, 0)'), parseColor('#ffffff')];
+    expect(mixColor(from, to, 0)).toEqual(from);
+    expect(mixColor(from, to, 0.5)).toEqual([0.5, 0.6, 0.7, 0.5]);
+    expect(mixColor(from, to, 1)).toEqual(to);
+  });
+});
+
+describe('premultiplied', () => {
+  it('weighs a colour by its opacity, and by how strongly it is wanted', () => {
+    expect(premultiplied([1, 0.5, 0, 0.5])).toEqual([0.5, 0.25, 0, 0.5]);
+    expect(premultiplied([1, 0.5, 0, 0.5], 0.5)).toEqual([0.25, 0.125, 0, 0.25]);
   });
 });
 

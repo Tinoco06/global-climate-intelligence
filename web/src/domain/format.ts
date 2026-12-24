@@ -13,8 +13,9 @@ export function fmtPct(fraction: number | null | undefined, digits = 1): string 
   return `${(fraction * 100).toFixed(digits)} %`;
 }
 
+/** Whole square kilometres, thousands set apart. Not with toLocaleString: its first call loads the browser's language data. */
 export function fmtKm2(v: number): string {
-  return `${Math.round(v).toLocaleString('en-US').replace(/,/g, ' ')} km²`;
+  return `${String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ' ')} km²`;
 }
 
 /** Length of one degree of latitude, km: the size of a grid cell is quoted from it. */

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { countUpAt, MOTION } from '../motion';
+import { isUnseen, markUnseen } from './unseen';
 import { useReducedMotion } from './useMediaQuery';
 
 const drawable = (v: number | null): v is number => v !== null && Number.isFinite(v);
@@ -30,14 +31,18 @@ export function countUpLabels(shown: number | null, target: number | null, forma
 /**
  * Animate a displayed number toward `target` when it changes. The animation is decoration only: the final value is
  * always the exact target, and reduced motion shows it immediately. null passes through untouched (no data is never 0).
+ * The ref is for the element that shows the number: while it is out of view nothing counts.
  */
-export function useCountUp(target: number | null, duration: number = MOTION.count): number | null {
+export function useCountUp<T extends Element>(target: number | null, duration: number = MOTION.count): [RefObject<T | null>, number | null] {
+  const ref = useRef<T | null>(null);
   const reduced = useReducedMotion();
   const [shown, setShown] = useState<number | null>(target);
   const from = useRef<number | null>(target);
 
+  useEffect(() => markUnseen(ref.current), []);
+
   useEffect(() => {
-    const start = reduced ? null : countUpStart(from.current, target);
+    const start = reduced || isUnseen(ref.current) ? null : countUpStart(from.current, target);
     if (start === null || target === null) {
       from.current = target;
       setShown(target);
@@ -56,5 +61,5 @@ export function useCountUp(target: number | null, duration: number = MOTION.coun
     return () => cancelAnimationFrame(frame);
   }, [target, reduced, duration]);
 
-  return shown;
+  return [ref, shown];
 }

@@ -1,6 +1,6 @@
 # ADR-0019: Map rendering: GPU climate layer, smooth and native views, palette G, motion
 
-**Status:** Accepted (implementation decisions delegated by the owner's rendering brief "GCI — Advanced Geospatial Rendering and Motion System" of 2026-12-17; reversible). The items under "Open" are not decided.
+**Status:** Accepted (implementation decisions delegated by the owner's rendering brief "GCI — Advanced Geospatial Rendering and Motion System" of 2026-12-17; reversible). The items under "Open" are not decided. ADR-0027 (proposed, not yet approved) would amend decision 4 (the load sequence starts once the map is ready) and decision 7 (four quality levels), and close the open item on Web Workers.
 **Date:** 2026-12-17
 **Related:** ADR-0002 (sources never combined), ADR-0004 (MapLibre), ADR-0005 (no external basemap), ADR-0014 (no new dependencies without approval), ADR-0015 (package format), ADR-0018 (workspace; §11 amended here), ADR-0020 (terrain)
 

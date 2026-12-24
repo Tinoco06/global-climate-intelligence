@@ -17,6 +17,18 @@ export function parseColor(css: string): Rgba {
   return [r / 255, g / 255, b / 255, a];
 }
 
+/** The colour a share `t` of the way from one to another. */
+export function mixColor(from: Rgba, to: Rgba, t: number): Rgba {
+  const at = (i: 0 | 1 | 2 | 3): number => from[i] * (1 - t) + to[i] * t;
+  return [at(0), at(1), at(2), at(3)];
+}
+
+/** A colour as the graphics card blends it, made `opacity` times as strong. */
+export function premultiplied([r, g, b, a]: Rgba, opacity = 1): [number, number, number, number] {
+  const k = a * opacity;
+  return [r * k, g * k, b * k, k];
+}
+
 /** Colours as consecutive RGBA bytes, for a lookup texture. */
 export function colorStrip(colors: readonly string[]): Uint8Array {
   return Uint8Array.from(colors.flatMap((c) => parseColor(c).map((v) => Math.round(v * 255))));

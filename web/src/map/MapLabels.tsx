@@ -33,6 +33,8 @@ interface Props {
   veil: number;
   divider: number;
   hover: HoverStore;
+  /** the map is on screen: before that its names take no focus */
+  shown: boolean;
   onSelect: (id: string) => void;
 }
 
@@ -43,8 +45,8 @@ interface Anchor extends DeptName {
 /** Below this area a department is a group of islands: its name is wider than its land. */
 const ISLAND_KM2 = 1000;
 
-function anchorsOf(pkg: LoadedPackage): Anchor[] {
-  return pkg.boundaries.features
+function anchorsOf(boundaries: LoadedPackage['boundaries']): Anchor[] {
+  return boundaries.features
     .filter((f) => f.properties.level === 'department')
     .map((f) => ({ id: f.properties.id, name: f.properties.name, at: labelPoint(polygonsOf(f.geometry)), area: f.properties.area_km2 }));
 }
@@ -92,14 +94,15 @@ function inksFor({ engine, pkg, view, options, theme, region, corridorIds, veil 
  * countries and seas. The pointer goes through them to the map, so what lights up is always what a click selects.
  */
 export function MapLabels(props: Props) {
-  const { engine, pkg, view, options, theme, region, corridorIds, veil, divider, hover, onSelect } = props;
+  const { engine, pkg, view, options, theme, region, corridorIds, veil, divider, hover, shown, onSelect } = props;
   const i18n = useI18n();
   const { t } = i18n;
   const root = useRef<HTMLDivElement | null>(null);
   const placer = useRef<LabelPlacer | null>(null);
   const hovered = useHoverDept(hover);
 
-  const anchors = useMemo(() => anchorsOf(pkg), [pkg]);
+  // the boundaries are the same in every year: another year does not search the anchors again
+  const anchors = useMemo(() => anchorsOf(pkg.boundaries), [pkg.boundaries]);
   const summaries = useMemo(() => new Map(anchors.map((a) => [a.id, summaryOf(pkg, view, a.id, i18n)])), [anchors, pkg, view, i18n]);
   const focused = useMemo(() => new Set(corridorIds ?? (region === 'HN' ? [] : [region])), [corridorIds, region]);
   const rules = useMemo<LabelRules>(
@@ -125,29 +128,32 @@ export function MapLabels(props: Props) {
   useEffect(() => placer.current?.setDivider(split), [split]);
 
   return (
-    <div className="mlabels" ref={root} data-focus={focused.size > 0 ? '' : undefined}>
+    <div className="mlabels" ref={root} inert={!shown} data-focus={focused.size > 0 ? '' : undefined}>
       <div aria-hidden="true">
         {PLACE_NAMES.map((p) => (
-          <span key={p.id} data-name={p.id} data-hidden="" className={`plabel plabel-${p.kind}`}>
-            {nameLines(t.map.places[p.id], 13).join('\n')}
+          <span key={p.id} className="mlabel">
+            <span data-name={p.id} data-hidden="" className={`plabel plabel-${p.kind}`}>
+              {nameLines(t.map.places[p.id], 13).join('\n')}
+            </span>
           </span>
         ))}
       </div>
       <div role="group" aria-label={t.scope.listAria}>
         {anchors.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            data-name={a.id}
-            className={`dlabel${focused.has(a.id) ? ' is-selected' : ''}${hovered === a.id ? ' is-hover' : ''}`}
-            aria-label={t.map.deptLabelAria(a.name, summaries.get(a.id) ?? t.map.deptLabelNoData)}
-            aria-pressed={a.id === region}
-            onFocus={() => engine.highlight(a.id)}
-            onBlur={() => engine.highlight(null)}
-            onClick={() => onSelect(a.id)}
-          >
-            {nameLines(a.name).join('\n')}
-          </button>
+          <span key={a.id} className="mlabel">
+            <button
+              type="button"
+              data-name={a.id}
+              className={`dlabel${focused.has(a.id) ? ' is-selected' : ''}${hovered === a.id ? ' is-hover' : ''}`}
+              aria-label={t.map.deptLabelAria(a.name, summaries.get(a.id) ?? t.map.deptLabelNoData)}
+              aria-pressed={a.id === region}
+              onFocus={() => engine.highlight(a.id)}
+              onBlur={() => engine.highlight(null)}
+              onClick={() => onSelect(a.id)}
+            >
+              {nameLines(a.name).join('\n')}
+            </button>
+          </span>
         ))}
       </div>
     </div>

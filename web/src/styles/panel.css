@@ -386,9 +386,12 @@
   font-weight: var(--fw-medium);
 }
 
-/* a figure on the move glows faintly in the accent, so the eye catches the change; at rest it is plain ink */
+/*
+ * a figure on the move glows faintly in the accent, so the eye catches the change; at rest it is plain ink. The glow
+ * comes and goes in steps: painting the panel anew in every frame would slow down the map, which flies meanwhile.
+ */
 .countup {
-  transition: text-shadow var(--dur-4) var(--ease-out);
+  transition: text-shadow var(--dur-4) var(--ease-out-steps);
 }
 
 :root[data-theme='dark'] .countup.is-counting {

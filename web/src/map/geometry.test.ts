@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clearCenterFraction, exteriorRings, graticule, paddingFor, type Ring } from './geometry';
+import { clearCenterFraction, countryRings, exteriorRings, graticule, paddingFor, type Ring } from './geometry';
 
 describe('graticule', () => {
   it('draws whole-degree meridians and parallels inside the box, straight and densified', () => {
@@ -19,6 +19,18 @@ describe('graticule', () => {
         expect(lat).toBeLessThanOrEqual(19.5);
       }
     }
+  });
+});
+
+describe('countryRings', () => {
+  it('takes the outlines of the country alone, islands included', () => {
+    const square = (at: number): Ring => [[at, 0], [at + 1, 0], [at + 1, 1], [at, 0]];
+    const feature = (level: string, geometry: object) => ({ type: 'Feature' as const, properties: { level }, geometry });
+    const features = [
+      feature('department', { type: 'Polygon', coordinates: [square(5)] }),
+      feature('country', { type: 'MultiPolygon', coordinates: [[square(0)], [square(3)]] }),
+    ];
+    expect(countryRings(features)).toEqual([square(0), square(3)]);
   });
 });
 

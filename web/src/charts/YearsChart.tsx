@@ -3,6 +3,7 @@ import type { Legend } from '../types';
 import { formatDayMonth, yearSlots } from '../domain/dates';
 import { SLOTS } from '../domain/history';
 import { fmtNum } from '../domain/format';
+import { markUnseen } from '../hooks/unseen';
 import { useElementWidth } from '../hooks/useElementWidth';
 import { useI18n } from '../i18n';
 import { ChartTable, type TableSpec } from './ChartTable';
@@ -153,7 +154,7 @@ export function YearsChart({ title, description, lines, others = [], band, legen
     return nearestIndex(xs, ((e.clientX - r.left) / r.width) * (f.W - M.l - M.r) + M.l);
   };
   return (
-    <figure className="chart chart-series chart-years">
+    <figure ref={markUnseen} className="chart chart-series chart-years">
       <figcaption className="chart-head">
         <span className="chart-title">{title}</span>
         <span className="chart-unit">

@@ -16,12 +16,18 @@ interface Props {
  * intermediate number is ever announced. At rest the figure is plain text.
  */
 export function CountUp({ value, format, noData, className }: Props): ReactElement {
-  const shown = useCountUp(value);
+  const [ref, shown] = useCountUp<HTMLSpanElement>(value);
   const labels = countUpLabels(shown, value, format, noData);
   const cls = className ? `countup ${className}` : 'countup';
-  if (labels.shown === labels.final) return <span className={cls}>{labels.final}</span>;
+  if (labels.shown === labels.final) {
+    return (
+      <span ref={ref} className={cls}>
+        {labels.final}
+      </span>
+    );
+  }
   return (
-    <span className={`${cls} is-counting`}>
+    <span ref={ref} className={`${cls} is-counting`}>
       <span className="countup-shown" aria-hidden="true">
         {labels.shown}
       </span>

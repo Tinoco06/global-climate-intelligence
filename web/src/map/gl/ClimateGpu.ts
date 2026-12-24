@@ -1,6 +1,6 @@
 import type { FieldData } from '../fields';
 import type { ClimateColors, Look, PaneState, Target } from './ClimateLayer';
-import { colorStrip, type Rgba } from './color';
+import { colorStrip, premultiplied, type Rgba } from './color';
 import { drawDepartmentMap, type DepartmentMap } from './departments';
 import { createMeshes, createProgram, createStrip, emptyField, uploadField, type FieldTextures, type MeshRange, type MeshSet, type Program } from './gpu';
 import { GROUND_VERTEX, GroundPainter, type GroundFrame } from './ground';
@@ -9,7 +9,8 @@ import { FLAT_FRAGMENT, FRAGMENT, MAX_SLOTS, surfaceFragment, VERTEX } from './s
 import type { MercatorBox } from './surface';
 
 const UNIT = { values: 0, classes: 1, ramp: 2, palette: 3, departments: 4 } as const;
-const premultiplied = ([r, g, b, a]: Rgba, k: number): [number, number, number, number] => [r * a * k, g * a * k, b * a * k, a * k];
+/** Texture units of the programs that draw the data. */
+const SAMPLERS = { u_values: UNIT.values, u_classes: UNIT.classes, u_ramp: UNIT.ramp, u_palette: UNIT.palette } as const;
 
 export interface ClimateShapes {
   country: Mesh;
@@ -23,9 +24,8 @@ export interface Ramp {
   domain: readonly [number, number];
 }
 
-/** What the live surface needs besides what the flat map uses. */
+/** What the live surface needs besides its program and what the flat map uses. */
 interface Surface {
-  program: Program;
   painter: GroundPainter;
   departments: DepartmentMap;
   /** stands in for the data while there is none to show */
@@ -34,7 +34,8 @@ interface Surface {
 
 /**
  * Everything of the climate layer that lives on the GPU, and the drawing itself. Dropped as a whole when the context
- * is lost and built again on the next frame; programs are made the first time they draw.
+ * is lost and built again on the next frame. Every program is handed to the browser at the start, so that it is
+ * compiled by the time it draws, whichever way the map is looked at.
  */
 export class ClimateGpu {
   private readonly meshes: MeshSet;
@@ -42,8 +43,9 @@ export class ClimateGpu {
   private readonly departments: ReadonlyMap<string, MeshRange>;
   private readonly rampTexture: WebGLTexture;
   private readonly fields = new Map<string, FieldTextures>();
-  private data: Program | null = null;
-  private flat: Program | null = null;
+  private readonly data: Program;
+  private readonly flat: Program;
+  private readonly ground: Program;
   private surface: Surface | null = null;
 
   constructor(
@@ -56,11 +58,13 @@ export class ClimateGpu {
     this.country = this.meshes.ranges[0]!;
     this.departments = new Map(ids.map((id, i) => [id, this.meshes.ranges[i + 1]!]));
     this.rampTexture = createStrip(gl, ramp.lut, true);
+    this.data = createProgram(gl, VERTEX, FRAGMENT, SAMPLERS);
+    this.flat = createProgram(gl, VERTEX, FLAT_FRAGMENT);
+    this.ground = createProgram(gl, GROUND_VERTEX, surfaceFragment(ids.length), { ...SAMPLERS, u_departments: UNIT.departments });
   }
 
   dispose(): void {
-    this.data?.dispose();
-    this.flat?.dispose();
+    for (const p of [this.data, this.flat, this.ground]) p.dispose();
     this.disposeSurface();
     this.meshes.dispose();
     this.gl.deleteTexture(this.rampTexture);
@@ -82,8 +86,7 @@ export class ClimateGpu {
 
   drawPane(pane: PaneState | null, look: Look, target: Target): void {
     if (!pane) return;
-    const { gl } = this;
-    const u = (this.data ??= this.dataProgram(VERTEX, FRAGMENT));
+    const { gl, data: u } = this;
     u.use();
     gl.uniformMatrix4fv(u.at('u_matrix'), false, target.matrix);
     gl.uniform1f(u.at('u_anchor'), target.anchor);
@@ -93,10 +96,9 @@ export class ClimateGpu {
 
   /** The veil over the departments out of focus. */
   drawVeil(look: Look, target: Target): void {
-    const { gl } = this;
+    const { gl, flat: u } = this;
     const veiled = [...look.dim].filter(([, k]) => k > 0);
     if (!veiled.length) return;
-    const u = this.flatProgram();
     u.use();
     gl.uniformMatrix4fv(u.at('u_matrix'), false, target.matrix);
     for (const [id, k] of veiled) {
@@ -109,10 +111,9 @@ export class ClimateGpu {
 
   // ---- the 3D ground
 
-  /** Cut the country out of a terrain texture: the live surface under it shows through. */
+  /** Cut the country out of a terrain texture: the live surface shows through. */
   cutOut(matrix: Float32Array): void {
-    const { gl } = this;
-    const u = this.flatProgram();
+    const { gl, flat: u } = this;
     u.use();
     gl.disable(gl.BLEND);
     gl.uniformMatrix4fv(u.at('u_matrix'), false, matrix);
@@ -121,45 +122,42 @@ export class ClimateGpu {
     gl.enable(gl.BLEND);
   }
 
-  /** Make what the live surface needs, outside the map's own drawing: it uses a framebuffer of its own. */
+  /**
+   * Make what the live surface needs, outside the map's own drawing: it uses a framebuffer of its own. Throws where the
+   * surface cannot be drawn, before the map has left anything to it.
+   */
   prepareSurface(): void {
     if (this.surface) return;
     const { gl } = this;
+    this.ground.use();
     this.surface = {
-      program: this.dataProgram(GROUND_VERTEX, surfaceFragment(this.departments.size)),
       painter: new GroundPainter(gl),
-      departments: drawDepartmentMap(gl, this.flatProgram(), this.meshes, [...this.departments.values()], this.shapes.box),
+      departments: drawDepartmentMap(gl, this.flat, this.meshes, [...this.departments.values()], this.shapes.box),
       empty: emptyField(gl),
     };
   }
 
-  /** The country on the 3D ground: its land, the data and the veil, in one pass over the terrain. */
+  /** The 3D ground of the country, in one pass: its land, the data, the veil and what the map has printed over them. */
   drawSurface(frame: GroundFrame, pane: PaneState | null, look: Look, dpr: number): void {
-    const { gl, surface } = this;
+    const { gl, surface, ground: u } = this;
     if (!surface) return;
-    const u = surface.program;
     u.use();
     this.setData(u, pane, look, dpr);
     const { land, mask } = look.colors;
+    const dim = [...this.departments.keys()].map((id) => look.dim.get(id) ?? 0);
     gl.uniform3f(u.at('u_land'), land[0], land[1], land[2]);
-    gl.uniform4f(u.at('u_veil'), mask[0], mask[1], mask[2], mask[3]);
-    gl.uniform1fv(u.at('u_dim'), [0, ...[...this.departments.keys()].map((id) => look.dim.get(id) ?? 0)]);
-    gl.uniform1i(u.at('u_departments'), UNIT.departments);
+    gl.uniform4f(u.at('u_veil'), mask[0], mask[1], mask[2], dim.some((k) => k > 0) ? mask[3] : 0);
+    gl.uniform1fv(u.at('u_dim'), [0, ...dim]);
     gl.uniform4fv(u.at('u_departmentsAt'), surface.departments.at);
     this.bindTexture(UNIT.departments, gl.TEXTURE_2D, surface.departments.texture);
-    // drawn before the map's own terrain, a hair further away: the terrain, at the same depth, always lands on it
     gl.disable(gl.BLEND);
-    gl.enable(gl.POLYGON_OFFSET_FILL);
-    gl.polygonOffset(1, 1);
     surface.painter.draw(frame, u);
-    gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.enable(gl.BLEND);
   }
 
   private disposeSurface(): void {
     const s = this.surface;
     if (!s) return;
-    s.program.dispose();
     s.painter.dispose();
     s.empty.dispose();
     this.gl.deleteTexture(s.departments.texture);
@@ -167,21 +165,6 @@ export class ClimateGpu {
   }
 
   // ---- shared
-
-  private flatProgram(): Program {
-    return (this.flat ??= createProgram(this.gl, VERTEX, FLAT_FRAGMENT));
-  }
-
-  private dataProgram(vertex: string, fragment: string): Program {
-    const { gl } = this;
-    const u = createProgram(gl, vertex, fragment);
-    u.use();
-    gl.uniform1i(u.at('u_values'), UNIT.values);
-    gl.uniform1i(u.at('u_classes'), UNIT.classes);
-    gl.uniform1i(u.at('u_ramp'), UNIT.ramp);
-    gl.uniform1i(u.at('u_palette'), UNIT.palette);
-    return u;
-  }
 
   private bindTexture(unit: number, kind: number, texture: WebGLTexture): void {
     this.gl.activeTexture(this.gl.TEXTURE0 + unit);

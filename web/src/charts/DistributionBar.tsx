@@ -2,6 +2,7 @@ import { useState, type ReactElement } from 'react';
 import type { Legend } from '../types';
 import { classLabel } from '../domain/classes';
 import { fmtPct } from '../domain/format';
+import { markUnseen } from '../hooks/unseen';
 import { useI18n } from '../i18n';
 
 interface Props {
@@ -43,7 +44,7 @@ export function DistributionBar({ shares, validFraction, legend, caption }: Prop
   const summary = shown.map((s) => `${s.label}: ${fmtPct(s.frac)}`).join('; ');
   return (
     <div className="dist">
-      <div className="dist-bar" role="img" aria-label={`${caption}. ${summary}`}>
+      <div ref={markUnseen} className="dist-bar" role="img" aria-label={`${caption}. ${summary}`}>
         {shown.map((s) => (
           <span
             key={s.id}

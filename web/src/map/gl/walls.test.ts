@@ -54,6 +54,27 @@ describe('wallGeometry', () => {
     expect(metres).toEqual([1200, 1200, 0, 0, 0, 0, 1200, 1200]);
   });
 
+  it('follows the ground between points that are far apart, without changing the light along the wall', () => {
+    const ring = wallRings([square(-86, 15, 0.5, true)]);
+    const [cx] = toMercator([-86, 15]);
+    const ridge = (x: number) => Math.max(0, 1000 - Math.abs(x - cx) * 1e6); // over the middle of the north and south sides
+    const top = (g: ReturnType<typeof build>) => Array.from({ length: g.vertices.length / WALL_STRIDE / 2 }, (_, i) => vertex(g, 2 * i + 1));
+    const side = 1 / 360; // of the square, in mercator units: a degree of longitude
+    const [corners, fine] = [top(build(ring, ridge)), top(build(ring, ridge, side / 8))];
+    expect(corners.every(([, , , , , metres]) => metres === 0)).toBe(true);
+    expect(Math.max(...fine.map((v) => v[5]!))).toBeCloseTo(1000, 0);
+    // the corners stay, and no two points are further apart than asked
+    for (const c of corners) expect(fine).toContainEqual(c);
+    fine.forEach((a, i) => {
+      const b = fine[(i + 1) % fine.length]!;
+      expect(Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!)).toBeLessThan(side / 8 + 1e-6);
+    });
+    // half way along the first side, the normal is half way between those of its corners, as the light ran before
+    const half = fine[4]!;
+    expect(half[2]).toBeCloseTo((corners[0]![2]! + corners[1]![2]!) / 2, 6);
+    expect(half[3]).toBeCloseTo((corners[0]![3]! + corners[1]![3]!) / 2, 6);
+  });
+
   it('skips rings too small to hold a wall and measures the outline', () => {
     const g = wallGeometry([[[-86, 15], [-86, 15], [-85, 15]], square(-86, 15, 0.5, true)]);
     expect(g.vertices.length).toBe(4 * 2 * WALL_STRIDE);

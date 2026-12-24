@@ -1,14 +1,14 @@
 import type * as maplibregl from 'maplibre-gl';
-import type { BoundaryProps, FeatureCollection, LoadedPackage } from '../types';
+import type { GeoFeature, LoadedPackage } from '../types';
 import { MAP_MAX_BOUNDS } from '../domain/scope';
 import type { MapPalette } from './palette';
-import { exteriorRings, graticule } from './geometry';
+import { countryRings, graticule } from './geometry';
 
 /**
  * The map style is built from local GeoJSON only: no tiles, glyphs, sprites or symbol layers (ADR-0005).
  * Expressions are plain arrays; MapLibre does not export their type, so they are cast at the call boundary.
  */
-export type Expr = unknown[];
+type Expr = unknown[];
 const x = (e: Expr): never => e as never;
 /** GeoJSON data handed to a source (already verified and typed by the loader). */
 const geo = (data: unknown): never => data as never;
@@ -18,6 +18,8 @@ export const GROUND_LAYER = 'bg';
 /** Honduras' ground, under the data. */
 const LAND_LAYER = 'hn-land';
 export const CLIMATE_LAYER = 'climate';
+/** Outlines of the department under the pointer and the chosen ones, over everything printed on the ground. */
+export const OUTLINES_LAYER = 'outlines';
 /** First layer drawn over the data: terrain shading goes right under it. */
 export const FIRST_LINE_LAYER = 'dept-line';
 export const RELIEF_LAYER = 'relief';
@@ -36,6 +38,10 @@ export function contextReliefAnchor(map: maplibregl.Map): string {
 
 const COUNTRY: Expr = ['==', ['get', 'level'], 'country'];
 const DEPARTMENT: Expr = ['==', ['get', 'level'], 'department'];
+const NEIGHBOURS: Expr = ['==', ['get', 'level'], 'context'];
+/** The pinned cell's mark. Hidden while there is none, or MapLibre would work out the tiles of nothing in every frame. */
+const CELL_SOURCE = 'cell-sel';
+const CELL_LAYERS = ['cell-sel-halo', 'cell-sel-line'] as const;
 const ROUND = { 'line-join': 'round', 'line-cap': 'round' } as const;
 /** Line width growing with zoom, from the whole country to a department. */
 const width = (country: number, department: number) => x(['interpolate', ['linear'], ['zoom'], 5.5, country, 9, department]);
@@ -52,24 +58,31 @@ export function baseStyle(pal: MapPalette, fade: number): maplibregl.StyleSpecif
 }
 
 /**
- * Add the geography around the climate layer, bottom to top: neighbours, Honduras' ground, graticule, the data, and
+ * Add the geography around the climate layer, bottom to top: neighbours, graticule, Honduras' ground, the data, and
  * the lines. The data layer clips itself to the country, so nothing has to cover what a cell shows beyond it.
  */
-export function addGeography(map: maplibregl.Map, pkg: LoadedPackage, pal: MapPalette, climate: maplibregl.CustomLayerInterface): void {
-  const country = pkg.boundaries.features.filter((f) => f.properties.level === 'country').flatMap((f) => exteriorRings(f.geometry));
-  map.addSource('boundaries', { type: 'geojson', data: geo(pkg.boundaries), promoteId: 'id' });
+export function addGeography(
+  map: maplibregl.Map,
+  pkg: LoadedPackage,
+  pal: MapPalette,
+  climate: maplibregl.CustomLayerInterface,
+  outlines: maplibregl.CustomLayerInterface,
+): void {
+  // one source for all of the land: MapLibre works out the tiles of each source anew in every frame
+  const land = [...pkg.boundaries.features, ...(pkg.context?.features ?? [])];
+  map.addSource('boundaries', { type: 'geojson', data: geo({ type: 'FeatureCollection', features: land }) });
   if (pkg.context) {
-    map.addSource('context', { type: 'geojson', data: geo(pkg.context) });
-    map.addLayer({ id: 'context-fill', type: 'fill', source: 'context', paint: { 'fill-color': pal.context } });
+    map.addLayer({ id: 'context-fill', type: 'fill', source: 'boundaries', filter: x(NEIGHBOURS), paint: { 'fill-color': pal.context } });
     map.addLayer({
       id: 'context-line',
       type: 'line',
-      source: 'context',
+      source: 'boundaries',
+      filter: x(NEIGHBOURS),
       layout: ROUND,
       paint: { 'line-color': pal.contextLine, 'line-width': width(0.6, 1) },
     });
   }
-  map.addSource('graticule', { type: 'geojson', data: geo(graticule(MAP_MAX_BOUNDS, 1, country)) });
+  map.addSource('graticule', { type: 'geojson', data: geo(graticule(MAP_MAX_BOUNDS, 1, countryRings(pkg.boundaries.features))) });
   map.addLayer({ id: 'graticule', type: 'line', source: 'graticule', paint: { 'line-color': pal.graticule, 'line-width': 1 } });
   // a soft shadow along the border, cast a little downwards: the land above it covers its inner half
   map.addLayer({
@@ -82,6 +95,7 @@ export function addGeography(map: maplibregl.Map, pkg: LoadedPackage, pal: MapPa
   map.addLayer({ id: LAND_LAYER, type: 'fill', source: 'boundaries', filter: x(COUNTRY), paint: { 'fill-color': pal.land } });
   addClimate(map, climate);
   addLines(map, pal);
+  map.addLayer(outlines);
 }
 
 /** The data goes right over Honduras' ground, under its shading and the lines. */
@@ -92,7 +106,7 @@ export function addClimate(map: maplibregl.Map, climate: maplibregl.CustomLayerI
 
 function addLines(map: maplibregl.Map, pal: MapPalette): void {
   map.addLayer({
-    id: 'dept-line',
+    id: FIRST_LINE_LAYER,
     type: 'line',
     source: 'boundaries',
     filter: x(DEPARTMENT),
@@ -115,31 +129,19 @@ function addLines(map: maplibregl.Map, pal: MapPalette): void {
     layout: ROUND,
     paint: { 'line-color': pal.outline, 'line-width': width(0.9, 1.3) },
   });
-  map.addLayer({
-    id: 'hover-line',
-    type: 'line',
-    source: 'boundaries',
-    filter: x(DEPARTMENT),
-    layout: ROUND,
-    paint: {
-      'line-color': pal.hover,
-      'line-width': width(1.1, 1.5),
-      'line-opacity': x(['case', ['boolean', ['feature-state', 'hover'], false], 1, 0]),
-    },
-  });
-  // line-progress needs line metrics, which exist for lines only: the selected outlines have their own source
-  map.addSource('selection', { type: 'geojson', data: geo(EMPTY), lineMetrics: true });
-  map.addLayer({
-    id: 'selected-halo',
-    type: 'line',
-    source: 'selection',
-    layout: ROUND,
-    paint: { 'line-color': pal.selectedHalo, 'line-width': width(4, 5), 'line-blur': 1 },
-  });
-  map.addLayer({ id: 'selected-line', type: 'line', source: 'selection', layout: ROUND, paint: { 'line-width': width(1.5, 2) } });
-  map.addSource('cell-sel', { type: 'geojson', data: geo(EMPTY) });
-  map.addLayer({ id: 'cell-sel-halo', type: 'line', source: 'cell-sel', paint: { 'line-color': pal.cellSelHalo, 'line-width': 4 } });
-  map.addLayer({ id: 'cell-sel-line', type: 'line', source: 'cell-sel', paint: { 'line-color': pal.cellSel, 'line-width': 1.8 } });
+  map.addSource(CELL_SOURCE, { type: 'geojson', data: geo(EMPTY) });
+  const [halo, line] = CELL_LAYERS;
+  const hidden = { layout: { visibility: 'none' } } as const;
+  map.addLayer({ id: halo, type: 'line', source: CELL_SOURCE, ...hidden, paint: { 'line-color': pal.cellSelHalo, 'line-width': 4 } });
+  map.addLayer({ id: line, type: 'line', source: CELL_SOURCE, ...hidden, paint: { 'line-color': pal.cellSel, 'line-width': 1.8 } });
+}
+
+/** Mark one cell of the data with its exact footprint; null takes the mark away. */
+export function markCell(map: maplibregl.Map, shape: GeoFeature<unknown> | null): void {
+  const source = map.getSource<maplibregl.GeoJSONSource>(CELL_SOURCE);
+  if (!source) return; // the map has yet to get its layers
+  source.setData(geo({ type: 'FeatureCollection', features: shape ? [shape] : [] }));
+  for (const id of CELL_LAYERS) map.setLayoutProperty(id, 'visibility', shape ? 'visible' : 'none');
 }
 
 /** Re-colour the geography for a theme. Data colours never change. */
@@ -152,40 +154,10 @@ export function applyPalette(map: maplibregl.Map, pal: MapPalette): void {
   set('context-fill', 'fill-color', pal.context);
   set('context-line', 'line-color', pal.contextLine);
   set(LAND_LAYER, 'fill-color', pal.land);
-  set('dept-line', 'line-color', pal.deptLine);
+  set(FIRST_LINE_LAYER, 'line-color', pal.deptLine);
   set('hn-halo', 'line-color', pal.outlineHalo);
   set('hn-shadow', 'line-color', pal.landShadow);
   set('hn-line', 'line-color', pal.outline);
-  set('hover-line', 'line-color', pal.hover);
-  set('selected-halo', 'line-color', pal.selectedHalo);
   set('cell-sel-halo', 'line-color', pal.cellSelHalo);
   set('cell-sel-line', 'line-color', pal.cellSel);
-}
-
-interface OutlineFeature {
-  type: 'Feature';
-  properties: { id: string };
-  geometry: { type: 'LineString'; coordinates: unknown };
-}
-
-/** Outlines of the given departments as lines, one per ring. */
-export function outlines(boundaries: FeatureCollection<BoundaryProps>, ids: readonly string[]): { type: 'FeatureCollection'; features: OutlineFeature[] } {
-  const features = boundaries.features
-    .filter((f) => f.properties.level === 'department' && ids.includes(f.properties.id))
-    .flatMap((f) =>
-      exteriorRings(f.geometry).map((ring): OutlineFeature => ({
-        type: 'Feature',
-        properties: { id: f.properties.id },
-        geometry: { type: 'LineString', coordinates: ring },
-      })),
-    );
-  return { type: 'FeatureCollection', features };
-}
-
-/** Line colour that has been drawn up to `progress` (0–1) of its length and is still invisible after it. */
-export function traceGradient(color: string, progress: number): Expr {
-  const clear = 'rgba(0, 0, 0, 0)';
-  if (progress <= 0) return ['step', ['line-progress'], clear, 1, clear];
-  if (progress >= 1) return ['step', ['line-progress'], color, 1, color];
-  return ['step', ['line-progress'], color, progress, clear];
 }

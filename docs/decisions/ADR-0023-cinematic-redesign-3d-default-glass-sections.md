@@ -1,6 +1,6 @@
 # ADR-0023: Cinematic redesign: 3D terrain view by default, glass always, four sections
 
-**Status:** Accepted. Owner decisions of 2026-12-17, answering the redesign brief "GCI — Cinematic Glassmorphism & 3D Geospatial Intelligence Redesign": animations always on, glass always ("Vidrio siempre"), four sections ("4 secciones"). The 3D view as the default follows the brief, which makes the 3D terrain map the highest priority; it is one constant (`DEFAULT_MAP_OPTIONS.view3d`) and is reversible. The beta badge was removed at the owner's request ("quitar esto"). The items under "Open" are not decided.
+**Status:** Accepted. Owner decisions of 2026-12-17, answering the redesign brief "GCI — Cinematic Glassmorphism & 3D Geospatial Intelligence Redesign": animations always on, glass always ("Vidrio siempre"), four sections ("4 secciones"). The 3D view as the default follows the brief, which makes the 3D terrain map the highest priority; it is one constant (`DEFAULT_MAP_OPTIONS.view3d`) and is reversible. The beta badge was removed at the owner's request ("quitar esto"). The items under "Open" are not decided. ADR-0027 (proposed, not yet approved) would amend decision 6 (the flight waits for the map, and the data spreads from the centre at every level with the 3D view) and decision 13 (ground mesh and walls).
 **Date:** 2026-12-17
 **Related:** ADR-0014 (no new dependencies), ADR-0018 (workspace), ADR-0019 (map rendering), ADR-0020 (terrain; amended here), ADR-0021 (glass and motion; amended here), ADR-0022 (logo, separate work)
 

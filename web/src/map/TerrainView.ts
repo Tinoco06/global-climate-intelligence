@@ -3,7 +3,9 @@ import type { ContourData } from './contours';
 import { BLOCK_SCHEME, groundSampler, PLINTH, ringsBox } from './blockDem';
 import type { Ring } from './geometry';
 import { BlockWalls, type WallColors } from './gl/BlockWalls';
-import { BLOCK_RELIEF_LAYER, BLOCK_WALLS_LAYER, CONTOUR_LAYERS, contextReliefAnchor, FIRST_LINE_LAYER, GROUND_LAYER, RELIEF_CONTEXT_LAYER, RELIEF_LAYER } from './layers';
+import { layGround, type GroundModel } from './gl/groundMesh';
+import { wallRings } from './gl/walls';
+import { BLOCK_RELIEF_LAYER, BLOCK_WALLS_LAYER, CONTOUR_LAYERS, contextReliefAnchor, FIRST_LINE_LAYER, OUTLINES_LAYER, RELIEF_CONTEXT_LAYER, RELIEF_LAYER } from './layers';
 import type { MapPalette } from './palette';
 import { DEM_SCHEME, EXAGGERATION, type TerrainIndex } from './terrain';
 
@@ -14,11 +16,6 @@ import { DEM_SCHEME, EXAGGERATION, type TerrainIndex } from './terrain';
 const SHADE_SOURCE = 'dem-shade';
 const GROUND_SOURCE = 'dem-ground';
 const BLOCK_SHADE_SOURCE = 'dem-block-shade';
-/**
- * Cells per tile side of the 3D ground's mesh on a capable device, against MapLibre's 128: the model's sides drop
- * within half the distance. The mesh is indexed with 16 bits, so a tile holds at most 65 535 vertices, skirts included.
- */
-const FINE_MESH = 240;
 /** How the 3D view looks at the whole country: leaning in, turned a little so that the ranges show their slopes. */
 const TILT = { pitch: 55, bearing: -17 } as const;
 /** Over one department the camera leans further, down towards its valleys. */
@@ -28,7 +25,7 @@ const FLAT = { pitch: 0, bearing: 0 } as const;
 const SUN = 315;
 /**
  * The shading spreads each elevation tile over twice its size on screen: a quarter of the tiles to load and light, and
- * softer shading, which suits a backdrop under the data. The 3D ground keeps the full detail.
+ * softer shading, which suits a backdrop under the data. The tiles of the 3D ground are not spread.
  */
 const SHADE_STRETCH = 2;
 /**
@@ -45,12 +42,24 @@ const CONTOUR_FADE = [9.6, 10.4] as const;
 
 type HillshadePaint = NonNullable<maplibregl.HillshadeLayerSpecification['paint']>;
 
+/** How the ground is lit, apart from its colours: Honduras, and what lies around it. */
+const SUNLIGHT: HillshadePaint = {
+  'hillshade-method': 'standard',
+  'hillshade-illumination-direction': SUN,
+  'hillshade-illumination-anchor': 'map',
+};
+const CONTEXT_LIGHT: HillshadePaint = {
+  'hillshade-method': 'multidirectional',
+  'hillshade-illumination-direction': [...CONTEXT_LIGHTS],
+  'hillshade-illumination-altitude': [...CONTEXT_ALTITUDES],
+  'hillshade-illumination-anchor': 'map',
+  'hillshade-exaggeration': 0.55,
+};
+
 export interface TerrainViewOptions {
-  /** a finer 3D ground mesh, for capable devices */
-  fineMesh: boolean;
   /** the outline of the country, to raise it as a scale model; null keeps the plain ground */
   block: readonly Ring[] | null;
-  /** the data drawn straight onto the raised ground: in the map only while the ground is raised */
+  /** draws the raised ground of the country with the data on it: in the map only while the ground is raised */
   surface: maplibregl.CustomLayerInterface;
 }
 
@@ -66,9 +75,14 @@ export class TerrainView {
   private grounded = false;
   private relief = false;
   private contours = false;
-  private readonly fineMesh: boolean;
+  private readonly model: Omit<GroundModel, 'fine'> | null;
+  private fine = true;
   private readonly surface: maplibregl.CustomLayerInterface;
   private readonly walls: BlockWalls | null;
+  /** settles once the model's sides stand on their ground */
+  readonly built: Promise<void>;
+  /** the frame in which a camera that had nowhere to go is found standing still */
+  private still = 0;
 
   constructor(
     private readonly map: maplibregl.Map,
@@ -76,83 +90,29 @@ export class TerrainView {
     private palette: MapPalette,
     options: TerrainViewOptions,
   ) {
-    this.fineMesh = options.fineMesh;
+    const { block } = options;
+    this.model = block && { country: wallRings(block), side: index.tileSize };
     this.surface = options.surface;
-    const ground = options.block ? BLOCK_SCHEME : DEM_SCHEME;
-    const sources: (readonly [string, string, number])[] = [
-      [SHADE_SOURCE, DEM_SCHEME, SHADE_STRETCH],
-      [GROUND_SOURCE, ground, 1],
-    ];
-    if (options.block) sources.push([BLOCK_SHADE_SOURCE, BLOCK_SCHEME, 1]);
-    for (const [id, scheme, stretch] of sources) {
-      map.addSource(id, {
-        type: 'raster-dem',
-        encoding: 'terrarium',
-        tiles: [`${scheme}://{z}/{x}/{y}`],
-        tileSize: index.tileSize * stretch,
-        minzoom: index.minZoom,
-        maxzoom: index.maxZoom,
-        bounds: index.bounds,
-      });
-    }
+    addElevation(map, index, block !== null);
     // the neighbours' ground, under Honduras and its data: only seen around the country
-    map.addLayer(
-      {
-        id: RELIEF_CONTEXT_LAYER,
-        type: 'hillshade',
-        source: SHADE_SOURCE,
-        layout: { visibility: 'none' },
-        paint: {
-          'hillshade-method': 'multidirectional',
-          'hillshade-illumination-direction': [...CONTEXT_LIGHTS],
-          'hillshade-illumination-altitude': [...CONTEXT_ALTITUDES],
-          'hillshade-illumination-anchor': 'map',
-          'hillshade-exaggeration': 0.55,
-          ...contextShading(palette),
-        },
-      },
-      contextReliefAnchor(map),
-    );
-    map.addLayer(
-      {
-        id: RELIEF_LAYER,
-        type: 'hillshade',
-        source: SHADE_SOURCE,
-        layout: { visibility: 'none' },
-        paint: {
-          'hillshade-method': 'standard',
-          'hillshade-illumination-direction': SUN,
-          'hillshade-illumination-anchor': 'map',
-          'hillshade-exaggeration': 0.4,
-          ...shading(palette),
-        },
-      },
-      FIRST_LINE_LAYER,
-    );
-    this.walls = options.block ? new BlockWalls(BLOCK_WALLS_LAYER, options.block, wallColors(palette), { exaggeration: EXAGGERATION, plinth: PLINTH }) : null;
-    if (!this.walls || !options.block) return;
+    map.addLayer(hillshade(RELIEF_CONTEXT_LAYER, SHADE_SOURCE, { ...CONTEXT_LIGHT, ...contextShading(palette) }), contextReliefAnchor(map));
+    map.addLayer(hillshade(RELIEF_LAYER, SHADE_SOURCE, { ...SUNLIGHT, 'hillshade-exaggeration': 0.4, ...shading(palette) }), FIRST_LINE_LAYER);
+    this.walls = block && new BlockWalls(BLOCK_WALLS_LAYER, block, wallColors(palette), { exaggeration: EXAGGERATION, plinth: PLINTH });
+    this.built = Promise.resolve();
+    if (!this.walls || !block) return;
     const walls = this.walls;
     // the sides stand on the true ground along the border; without it, on the base alone
-    groundSampler(index, ringsBox(options.block))
+    this.built = groundSampler(index, ringsBox(block))
       .then((ground) => walls.setGround(ground))
       .catch(() => walls.setGround(() => 0));
-    map.addLayer(
-      {
-        id: BLOCK_RELIEF_LAYER,
-        type: 'hillshade',
-        source: BLOCK_SHADE_SOURCE,
-        layout: { visibility: 'none' },
-        paint: {
-          'hillshade-method': 'standard',
-          'hillshade-illumination-direction': SUN,
-          'hillshade-illumination-anchor': 'map',
-          'hillshade-exaggeration': 0.6,
-          ...blockShading(palette),
-        },
-      },
-      FIRST_LINE_LAYER,
-    );
-    map.addLayer(this.walls); // on top: drawn in 3D, after the ground and everything draped on it
+    map.addLayer(hillshade(BLOCK_RELIEF_LAYER, BLOCK_SHADE_SOURCE, { ...SUNLIGHT, 'hillshade-exaggeration': 0.6, ...blockShading(palette) }), FIRST_LINE_LAYER);
+    map.addLayer(walls); // on top: drawn in 3D, after the ground and everything draped on it
+  }
+
+  /** The map is about to go: nothing more is asked of it. */
+  dispose(): void {
+    cancelAnimationFrame(this.still);
+    this.map.off('moveend', this.settle);
   }
 
   /** Whether the ground is raised: the 3D view. */
@@ -252,9 +212,10 @@ export class TerrainView {
 
   /**
    * Raise the ground, or let it down. The caller moves the camera to `tilt()`: lowering waits for the camera to look
-   * straight down, where the change cannot be seen. Returns false when the view was already the one asked for.
+   * straight down, where the change cannot be seen, unless the whole map is `unseen`. Returns false when the view was
+   * already the one asked for.
    */
-  set3d(on: boolean): boolean {
+  set3d(on: boolean, unseen = false): boolean {
     if (on === this.raised) return false;
     this.raised = on;
     this.allowTurning(on);
@@ -266,26 +227,46 @@ export class TerrainView {
       this.map.setSky(sky(this.palette));
       this.grounded = true;
       this.showLayers();
+    } else if (unseen) {
+      this.lower();
     } else {
       this.map.on('moveend', this.settle);
       // a camera with nowhere to go (already flat, or a view that cannot be fitted) never ends a move: once it is
       // clearly still a frame later, the ground goes down all the same
-      requestAnimationFrame(() => {
+      this.still = requestAnimationFrame(() => {
         if (!this.raised && this.grounded && !this.map.isMoving()) this.settle();
       });
     }
     return true;
   }
 
-  /** What the raised ground has beyond MapLibre's own terrain: a finer mesh, and the data drawn live on it. */
-  private furnish(): void {
-    // read when the first tile is drawn, so it holds for this terrain; MapLibre's own default otherwise
-    if (this.fineMesh && this.map.terrain) this.map.terrain.meshSize = FINE_MESH;
-    // under everything else: the terrain's textures, drawn over it, leave the country open
-    if (!this.map.getLayer(this.surface.id)) this.map.addLayer(this.surface, GROUND_LAYER);
+  /** How closely the raised ground follows the elevation: every sample, or every other one with a quarter of the work. */
+  setDetail(fine: boolean): void {
+    if (fine === this.fine) return;
+    this.fine = fine;
+    this.walls?.setStep(fine ? 1 : 2);
+    if (this.map.getTerrain()) this.furnish();
   }
 
-  /** The map has rebuilt its style and its terrain, which keeps neither custom layers nor the finer mesh. */
+  /** What the raised ground has beyond MapLibre's own terrain: meshes made for the model, and the data drawn live on it. */
+  private furnish(): void {
+    if (this.model && this.map.terrain) layGround(this.map.terrain, { ...this.model, fine: this.fine });
+    // In every frame in which the camera moves, MapLibre 6.22 first draws the depth of the whole ground, to hide symbols
+    // and circles behind it (u_depth in its shaders). This map has neither: half of the triangles would be for nothing.
+    this.map.painter.maybeDrawDepth = () => undefined;
+    // right over all that is printed on the ground: the map has its textures ready by then, and they stay in one piece
+    if (!this.map.getLayer(this.surface.id)) this.map.addLayer(this.surface, OUTLINES_LAYER);
+  }
+
+  /**
+   * The graphics context is gone, with everything the terrain had drawn. Left in place, MapLibre 6.22 would hand the
+   * dead textures of this terrain to the one it builds on the next context, and the map would show garbage.
+   */
+  release(): void {
+    (this.map as { terrain: unknown }).terrain = null;
+  }
+
+  /** The map has rebuilt its style and its terrain, which keeps neither custom layers nor our meshes. */
   restore(): void {
     if (this.map.getTerrain()) this.furnish();
     if (this.walls && !this.map.getLayer(this.walls.id)) this.map.addLayer(this.walls);
@@ -297,12 +278,16 @@ export class TerrainView {
       this.map.easeTo({ ...FLAT, duration: 0 }); // the way down was interrupted
       return;
     }
+    this.lower();
+  };
+
+  private lower(): void {
     this.map.off('moveend', this.settle);
     this.map.setTerrain(null);
     if (this.map.getLayer(this.surface.id)) this.map.removeLayer(this.surface.id);
     this.grounded = false;
     this.showLayers();
-  };
+  }
 
   private allowTurning(on: boolean): void {
     const { dragRotate, touchPitch, touchZoomRotate, keyboard } = this.map;
@@ -319,6 +304,36 @@ export class TerrainView {
     }
   }
 }
+
+/** The elevation, as each use of it asks for: for the shading, for the 3D ground and, with a scale model, for the model's own shading. */
+function addElevation(map: maplibregl.Map, index: TerrainIndex, model: boolean): void {
+  const ground = model ? BLOCK_SCHEME : DEM_SCHEME;
+  const sources: (readonly [string, string, number])[] = [
+    [SHADE_SOURCE, DEM_SCHEME, SHADE_STRETCH],
+    [GROUND_SOURCE, ground, 1],
+  ];
+  if (model) sources.push([BLOCK_SHADE_SOURCE, BLOCK_SCHEME, 1]);
+  for (const [id, scheme, stretch] of sources) {
+    map.addSource(id, {
+      type: 'raster-dem',
+      encoding: 'terrarium',
+      tiles: [`${scheme}://{z}/{x}/{y}`],
+      tileSize: index.tileSize * stretch,
+      minzoom: index.minZoom,
+      maxzoom: index.maxZoom,
+      bounds: index.bounds,
+    });
+  }
+}
+
+/** A layer of relief shading, hidden until it is asked for. */
+const hillshade = (id: string, source: string, paint: HillshadePaint): maplibregl.HillshadeLayerSpecification => ({
+  id,
+  type: 'hillshade',
+  source,
+  layout: { visibility: 'none' },
+  paint,
+});
 
 const shading = (p: MapPalette): HillshadePaint => ({
   'hillshade-shadow-color': p.reliefShadow,

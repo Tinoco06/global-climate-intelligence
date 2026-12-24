@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitTilted, lngLat, mercator, projectTilted, type Camera, type Mercator, type Viewport } from './tiltedFit';
+import { fitTilted, hull, lngLat, mercator, projectTilted, type Camera, type Mercator, type Viewport } from './tiltedFit';
 
 const VIEW: Viewport = { width: 1200, height: 800, padding: { top: 60, bottom: 140, left: 300, right: 80 }, fov: 36.87 };
 const AREA = { left: 300, right: 1120, top: 60, bottom: 660 };
@@ -52,6 +52,39 @@ describe('projectTilted', () => {
     const [lon, lat] = lngLat(mercator(-86.25, 14.08));
     expect(lon).toBeCloseTo(-86.25, 9);
     expect(lat).toBeCloseTo(14.08, 9);
+  });
+});
+
+describe('hull', () => {
+  /** Repeatable positions around Honduras, in no order. */
+  const scatter = (count: number, seed: number): Mercator[] => {
+    let s = seed;
+    const next = () => (s = (s * 48271) % 2147483647) / 2147483647;
+    return Array.from({ length: count }, () => mercator(-89 + 6 * next() * next(), 13 + 3 * next()));
+  };
+
+  it('keeps the corners of a shape and nothing inside it or along its sides', () => {
+    const square: Mercator[] = [[0, 0], [1, 0], [0.5, 0], [1, 1], [0.4, 0.6], [0, 1], [0, 0.5], [0, 0]];
+    expect(hull(square).map((p) => p.join()).sort()).toEqual(['0,0', '0,1', '1,0', '1,1']);
+  });
+
+  it('hands back what is too small to have an inside', () => {
+    expect(hull([])).toEqual([]);
+    expect(hull([[0.2, 0.3]])).toEqual([[0.2, 0.3]]);
+    expect(hull([[0.2, 0.3], [0.2, 0.3], [0.4, 0.1]]).length).toBe(2);
+  });
+
+  it('covers the same screen as all the points, from any camera that has them in front', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const points = scatter(400, seed);
+      const outline = hull(points);
+      expect(outline.length).toBeLessThan(60);
+      for (const pitch of [0, 35, 60]) {
+        const cam: Camera = { center: mercator(-86, 14.5), zoom: 6, pitch, bearing: seed * 18 };
+        const [few, all] = [screenBox(cam, outline), screenBox(cam, points)];
+        for (const side of ['left', 'right', 'top', 'bottom'] as const) expect(few[side]).toBeCloseTo(all[side], 6);
+      }
+    }
   });
 });
 

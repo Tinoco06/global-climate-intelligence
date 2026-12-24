@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { bilinear, decodeTerrarium, elevationsOf, parseTileKey, raiseBlock, ringsBox, tileMeets, tilePixel } from './blockDem';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bilinear, blockPixels, decodeTerrarium, elevationsOf, parseTileKey, raiseBlock, ringsBox, tileMeets, tilePixel } from './blockDem';
 import type { Ring } from './geometry';
+import type { TerrainIndex } from './terrain';
 
 /** One terrarium pixel for a whole number of metres. */
 const terrarium = (metres: number): number[] => {
@@ -79,5 +80,45 @@ describe('decodeTerrarium and bilinear', () => {
     expect(bilinear(at, 0.5, 0)).toBe(50);
     expect(bilinear(at, 0.5, 0.5)).toBe(150);
     expect(bilinear(at, 1, 1)).toBe(300);
+  });
+});
+
+describe('blockPixels', () => {
+  /** a square over the middle of Honduras; tile 6/16/29 holds it, 6/0/0 lies far away */
+  const country: Ring[] = [[[-87, 14], [-86, 14], [-86, 15], [-87, 15], [-87, 14]]];
+  const index = { tileSize: 2, tiles: new Map([['6/16/29', { sha256: '', bytes: 0 }]]) } as unknown as TerrainIndex;
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('lays the bare table away from the country, without asking for anything', async () => {
+    const fetched = vi.fn();
+    vi.stubGlobal('fetch', fetched);
+    expect([...elevationsOf(await blockPixels(index, country)('6/0/0'))]).toEqual([0, 0, 0, 0]);
+    expect(fetched).not.toHaveBeenCalled();
+  });
+
+  it('shares the work on a tile between those who ask, and does not keep one that failed', async () => {
+    const fetched = vi.fn(async () => ({ ok: false, status: 500 }));
+    vi.stubGlobal('fetch', fetched);
+    const pixels = blockPixels(index, country);
+    const both = await Promise.allSettled([pixels('6/16/29'), pixels('6/16/29')]);
+    expect(both.map((r) => r.status)).toEqual(['rejected', 'rejected']);
+    expect(fetched).toHaveBeenCalledTimes(1);
+    await expect(pixels('6/16/29')).rejects.toMatchObject({ status: 500 });
+    expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops the download of a tile nobody waits for any more', async () => {
+    const signals: AbortSignal[] = [];
+    vi.stubGlobal('fetch', (_: string, { signal }: { signal: AbortSignal }) => {
+      signals.push(signal);
+      return new Promise((_ok, reject) => signal.addEventListener('abort', () => reject(signal.reason)));
+    });
+    const abort = new AbortController();
+    const tile = blockPixels(index, country)('6/16/29', abort.signal);
+    await vi.waitFor(() => expect(signals).toHaveLength(1));
+    abort.abort();
+    await expect(tile).rejects.toMatchObject({ name: 'AbortError' });
+    expect(signals[0]?.aborted).toBe(true);
   });
 });

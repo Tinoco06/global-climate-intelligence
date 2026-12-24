@@ -1,18 +1,18 @@
 import type * as maplibregl from 'maplibre-gl';
 import type { Program } from './gpu';
+import { EXTENT, type GroundMesh } from './groundMesh';
 import { tilePlace, tileTouches, type MercatorBox } from './surface';
 
 /**
- * The 3D ground, drawn again with MapLibre's own tiles, mesh and elevation. What is drawn this way lies exactly on the
+ * The 3D ground, drawn by us with MapLibre's own tiles, mesh and elevation. What is drawn this way lies exactly on the
  * map's terrain and costs one pass over it, instead of drawing every terrain texture again whenever it changes.
  *
  * This is the only place that reads MapLibre's terrain from the inside. It is written against the pinned version
  * (maplibre.test.ts fails when that changes); callers fall back to the terrain's textures, the public way, on an error.
  */
 
-/** Side of a tile in the units of MapLibre's meshes. */
-const EXTENT = 8192;
-/** Texture unit of the elevation: after those of the climate data. */
+/** Texture units of what the map has printed on a tile and of its elevation: after those of the climate data. */
+const PRINT_UNIT = 6;
 const ELEVATION_UNIT = 7;
 
 /**
@@ -60,10 +60,12 @@ void main() {
 interface GroundTile {
   matrix: Float32Array;
   place: readonly [x: number, y: number, size: number];
+  /** what the map has printed on the tile: all its layers that lie on the ground */
+  print: WebGLTexture;
   elevation: { texture: WebGLTexture; matrix: Float32Array; unpack: readonly number[]; dim: number; exaggeration: number };
 }
 
-/** What one frame of the ground is drawn with. */
+/** What one frame of the ground is drawn with: its tiles start with the nearest, which hide parts of those behind. */
 export interface GroundFrame {
   tiles: readonly GroundTile[];
   mesh: { vertices: WebGLBuffer; stride: number; indices: WebGLBuffer; count: number };
@@ -71,22 +73,27 @@ export interface GroundFrame {
 }
 
 /**
- * The ground under `box` in this frame; null without terrain. To be called before touching the graphics state: it may
- * upload elevation and the mesh through MapLibre.
+ * The ground under `box` in this frame, or under the whole country without one; null when there is none in view. The
+ * tiles of the bare table, on which nothing is drawn, are left out. To be called once the map has printed its textures,
+ * and before touching the graphics state: it may upload elevation and the mesh through MapLibre.
  */
-export function groundFrame(map: maplibregl.Map, input: maplibregl.CustomRenderMethodInput, box: MercatorBox): GroundFrame | null {
+export function groundFrame(map: maplibregl.Map, input: maplibregl.CustomRenderMethodInput, box: MercatorBox | null): GroundFrame | null {
   const terrain = map.terrain;
   if (!terrain) return null;
-  const inView = terrain.tileManager.getRenderableTiles().filter(({ tileID }) => tileTouches(tileID.canonical, box, tileID.wrap));
+  const meshOf = ({ tileID }: { tileID: maplibregl.OverscaledTileID }) => terrain.getTerrainMesh(tileID, false) as GroundMesh;
+  const wanted = ({ canonical, wrap }: maplibregl.OverscaledTileID) => !box || tileTouches(canonical, box, wrap);
+  const inView = terrain.tileManager.getRenderableTiles().filter((tile) => wanted(tile.tileID) && !meshOf(tile).isTable);
   const first = inView[0];
   if (!first) return null;
-  const mesh = terrain.getTerrainMesh(first.tileID, false);
-  const tiles = inView.map(({ tileID }): GroundTile => {
+  const mesh = meshOf(first); // the same for all of them
+  const tiles = inView.map((tile): GroundTile => {
+    const { tileID } = tile;
     const data = terrain.getTerrainData(tileID);
     const { mainMatrix } = input.getProjectionData({ tileID: { canonical: tileID.canonical, wrap: tileID.wrap }, applyTerrainMatrix: false, applyGlobeMatrix: true });
     return {
       matrix: Float32Array.from(mainMatrix),
       place: tilePlace(tileID.canonical, tileID.wrap),
+      print: map.painter.renderToTexture.getTexture(tile).texture,
       elevation: {
         texture: data.texture,
         matrix: Float32Array.from(data.u_terrain_matrix),
@@ -96,6 +103,9 @@ export function groundFrame(map: maplibregl.Map, input: maplibregl.CustomRenderM
       },
     };
   });
+  // how far the middle of a tile is from the camera: the fourth coordinate its matrix gives
+  const depth = ({ matrix: m }: GroundTile) => ((m[3]! + m[7]!) * EXTENT) / 2 + m[15]!;
+  tiles.sort((a, b) => depth(a) - depth(b));
   const triangles = mesh.segments.get().reduce((n, s) => n + s.primitiveLength, 0);
   return {
     tiles,
@@ -112,20 +122,27 @@ export class GroundPainter {
   constructor(private readonly gl: WebGL2RenderingContext) {}
 
   /**
-   * Draw the frame with a program made from GROUND_VERTEX, whose own uniforms are already set. Positions reach the
-   * fragments as offsets from `origin` (mercator): small numbers keep their precision when the camera is close.
+   * Draw the frame with a program made from GROUND_VERTEX, whose own uniforms are already set; one with a sampler
+   * `u_print` reads there what the map has printed on the tile. Positions reach the fragments as offsets from `origin`
+   * (mercator): small numbers keep their precision when the camera is close.
    */
   draw(frame: GroundFrame, program: Program, origin: readonly [number, number] = [0, 0]): void {
     const { gl } = this;
     this.bind(frame.mesh);
+    const printed = program.at('u_print');
+    gl.uniform1i(printed, PRINT_UNIT);
     gl.uniform1i(program.at('u_terrain'), ELEVATION_UNIT);
     gl.uniform1f(program.at('u_ele_delta'), frame.skirt);
-    gl.activeTexture(gl.TEXTURE0 + ELEVATION_UNIT);
     // the same side of the ground as the map draws
     gl.enable(gl.CULL_FACE);
     gl.cullFace(gl.BACK);
     gl.frontFace(gl.CCW);
-    for (const { matrix, place, elevation } of frame.tiles) {
+    for (const { matrix, place, print, elevation } of frame.tiles) {
+      if (printed) {
+        gl.activeTexture(gl.TEXTURE0 + PRINT_UNIT);
+        gl.bindTexture(gl.TEXTURE_2D, print);
+      }
+      gl.activeTexture(gl.TEXTURE0 + ELEVATION_UNIT);
       gl.bindTexture(gl.TEXTURE_2D, elevation.texture);
       gl.uniformMatrix4fv(program.at('u_projection_matrix'), false, matrix);
       gl.uniformMatrix4fv(program.at('u_terrain_matrix'), false, elevation.matrix);

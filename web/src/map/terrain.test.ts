@@ -1,9 +1,6 @@
 import { createHash } from 'node:crypto';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { loadTerrainIndex, parseTerrainIndex, readTerrainTile } from './terrain';
-
-// the map library needs a browser; only the registration of the tile scheme uses it
-vi.mock('maplibre-gl', () => ({ addProtocol: vi.fn() }));
 
 const TILE = new Uint8Array([1, 2, 3, 4]);
 const INDEX = {

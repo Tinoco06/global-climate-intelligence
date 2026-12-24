@@ -2,6 +2,7 @@ import type { CSSProperties, ReactElement } from 'react';
 import type { RankRow } from '../domain/stats';
 import { fmtPct } from '../domain/format';
 import { Tag } from '../components/ui';
+import { markUnseen } from '../hooks/unseen';
 import { useT } from '../i18n';
 
 interface Props {
@@ -20,7 +21,7 @@ interface Props {
 export function RankBars({ rows, selected, onSelect, color }: Props): ReactElement {
   const t = useT();
   return (
-    <ol className="rank" style={{ '--bar': color } as CSSProperties}>
+    <ol ref={markUnseen} className="rank" style={{ '--bar': color } as CSSProperties}>
       {rows.map((r, i) => {
         const pct = fmtPct(r.share) ?? t.common.noData;
         const width = r.share !== null && r.share > 0 ? r.share * 100 : 0;

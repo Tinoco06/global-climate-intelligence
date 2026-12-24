@@ -29,6 +29,16 @@
   background: var(--c-void);
 }
 
+/* while the map gets everything ready it is not shown: it appears as it starts to move (MapEngine, the opening).
+   Until then it is inert as well, and so are the names over it (MapStage). */
+.mapstage .maplibregl-canvas-container {
+  transition: opacity 420ms var(--ease-out);
+}
+
+.mapstage[data-map='loading'] .maplibregl-canvas-container {
+  opacity: 0;
+}
+
 .mapstage .maplibregl-canvas:focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: -2px;
@@ -50,11 +60,18 @@
   pointer-events: none;
 }
 
-.dlabel,
-.plabel {
+/* What follows the map is this box around each name. It has no rules but these: the browser then moves it for a
+   twentieth of the work that a name, with all of its own rules, would take in every frame. */
+.mlabel {
   position: absolute;
   left: 0;
   top: 0;
+  will-change: transform;
+}
+
+.dlabel,
+.plabel {
+  display: block;
   margin: 0;
   padding: 0;
   border: 0;
@@ -66,7 +83,6 @@
   transition:
     opacity var(--dur-3) var(--ease-out),
     color var(--dur-3) var(--ease-out);
-  will-change: transform;
 }
 
 .dlabel {

@@ -1,7 +1,7 @@
 import type { MeshRange, MeshSet, Program } from './gpu';
 import type { MercatorBox } from './surface';
 
-/** Texels across the country: about 220 m each, close to a pixel when one department fills the view. */
+/** Texels across the country, where the card can hold as many: about 220 m each, close to a pixel when one department fills the view. */
 const WIDTH = 3072;
 
 /** Which department every place of the country is in, as a texture: 0 for none, then 1, 2, 3… in the order given. */
@@ -12,7 +12,7 @@ export interface DepartmentMap {
 }
 
 /** Size of the map of departments over a box, its texels square. */
-export function departmentMapSize([left, top, right, bottom]: MercatorBox, width: number = WIDTH): readonly [number, number] {
+export function departmentMapSize([left, top, right, bottom]: MercatorBox, width: number): readonly [number, number] {
   return [width, Math.max(1, Math.round((width * (bottom - top)) / (right - left)))];
 }
 
@@ -27,7 +27,7 @@ export function boxMatrix([left, top, right, bottom]: MercatorBox): Float32Array
  * own again (the custom layer's `prerender`).
  */
 export function drawDepartmentMap(gl: WebGL2RenderingContext, flat: Program, meshes: MeshSet, departments: readonly MeshRange[], box: MercatorBox): DepartmentMap {
-  const [width, height] = departmentMapSize(box);
+  const [width, height] = departmentMapSize(box, Math.min(WIDTH, gl.getParameter(gl.MAX_TEXTURE_SIZE) as number));
   const texture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE0);
   gl.bindTexture(gl.TEXTURE_2D, texture);
